@@ -733,17 +733,6 @@ input.col-name {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.card-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
-}
-.field-pill {
-  background: var(--hover);
-  border-radius: 4px;
-  padding: 0 5px;
-}
 .card-badges {
   display: flex;
   align-items: center;
@@ -771,12 +760,6 @@ input.col-name {
 }
 .badge.due.soon {
   color: var(--warn);
-}
-.badge.points {
-  background: var(--hover);
-  border-radius: 8px;
-  padding: 0 6px;
-  font-weight: 600;
 }
 .badge.timer-on {
   animation: pulse 1.2s infinite;

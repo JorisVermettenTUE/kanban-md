@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { dueState, visibleCards } from '../filter'
 import { Avatar, formatDate, PRIORITY_META, textColorFor } from '../components/ui'
 
-type SortKey = 'title' | 'column' | 'priority' | 'due' | 'assignee' | 'updated' | 'points' | string
+type SortKey = 'title' | 'column' | 'priority' | 'due' | 'assignee' | 'updated' | string
 
 export function ListView(): JSX.Element {
   const board = useStore((s) => s.board)!
@@ -29,8 +29,7 @@ export function ListView(): JSX.Element {
         case 'due': return c.due ?? '9999'
         case 'assignee': return (c.assignee ?? '~').toLowerCase()
         case 'updated': return c.updated
-        case 'points': return c.points ?? -1
-        default: return String(c.fields[sort.key] ?? '')
+        default: return ''
       }
     }
     return [...list].sort((a, b) => (val(a) < val(b) ? -sort.dir : val(a) > val(b) ? sort.dir : 0))
@@ -92,9 +91,7 @@ export function ListView(): JSX.Element {
             {th('priority', 'Prioriteit')}
             {th('due', 'Deadline')}
             {th('assignee', 'Persoon')}
-            {meta.settings.storyPoints && th('points', 'Punten')}
             <th>Checklist</th>
-            {meta.fields.map((f) => th(f.id, f.name))}
             {th('updated', 'Bijgewerkt')}
           </tr>
         </thead>
@@ -143,11 +140,7 @@ export function ListView(): JSX.Element {
                 </td>
                 <td className={`due ${dueState(c.due, !!col?.done) ?? ''}`}>{formatDate(c.due)}</td>
                 <td>{c.assignee && <><Avatar name={c.assignee} size={18} /> {c.assignee}</>}</td>
-                {meta.settings.storyPoints && <td>{c.points ?? ''}</td>}
                 <td>{cl.total ? `${cl.done}/${cl.total}` : ''}</td>
-                {meta.fields.map((f) => (
-                  <td key={f.id}>{f.type === 'checkbox' ? (c.fields[f.id] ? '✓' : '') : String(c.fields[f.id] ?? '')}</td>
-                ))}
                 <td className="muted small">{new Date(c.updated).toLocaleDateString('nl-NL')}</td>
               </tr>
             )

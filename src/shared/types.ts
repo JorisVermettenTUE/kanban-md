@@ -1,15 +1,5 @@
 // Gedeelde types tussen main-proces en renderer.
 
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'checkbox' | 'url'
-
-export interface FieldDef {
-  id: string
-  name: string
-  type: FieldType
-  options?: string[]
-  showOnCard?: boolean
-}
-
 export interface Column {
   id: string
   name: string
@@ -37,7 +27,6 @@ export interface CardDisplay {
   checklist: boolean
   attachments: boolean
   comments: boolean
-  points: boolean
   cover: boolean
   description: boolean
   subtasks: boolean
@@ -60,7 +49,6 @@ export interface SavedFilter {
 
 export interface BoardSettings {
   sprintsEnabled: boolean
-  storyPoints: boolean
   background?: string
   backgroundImage?: string
   swimlanes: SwimlaneMode
@@ -78,8 +66,6 @@ export interface TeamMember {
   email?: string
   /** max. aantal kaarten tegelijk open (persoonlijke WIP-limiet) */
   wipLimit?: number
-  /** capaciteit in story points per sprint */
-  capacity?: number
 }
 
 export interface BoardMeta {
@@ -88,7 +74,6 @@ export interface BoardMeta {
   icon?: string
   columns: Column[]
   labels: Label[]
-  fields: FieldDef[]
   team: TeamMember[]
   settings: BoardSettings
   notes: string
@@ -120,9 +105,7 @@ export interface Card {
   assignee?: string
   cover?: string
   sprint?: string
-  points?: number
   parent?: string
-  fields: Record<string, unknown>
   attachments: string[]
   timeLog: TimeEntry[]
   timerStart?: string
@@ -390,7 +373,6 @@ export function defaultCardDisplay(): CardDisplay {
     checklist: true,
     attachments: true,
     comments: true,
-    points: true,
     cover: true,
     description: false,
     subtasks: true
@@ -400,7 +382,6 @@ export function defaultCardDisplay(): CardDisplay {
 export function defaultBoardSettings(): BoardSettings {
   return {
     sprintsEnabled: false,
-    storyPoints: false,
     swimlanes: 'none',
     cardDisplay: defaultCardDisplay(),
     savedFilters: []

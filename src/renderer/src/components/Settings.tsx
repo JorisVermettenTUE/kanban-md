@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, FieldDef, FieldType, Label, Template, WorkspaceSettings } from '@shared/types'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, Label, Template, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -16,7 +16,6 @@ const BOARD_TABS = [
   ['board', '▤ Bord'],
   ['columns', '▥ Kolommen'],
   ['labels', '🏷 Labels'],
-  ['fields', '🧾 Eigen velden'],
   ['cards', '🃏 Kaartweergave']
 ] as const
 
@@ -52,7 +51,6 @@ export function Settings(): JSX.Element {
           {board && tab === 'board' && <BoardTab />}
           {board && tab === 'columns' && <ColumnsTab />}
           {board && tab === 'labels' && <LabelsTab />}
-          {board && tab === 'fields' && <FieldsTab />}
           {board && tab === 'cards' && <CardsTab />}
         </div>
       </div>
@@ -418,11 +416,7 @@ function BoardTab(): JSX.Element {
       <h3>Sprints</h3>
       <label className="check-row">
         <input type="checkbox" checked={st.sprintsEnabled} onChange={(e) => save({ ...meta, settings: { ...st, sprintsEnabled: e.target.checked } })} />
-        Sprints gebruiken op dit bord (Sprints-tab met planning, burndown)
-      </label>
-      <label className="check-row">
-        <input type="checkbox" checked={st.storyPoints} onChange={(e) => save({ ...meta, settings: { ...st, storyPoints: e.target.checked } })} />
-        Story points gebruiken
+        Sprints gebruiken op dit bord (Sprints-tab met planning en burndown)
       </label>
 
       <h3>Archiveren</h3>
@@ -576,48 +570,6 @@ function LabelsTab(): JSX.Element {
   )
 }
 
-const FIELD_TYPES: [FieldType, string][] = [
-  ['text', 'Tekst'],
-  ['number', 'Getal'],
-  ['date', 'Datum'],
-  ['select', 'Keuzelijst'],
-  ['checkbox', 'Vinkje'],
-  ['url', 'Link (URL)']
-]
-
-function FieldsTab(): JSX.Element {
-  const [meta, save] = useMeta()
-  const setField = (i: number, p: Partial<FieldDef>): void => save({ ...meta, fields: meta.fields.map((f, j) => (j === i ? { ...f, ...p } : f)) })
-  return (
-    <div className="form">
-      <p className="muted small">Eigen velden verschijnen op elke kaart van dit bord en worden opgeslagen onder <code>fields:</code> in de frontmatter.</p>
-      {meta.fields.map((f, i) => (
-        <div key={f.id} className="panel">
-          <div className="row">
-            <input className="input" defaultValue={f.name} onBlur={(e) => e.target.value.trim() && setField(i, { name: e.target.value.trim() })} />
-            <select className="select" value={f.type} onChange={(e) => setField(i, { type: e.target.value as FieldType })}>
-              {FIELD_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-            <label className="check-row"><input type="checkbox" checked={!!f.showOnCard} onChange={(e) => setField(i, { showOnCard: e.target.checked || undefined })} /> Op kaart tonen</label>
-            <button className="btn small danger" onClick={() => confirm(`Veld "${f.name}" verwijderen? (Waarden in kaarten blijven staan.)`) && save({ ...meta, fields: meta.fields.filter((_, j) => j !== i) })}>✕</button>
-          </div>
-          {f.type === 'select' && (
-            <label>
-              Opties (komma-gescheiden)
-              <input className="input" defaultValue={(f.options ?? []).join(', ')} onBlur={(e) => setField(i, { options: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} />
-            </label>
-          )}
-        </div>
-      ))}
-      <button className="btn" onClick={() => {
-        let id = 'veld'
-        let n = 1
-        while (meta.fields.some((f) => f.id === id)) id = `veld-${++n}`
-        save({ ...meta, fields: [...meta.fields, { id, name: 'Nieuw veld', type: 'text' }] })
-      }}>＋ Veld toevoegen</button>
-    </div>
-  )
-}
 
 const DISPLAY: [keyof CardDisplay, string][] = [
   ['cover', 'Cover (kleur/afbeelding)'],
@@ -629,7 +581,6 @@ const DISPLAY: [keyof CardDisplay, string][] = [
   ['checklist', 'Checklist-voortgang'],
   ['attachments', 'Aantal bijlagen'],
   ['comments', 'Aantal opmerkingen'],
-  ['points', 'Story points'],
   ['assignee', 'Toegewezen persoon']
 ]
 

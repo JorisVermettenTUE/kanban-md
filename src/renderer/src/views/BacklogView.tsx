@@ -63,7 +63,6 @@ export function BacklogView(): JSX.Element {
     toast(`${s.name} gestart`)
   }
 
-  const pts = (list: Card[]): number => list.reduce((n, c) => n + (c.points ?? 0), 0)
 
   const row = (c: Card): JSX.Element => {
     const col = meta.columns.find((x) => x.id === c.column)
@@ -91,7 +90,6 @@ export function BacklogView(): JSX.Element {
         {c.due && <span className="muted small">{formatDate(c.due)}</span>}
         {c.assignee && <Avatar name={c.assignee} size={18} />}
         <span className="tag">{col?.name}</span>
-        {meta.settings.storyPoints && <span className="badge points">{c.points ?? '–'}</span>}
       </div>
     )
   }
@@ -122,16 +120,13 @@ export function BacklogView(): JSX.Element {
   }
 
   const summary = (s: Sprint, list: Card[]): JSX.Element => {
-    const usePts = meta.settings.storyPoints && list.some((c) => c.points !== undefined)
-    const w = (c: Card): number => (usePts ? c.points ?? 0 : 1)
-    const total = list.reduce((n, c) => n + w(c), 0)
-    const doneW = list.filter((c) => doneCols.has(c.column)).reduce((n, c) => n + w(c), 0)
+    const total = list.length
+    const doneW = list.filter((c) => doneCols.has(c.column)).length
     const today = todayIso()
     const daysLeft = s.end ? Math.round((Date.parse(s.end) - Date.parse(today)) / 864e5) : null
     const startsIn = s.start ? Math.round((Date.parse(s.start) - Date.parse(today)) / 864e5) : null
     const people = new Map<string, number>()
-    for (const c of list) if (c.assignee && !doneCols.has(c.column)) people.set(c.assignee, (people.get(c.assignee) ?? 0) + w(c))
-    const cap = (name: string): number | undefined => meta.team.find((m) => m.name === name)?.capacity
+    for (const c of list) if (c.assignee && !doneCols.has(c.column)) people.set(c.assignee, (people.get(c.assignee) ?? 0) + 1)
     return (
       <div className="sprint-summary">
         <div className="sprint-stat">
@@ -153,7 +148,7 @@ export function BacklogView(): JSX.Element {
             <strong>
               {doneW}/{total}
             </strong>
-            <span className="muted small">{usePts ? 'punten af' : 'kaarten af'}</span>
+            <span className="muted small">kaarten af</span>
             <span className="muted small spacer-left">{total ? Math.round((doneW / total) * 100) : 0}%</span>
           </div>
           <div className="progress big">
@@ -181,16 +176,12 @@ export function BacklogView(): JSX.Element {
           )}
         </div>
         {people.size > 0 && (
-          <div className="sprint-people" title={usePts ? 'Open punten per persoon' : 'Open kaarten per persoon'}>
-            {[...people.entries()].map(([name, n]) => {
-              const c = cap(name)
-              return (
-                <span key={name} className={`sprint-person ${usePts && c !== undefined && n > c ? 'over' : ''}`}>
-                  <Avatar name={name} size={22} /> {n}
-                  {usePts && c !== undefined ? `/${c}` : ''}
-                </span>
-              )
-            })}
+          <div className="sprint-people" title="Open kaarten per persoon">
+            {[...people.entries()].map(([name, n]) => (
+              <span key={name} className="sprint-person">
+                <Avatar name={name} size={22} /> {n}
+              </span>
+            ))}
           </div>
         )}
       </div>
@@ -228,7 +219,6 @@ export function BacklogView(): JSX.Element {
               </h3>
               <span className="muted small">
                 {s.start ? formatDate(s.start) : '?'} – {s.end ? formatDate(s.end) : '?'} · {list.length} kaarten · {done.length} af
-                {meta.settings.storyPoints && ` · ${pts(done)}/${pts(list)} punten`}
               </span>
               <span className="spacer" />
               {s.status === 'planned' && <button className="btn small primary" onClick={() => void startSprint(s)}>▶ Starten</button>}
@@ -252,7 +242,7 @@ export function BacklogView(): JSX.Element {
       <section className={`sprint backlog ${over === '__backlog' ? 'drop-over' : ''}`} {...dropProps('__backlog', undefined)}>
         <div className="sprint-head">
           <h3>📥 Nog niet ingepland</h3>
-          <span className="muted small">{backlog.length} kaarten{meta.settings.storyPoints && ` · ${pts(backlog)} punten`}</span>
+          <span className="muted small">{backlog.length} kaarten</span>
           <span className="spacer" />
           <button className="btn small" onClick={() => void createCard({ title: 'Nieuwe kaart', sprint: undefined }, true)}>＋ Kaart</button>
         </div>

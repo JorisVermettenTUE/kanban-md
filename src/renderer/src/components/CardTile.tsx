@@ -32,7 +32,6 @@ export const CardTile = memo(function CardTile(props: {
   const parent = card.parent ? board.cards.find((c) => c.id === card.parent) : undefined
   const tracked = card.timeLog.reduce((sum, e) => sum + (Date.parse(e.end) - Date.parse(e.start)), 0)
   const sprint = card.sprint ? board.sprints.find((s) => s.slug === card.sprint) : undefined
-  const cardFields = meta.fields.filter((f) => f.showOnCard && card.fields[f.id] !== undefined && card.fields[f.id] !== '')
   const familyId = parent ? parent.id : subtasks.length ? card.id : undefined
   const famColor = familyId ? familyColor(familyId) : undefined
   const highlighted = useStore((s) => !!familyId && s.hoverFamily === familyId)
@@ -103,15 +102,6 @@ export const CardTile = memo(function CardTile(props: {
           {subtasks.length > 5 && <div className="muted small">+{subtasks.length - 5} meer</div>}
         </div>
       )}
-      {cardFields.length > 0 && (
-        <div className="card-fields">
-          {cardFields.map((f) => (
-            <span key={f.id} className="field-pill small">
-              {f.name}: {f.type === 'checkbox' ? (card.fields[f.id] ? '✓' : '✗') : String(card.fields[f.id])}
-            </span>
-          ))}
-        </div>
-      )}
       <div className="card-badges">
         {d.priority && card.priority && (
           <span className="badge" style={{ color: PRIORITY_META[card.priority].color }} title={`Prioriteit: ${PRIORITY_META[card.priority].label}`}>
@@ -152,11 +142,6 @@ export const CardTile = memo(function CardTile(props: {
         {sprint && board.meta.settings.sprintsEnabled && (
           <span className="badge" title="Sprint">
             🏃 {sprint.name}
-          </span>
-        )}
-        {d.points && meta.settings.storyPoints && card.points !== undefined && (
-          <span className="badge points" title="Story points">
-            {card.points}
           </span>
         )}
         <span className="spacer" />

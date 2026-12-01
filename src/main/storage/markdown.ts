@@ -65,6 +65,11 @@ const num = (v: unknown): number | undefined => {
 const strArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.map((x) => String(x)) : typeof v === 'string' && v ? [v] : []
 
+function withoutKey(o: Data, key: string): Data {
+  const { [key]: _drop, ...rest } = o
+  return rest
+}
+
 function pickExtra(data: Data, known: string[]): Data {
   const extra: Data = {}
   for (const [k, v] of Object.entries(data)) if (!known.includes(k)) extra[k] = v
@@ -74,8 +79,8 @@ function pickExtra(data: Data, known: string[]): Data {
 // ---------- Kaarten ----------
 
 const CARD_KEYS = [
-  'id', 'title', 'column', 'order', 'labels', 'priority', 'due', 'assignee', 'sprint', 'points',
-  'parent', 'cover', 'attachments', 'fields', 'timeLog', 'timerStart', 'timerMode', 'pomodoros', 'history', 'created',
+  'id', 'title', 'column', 'order', 'labels', 'priority', 'due', 'assignee', 'sprint',
+  'parent', 'cover', 'attachments', 'timeLog', 'timerStart', 'timerMode', 'pomodoros', 'history', 'created',
   'updated', 'archived'
 ]
 
@@ -94,11 +99,9 @@ export function parseCard(text: string, file: string): Card {
     due: str(data.due),
     assignee: str(data.assignee),
     sprint: str(data.sprint),
-    points: num(data.points),
     parent: str(data.parent),
     cover: str(data.cover),
     attachments: strArr(data.attachments),
-    fields: isPlainObject(data.fields) ? { ...data.fields } : {},
     timeLog: Array.isArray(data.timeLog)
       ? (data.timeLog as Data[])
           .filter(isPlainObject)
@@ -136,11 +139,9 @@ export function serializeCard(card: Card): string {
     due: card.due,
     assignee: card.assignee,
     sprint: card.sprint,
-    points: card.points,
     parent: card.parent,
     cover: card.cover,
     attachments: card.attachments,
-    fields: stripEmpty(card.fields),
     timeLog: card.timeLog,
     timerStart: card.timerStart,
     timerMode: card.timerStart ? card.timerMode : undefined,
@@ -168,7 +169,6 @@ export function newCard(partial: Partial<Card> & { column: string }): Card {
     title: 'Nieuwe kaart',
     order: 1000,
     labels: [],
-    fields: {},
     attachments: [],
     timeLog: [],
     history: [{ column: partial.column, at: now }],
@@ -182,7 +182,7 @@ export function newCard(partial: Partial<Card> & { column: string }): Card {
 
 // ---------- Borden ----------
 
-const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'fields', 'team', 'settings', 'created']
+const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'team', 'settings', 'created']
 
 export function defaultColumns(): Column[] {
   return [
@@ -204,7 +204,10 @@ export function defaultLabels(): Label[] {
 
 export function parseBoard(text: string, slug: string): BoardMeta {
   const { data, body } = splitFrontmatter(text)
-  const settingsIn = isPlainObject(data.settings) ? data.settings : {}
+  const settingsRaw: Data = isPlainObject(data.settings) ? { ...data.settings } : {}
+  // story points bestaan niet meer: oude instelling negeren
+  delete settingsRaw.storyPoints
+  const settingsIn = settingsRaw
   const defaults = defaultBoardSettings()
   const columns = Array.isArray(data.columns)
     ? (data.columns as Data[]).filter(isPlainObject).map((c, i) => ({
@@ -228,21 +231,12 @@ export function parseBoard(text: string, slug: string): BoardMeta {
           color: str(l.color) ?? '#888888'
         }))
       : [],
-    fields: Array.isArray(data.fields)
-      ? (data.fields as Data[]).filter(isPlainObject).map((f) => ({
-          id: str(f.id) ?? newId(),
-          name: str(f.name) ?? 'Veld',
-          type: (str(f.type) ?? 'text') as BoardMeta['fields'][number]['type'],
-          options: Array.isArray(f.options) ? strArr(f.options) : undefined,
-          showOnCard: f.showOnCard === true ? true : undefined
-        }))
-      : [],
     settings: {
       ...defaults,
       ...settingsIn,
       cardDisplay: {
         ...defaultCardDisplay(),
-        ...(isPlainObject(settingsIn.cardDisplay) ? settingsIn.cardDisplay : {})
+        ...(isPlainObject(settingsIn.cardDisplay) ? withoutKey(settingsIn.cardDisplay, 'points') : {})
       },
       savedFilters: Array.isArray(settingsIn.savedFilters)
         ? (settingsIn.savedFilters as BoardMeta['settings']['savedFilters'])
@@ -256,8 +250,7 @@ export function parseBoard(text: string, slug: string): BoardMeta {
             role: str(m.role),
             color: str(m.color),
             email: str(m.email),
-            wipLimit: num(m.wipLimit),
-            capacity: num(m.capacity)
+            wipLimit: num(m.wipLimit)
           }))
           .filter((m) => m.name)
       : [],
@@ -275,7 +268,6 @@ export function serializeBoard(meta: BoardMeta): string {
     columns: meta.columns.map((c) => stripEmpty({ ...c })),
     labels: meta.labels,
     team: meta.team.map((m) => stripEmpty({ ...m })),
-    fields: meta.fields.map((f) => stripEmpty({ ...f })),
     settings: meta.settings,
     ...meta.extra
   }
@@ -288,7 +280,6 @@ export function newBoardMeta(slug: string, title: string): BoardMeta {
     title,
     columns: defaultColumns(),
     labels: defaultLabels(),
-    fields: [],
     team: [],
     settings: defaultBoardSettings(),
     notes: '',

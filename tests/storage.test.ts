@@ -61,8 +61,10 @@ describe('kaarten', () => {
     expect(card.title).toBe('Test: kaart')
     expect(card.labels).toEqual(['bug', 'feature'])
     expect(card.order).toBe(1500.5)
-    expect(card.points).toBe(5)
-    expect(card.fields.klant).toBe('ACME')
+    // story points bestaan niet meer, maar een oude 'points:'-regel gaat niet verloren
+    expect(card.extra.points).toBe(5)
+    // eigen velden bestaan niet meer, maar oude gegevens gaan niet verloren
+    expect(card.extra.fields).toEqual({ klant: 'ACME' })
     expect(card.extra.mijnEigenVeld).toBe('blijft bewaard')
     const again = parseCard(serializeCard(card), card.file)
     expect(again).toEqual(card)
@@ -83,7 +85,6 @@ describe('borden en sprints', () => {
   it('round-trip van board.md', () => {
     const meta = newBoardMeta('test', 'Test bord')
     meta.settings.sprintsEnabled = true
-    meta.fields.push({ id: 'klant', name: 'Klant', type: 'select', options: ['A', 'B'] })
     meta.notes = 'Notities'
     const back = parseBoard(serializeBoard(meta), 'test')
     expect(back).toEqual(meta)
@@ -92,7 +93,7 @@ describe('borden en sprints', () => {
     const meta = newBoardMeta('t', 'Team')
     meta.team = [
       { name: 'Joris', role: 'Projectleider', color: '#5b6cff', wipLimit: 3 },
-      { name: 'Sanne', email: 'sanne@example.com', capacity: 13 }
+      { name: 'Sanne', email: 'sanne@example.com' }
     ]
     const text = serializeBoard(meta)
     expect(text).toContain('team:')

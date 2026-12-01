@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CodeMirror, { EditorView, ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
-import type { Card, FieldDef, Priority } from '@shared/types'
+import type { Card, Priority } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
 import {
   addChecklistItem,
@@ -616,23 +616,6 @@ export function CardDetail(): JSX.Element | null {
               <AssigneePicker value={card.assignee} onChange={(a) => patch({ assignee: a }, 'toewijzen')} />
             </Prop>
 
-            {meta.settings.storyPoints && (
-              <Prop label="Story points">
-                <div className="seg-grid cols-8">
-                  {[0, 1, 2, 3, 5, 8, 13, 21].map((p) => (
-                    <button key={p} className={card.points === p ? 'on' : ''} onClick={() => patch({ points: card.points === p ? undefined : p }, 'punten')}>
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </Prop>
-            )}
-
-            {meta.fields.map((f) => (
-              <Prop key={f.id} label={f.name}>
-                <FieldInput field={f} value={card.fields[f.id]} onChange={(v) => patch({ fields: { ...latest()!.fields, [f.id]: v } }, f.name)} />
-              </Prop>
-            ))}
 
             <Prop label="Cover">
               <ColorPicker allowNone value={card.cover && !isImage(card.cover) ? card.cover : ''} onChange={(v) => patch({ cover: v || undefined }, 'cover')} />
@@ -742,51 +725,3 @@ function Prop(props: { label: string; children: React.ReactNode }): JSX.Element 
   )
 }
 
-function FieldInput(props: { field: FieldDef; value: unknown; onChange(v: unknown): void }): JSX.Element {
-  const { field, value } = props
-  const [draft, setDraft] = useState(value === undefined ? '' : String(value))
-  useEffect(() => setDraft(value === undefined ? '' : String(value)), [value])
-  const commitText = (): void => {
-    const v = field.type === 'number' ? (draft === '' ? undefined : Number(draft)) : draft || undefined
-    if (v !== value) props.onChange(v)
-  }
-  switch (field.type) {
-    case 'checkbox':
-      return <input type="checkbox" checked={!!value} onChange={(e) => props.onChange(e.target.checked || undefined)} />
-    case 'select':
-      return (
-        <select className="select" value={String(value ?? '')} onChange={(e) => props.onChange(e.target.value || undefined)}>
-          <option value="">—</option>
-          {(field.options ?? []).map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      )
-    case 'date':
-      return <input type="date" className="input" value={String(value ?? '')} onChange={(e) => props.onChange(e.target.value || undefined)} />
-    case 'url':
-      return (
-        <div className="row">
-          <input className="input" type="url" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} placeholder="https://…" />
-          {typeof value === 'string' && value && (
-            <button className="icon-btn small" onClick={() => void window.api.shell.openExternal(value)} title="Openen">
-              ↗
-            </button>
-          )}
-        </div>
-      )
-    default:
-      return (
-        <input
-          className="input"
-          type={field.type === 'number' ? 'number' : 'text'}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commitText}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
-      )
-  }
-}

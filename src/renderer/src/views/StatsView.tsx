@@ -142,9 +142,8 @@ function Kpi(props: { label: string; value: string | number; danger?: boolean })
 
 function Burndown(props: { board: BoardData; sprint: Sprint; doneCols: Set<string> }): JSX.Element {
   const { board, sprint, doneCols } = props
-  const usePoints = board.meta.settings.storyPoints
   const list = board.cards.filter((c) => c.sprint === sprint.slug)
-  const weight = (c: Card): number => (usePoints ? c.points ?? 0 : 1)
+  const weight = (_c: Card): number => 1
   const total = list.reduce((s, c) => s + weight(c), 0)
   const start = sprint.start ?? todayIso()
   const end = sprint.end ?? todayIso()
@@ -173,7 +172,7 @@ function Burndown(props: { board: BoardData; sprint: Sprint; doneCols: Set<strin
   return (
     <div className="panel">
       <h3>
-        Burndown — {sprint.name} <span className="muted small">({formatDate(start)} – {formatDate(end)}, {usePoints ? 'punten' : 'kaarten'})</span>
+        Burndown — {sprint.name} <span className="muted small">({formatDate(start)} – {formatDate(end)}, kaarten)</span>
       </h3>
       <svg viewBox={`0 0 ${W} ${H}`} className="burndown">
         <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} className="axis" />

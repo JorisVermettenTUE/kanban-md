@@ -27,7 +27,6 @@ buiten de app, dan werkt het bord live bij.
 - **Bijlagen**: sleep bestanden op een kaart, plak een screenshot in de beschrijving of kies een bestand. Afbeeldingen
   krijgen een thumbnail en kunnen als cover dienen. Openen gebeurt met de standaard-app van Windows.
 - Cover in een kleur of als afbeelding
-- **Eigen velden** per bord: tekst, getal, datum, keuzelijst, vinkje, URL (optioneel zichtbaar op de kaart)
 - Subtaken, links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
 - Tijdregistratie met een start/stop-timer (**T**) en een **pomodoro-timer** (**P**, standaard 25/5 min, na 4 een lange
   pauze). De timer zweeft rechtsonder en geeft aan het eind een melding met geluid. De gewerkte tijd en het aantal pomodoro's komen op de kaart.
@@ -44,7 +43,7 @@ buiten de app, dan werkt het bord live bij.
 - Zet ze aan in Bordinstellingen of via Ctrl+K → "Sprints aanzetten"
 - Sprints-tab: sleep kaarten van "Nog niet ingepland" naar een sprint om te plannen
 - Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar "Nog niet ingepland"
-- Story points (optioneel), sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
+- Sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
 
 **Snel vastleggen (overal in Windows)**
 - Druk **Ctrl+Alt+K** in elk programma: er verschijnt een mini-venster om direct een kaart toe te voegen, met keuze van organisatie, bord en kolom
@@ -106,10 +105,7 @@ priority: high
 due: 2026-12-15
 assignee: Joris
 sprint: sprint-1
-points: 5
 attachments: [ontwerp.png]
-fields:
-  klant: ACME
 created: 2026-12-01T10:00:00.000Z
 updated: 2026-12-01T12:30:00.000Z
 ---

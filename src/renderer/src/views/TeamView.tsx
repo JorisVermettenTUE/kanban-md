@@ -20,7 +20,6 @@ export function TeamView(): JSX.Element {
   const team = meta.team
   const [editing, setEditing] = useState<{ member: TeamMember; index: number } | null>(null)
   const doneCols = useMemo(() => new Set(meta.columns.filter((c) => c.done).map((c) => c.id)), [meta.columns])
-  const activeSprint = meta.settings.sprintsEnabled ? board.sprints.find((s) => s.status === 'active') : undefined
   const today = todayIso()
 
   const unknownNames = [...new Set(board.cards.map((c) => c.assignee).filter((a): a is string => !!a && !team.some((m) => m.name === a)))]
@@ -34,14 +33,13 @@ export function TeamView(): JSX.Element {
     toast(name ? `Filter: kaarten van ${name}` : 'Filter: niet-toegewezen kaarten')
   }
 
-  const stats = (name: string): { open: Card[]; overdue: number; done: number; points: number; perCol: { id: string; color?: string; n: number }[] } => {
+  const stats = (name: string): { open: Card[]; overdue: number; done: number; perCol: { id: string; color?: string; n: number }[] } => {
     const mine = board.cards.filter((c) => c.assignee === name)
     const open = mine.filter((c) => !doneCols.has(c.column))
     return {
       open,
       overdue: open.filter((c) => c.due && c.due < today).length,
       done: mine.length - open.length,
-      points: activeSprint ? mine.filter((c) => c.sprint === activeSprint.slug).reduce((s, c) => s + (c.points ?? 0), 0) : 0,
       perCol: meta.columns.map((col) => ({ id: col.id, color: col.color, n: mine.filter((c) => c.column === col.id).length }))
     }
   }
@@ -111,7 +109,6 @@ export function TeamView(): JSX.Element {
           const st = stats(m.name)
           const total = st.perCol.reduce((s, c) => s + c.n, 0)
           const overWip = m.wipLimit !== undefined && st.open.length > m.wipLimit
-          const overCap = activeSprint && m.capacity !== undefined && st.points > m.capacity
           return (
             <div key={m.name} className="member-card" style={{ ['--member' as string]: m.color ?? defaultColor(m.name) }}>
               <div className="member-head">
@@ -146,13 +143,6 @@ export function TeamView(): JSX.Element {
                   <strong>{st.done}</strong>
                   <span className="muted small">af</span>
                 </div>
-                {activeSprint && meta.settings.storyPoints && (
-                  <div className={overCap ? 'danger' : ''}>
-                    <strong>{st.points}</strong>
-                    {m.capacity !== undefined && <span className="muted">/{m.capacity}</span>}
-                    <span className="muted small">punten sprint</span>
-                  </div>
-                )}
               </div>
               {total > 0 && (
                 <div className="member-bar" title={st.perCol.map((c) => `${meta.columns.find((x) => x.id === c.id)?.name}: ${c.n}`).join(' · ')}>
@@ -164,7 +154,6 @@ export function TeamView(): JSX.Element {
                 </div>
               )}
               {overWip && <div className="danger small">Meer open kaarten dan de persoonlijke limiet ({m.wipLimit})</div>}
-              {overCap && <div className="danger small">Meer punten dan de capaciteit voor deze sprint ({m.capacity})</div>}
               {st.open.length > 0 && (
                 <div className="member-cards">
                   {st.open.slice(0, 4).map((c) => (
@@ -218,7 +207,6 @@ export function TeamView(): JSX.Element {
           member={editing.member}
           isNew={editing.index < 0}
           existing={team.map((m) => m.name)}
-          showCapacity={meta.settings.sprintsEnabled && meta.settings.storyPoints}
           onClose={() => setEditing(null)}
           onDelete={() => {
             saveTeam(team.filter((_, j) => j !== editing.index))
@@ -247,7 +235,6 @@ function MemberEditor(props: {
   member: TeamMember
   isNew: boolean
   existing: string[]
-  showCapacity: boolean
   onClose(): void
   onSave(m: TeamMember): void
   onDelete(): void
@@ -300,19 +287,6 @@ function MemberEditor(props: {
               onChange={(e) => setM({ ...m, wipLimit: e.target.value === '' ? undefined : Number(e.target.value) })}
             />
           </label>
-          {props.showCapacity && (
-            <label className="inline">
-              Capaciteit (punten/sprint)
-              <input
-                className="input tiny"
-                type="number"
-                min={0}
-                placeholder="geen"
-                value={m.capacity ?? ''}
-                onChange={(e) => setM({ ...m, capacity: e.target.value === '' ? undefined : Number(e.target.value) })}
-              />
-            </label>
-          )}
         </div>
       </div>
       <div className="modal-foot">

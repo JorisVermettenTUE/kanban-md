@@ -23,7 +23,7 @@ export function matchesFilter(card: Card, f: CardFilter, board: BoardData): bool
   if (f.text) {
     const q = f.text.toLowerCase()
     const labelNames = card.labels.map((l) => board.meta.labels.find((x) => x.id === l)?.name ?? l).join(' ')
-    const hay = `${card.title}\n${card.body}\n${card.assignee ?? ''}\n${labelNames}\n${Object.values(card.fields).join(' ')}`.toLowerCase()
+    const hay = `${card.title}\n${card.body}\n${card.assignee ?? ''}\n${labelNames}`.toLowerCase()
     if (!q.split(/\s+/).every((part) => hay.includes(part))) return false
   }
   if (f.labels?.length && !f.labels.some((l) => card.labels.includes(l))) return false

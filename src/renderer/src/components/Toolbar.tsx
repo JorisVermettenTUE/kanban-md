@@ -88,7 +88,6 @@ export function Toolbar(): JSX.Element {
           <button onClick={() => s.setModal('boardSettings', 'board')}>⚙ Bordinstellingen</button>
           <button onClick={() => s.setModal('boardSettings', 'columns')}>▥ Kolommen beheren</button>
           <button onClick={() => s.setModal('boardSettings', 'labels')}>🏷 Labels beheren</button>
-          <button onClick={() => s.setModal('boardSettings', 'fields')}>🧾 Eigen velden</button>
           <button onClick={() => s.setModal('archive')}>🗄 Archief ({board.archived.length})</button>
           <button
             onClick={() => {

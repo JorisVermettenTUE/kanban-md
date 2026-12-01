@@ -473,7 +473,7 @@ export class WorkspaceStore {
         labels: ['feature'],
         priority: 'high',
         due: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10),
-        body: 'Open een kaart om labels, prioriteit, deadline, eigen velden en bijlagen in te stellen.\n\nLinks naar andere kaarten: [[Welkom bij Kanban MD 👋]]\n'
+        body: 'Open een kaart om labels, prioriteit, deadline en bijlagen in te stellen.\n\nLinks naar andere kaarten: [[Welkom bij Kanban MD 👋]]\n'
       },
       {
         title: 'Bewerk me ook buiten de app',
