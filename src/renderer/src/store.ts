@@ -6,6 +6,7 @@ import type {
   Card,
   CardFilter,
   DeletedCard,
+  MyDayItem,
   Sprint,
   Template,
   WorkspaceInfo,
@@ -42,6 +43,8 @@ interface State {
   cardMenu: { id: string; x: number; y: number } | null
   /** focusmodus open; cardId null = nog een kaart kiezen */
   focus: { cardId: string | null } | null
+  /** "Mijn dag" open i.p.v. een bord */
+  myDay: boolean
   pomoBreak: { until: number; long: boolean; cardId: string; minutes: number } | null
   pomoNext: string | null
   modal: Modal
@@ -89,6 +92,8 @@ interface State {
   setHoverFamily(id: string | null): void
   openCardMenu(id: string, x: number, y: number): void
   openFocus(cardId: string | null): void
+  setMyDay(on: boolean): void
+  openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
   setPomoBreak(b: State['pomoBreak']): void
   setPomoNext(id: string | null): void
@@ -170,6 +175,7 @@ export const useStore = create<State>((set, get) => {
     hoverFamily: null,
     cardMenu: null,
     focus: null,
+    myDay: false,
     pomoBreak: null,
     pomoNext: null,
     modal: null,
@@ -248,7 +254,7 @@ export const useStore = create<State>((set, get) => {
 
     async selectBoard(slug) {
       const ws = get().ws
-      set({ boardSlug: slug, openCardId: null, filter: {}, undoStack: [] })
+      set({ boardSlug: slug, openCardId: null, filter: {}, undoStack: [], myDay: false })
       if (!slug) {
         set({ board: null })
         return
@@ -582,6 +588,17 @@ export const useStore = create<State>((set, get) => {
     openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
     openFocus: (cardId) => set({ focus: { cardId }, openCardId: null, cardMenu: null, modal: null, ...(cardId ? { selectedCardId: cardId } : {}) }),
     closeFocus: () => set({ focus: null }),
+    setMyDay: (myDay) => set({ myDay, openCardId: null }),
+    async openItem(item) {
+      if (get().ws?.path !== item.wsPath) await get().openWorkspace(item.wsPath)
+      if (get().boardSlug !== item.board.slug) await get().selectBoard(item.board.slug)
+      set({ myDay: false })
+      if (item.kind === 'event') set({ view: 'deadlines' })
+      else {
+        if (get().view !== 'board' && get().view !== 'list') set({ view: 'board' })
+        set({ openCardId: item.id, selectedCardId: item.id })
+      }
+    },
     setPomoBreak: (pomoBreak) => set(pomoBreak ? { pomoBreak, pomoNext: null } : { pomoBreak }),
     setPomoNext: (pomoNext) => set({ pomoNext }),
     toggleTheme() {

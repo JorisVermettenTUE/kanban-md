@@ -6,6 +6,7 @@ import { ContextMenu } from './ContextMenu'
 import { AssigneePicker } from './AssigneePicker'
 import { PRIORITY_META, textColorFor } from './ui'
 import { startTimer, stopTimer } from '../timer'
+import { addToGoogle, addToOutlook } from '../calendar'
 
 function plusDays(n: number): string {
   const d = new Date()
@@ -141,6 +142,16 @@ export function CardMenu(): JSX.Element | null {
               </button>
             )}
           </div>
+          {card.due && (
+            <div className="menu-chips">
+              <button className="menu-chip" onClick={run(() => addToGoogle({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }))}>
+                📅 Google Agenda
+              </button>
+              <button className="menu-chip" onClick={run(() => addToOutlook({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }, card.id))}>
+                📥 Outlook (.ics)
+              </button>
+            </div>
+          )}
 
           {meta.settings.sprintsEnabled && board.sprints.some((x) => x.status !== 'completed') && (
             <>

@@ -2824,3 +2824,172 @@ td.due.overdue {
 .sidebar.collapsed .sidebar-head {
   flex-direction: column;
 }
+
+/* ===== Snel vastleggen (mini-venster) ===== */
+body.capture-body {
+  overflow: hidden;
+}
+.capture {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg-elev);
+  border: 1px solid var(--accent);
+  -webkit-app-region: drag;
+}
+.capture input,
+.capture select,
+.capture textarea,
+.capture button {
+  -webkit-app-region: no-drag;
+}
+.capture-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.capture-head .select {
+  max-width: 170px;
+}
+.capture-title {
+  font-weight: 700;
+}
+.capture-input {
+  font-size: 1.25em;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg);
+  outline: none;
+  width: 100%;
+}
+.capture-notes {
+  align-self: flex-start;
+  padding: 0;
+}
+.capture-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.capture-label {
+  width: 70px;
+  color: var(--muted);
+  font-size: 0.82em;
+}
+.capture-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.ok-text {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* ===== Mijn dag ===== */
+.myday-link {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.myday-view {
+  padding: 18px 24px 40px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.myday-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.myday-hero h1 {
+  margin: 0;
+  font-size: 1.7em;
+}
+.myday-hero p {
+  margin: 4px 0 0;
+  text-transform: none;
+}
+.myday-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+}
+.myday-list {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.myday-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.myday-row:last-child {
+  border-bottom: none;
+}
+.myday-row:hover {
+  background: var(--hover);
+}
+.myday-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.myday-check:hover:not(.event) {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 25%, transparent);
+}
+.myday-check.event {
+  border: none;
+  cursor: default;
+}
+.myday-main {
+  flex: 1;
+  min-width: 0;
+}
+.myday-title {
+  font-weight: 600;
+}
+.myday-org {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.myday-col {
+  border: 1px solid var(--col);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.myday-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.myday-hint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.cal-btn {
+  font-size: 15px;
+}

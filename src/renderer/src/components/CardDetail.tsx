@@ -20,6 +20,7 @@ import { useStore } from '../store'
 import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
+import { addToGoogle, addToOutlook } from '../calendar'
 import { countdown, eventColor, KIND_META } from '../views/DeadlinesView'
 
 const api = window.api
@@ -599,6 +600,16 @@ export function CardDetail(): JSX.Element | null {
                   </button>
                 )}
               </div>
+              {card.due && (
+                <div className="row small">
+                  <button className="link-btn small" onClick={() => addToGoogle({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` })}>
+                    📅 Google Agenda
+                  </button>
+                  <button className="link-btn small" onClick={() => addToOutlook({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }, card.id)}>
+                    📥 Outlook (.ics)
+                  </button>
+                </div>
+              )}
             </Prop>
 
             <Prop label="Toegewezen aan">

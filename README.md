@@ -46,6 +46,20 @@ buiten de app, dan werkt het bord live bij.
 - Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar "Nog niet ingepland"
 - Story points (optioneel), sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
 
+**Snel vastleggen (overal in Windows)**
+- Druk **Ctrl+Alt+K** in elk programma: er verschijnt een mini-venster om direct een kaart toe te voegen, met keuze van organisatie, bord en kolom
+- Snelle notatie in de titel: `!hoog`, `@naam` en `morgen`, bijvoorbeeld *Verslag nakijken !hoog @Sanne morgen*
+- Bij sluiten blijft de app in het systeemvak draaien, zodat de sneltoets blijft werken; optioneel start hij mee met Windows (Instellingen → Algemeen)
+
+**☀️ Mijn dag**
+- Eén overzicht van alles op jouw naam, over **alle borden en organisaties** heen: verlopen, vandaag, morgen, deze week,
+  binnenkort (deadlines/events) en "bezig zonder deadline"
+- Afvinken stuurt de kaart naar de klaar-kolom; klikken opent de kaart in de juiste organisatie en het juiste bord
+
+**Agenda**
+- Bij deadlines, events en kaarten met een deadline: **📅 Google Agenda** (opent Google Agenda met alles ingevuld) of
+  **📥 Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
+
 **Focusmodus**
 - Druk op **F** (of 🎯 in het kaartmenu, het kaartscherm of de zwevende timer) voor een rustig scherm met één kaart,
   een grote pomodoro- of vrije timer, de checklist om af te vinken en "Klaar → naar Klaar"
@@ -150,5 +164,9 @@ Projectstructuur:
 | Geselecteerde kaart openen / archiveren / verwijderen | Enter / E / Delete |
 | Timer / pomodoro | T / P |
 | Organisatie wisselen | Ctrl+O |
+| Mijn dag | M |
+| Focusmodus | F |
+| Licht/donker | Ctrl+Shift+L |
+| Snel vastleggen (overal in Windows) | Ctrl+Alt+K |
 
 Alle sneltoetsen zijn aan te passen onder Instellingen → Sneltoetsen.

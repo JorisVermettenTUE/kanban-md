@@ -1,0 +1,334 @@
+// Achtergrondfuncties: systeemvak, globale sneltoets + mini-venster "Snel vastleggen", "Mijn dag" en .ics.
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
+import { promises as fs } from 'fs'
+import path from 'path'
+import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, WorkspaceRef } from '@shared/types'
+import { checklistStats } from '@shared/body'
+import { todayIso } from '@shared/util'
+import { WorkspaceStore } from './storage/workspace'
+import { parseWorkspace } from './storage/markdown'
+import { readConfig, readPrefs, updateConfig } from './config'
+
+export interface BackgroundDeps {
+  getWin(): BrowserWindow | null
+  getStore(): WorkspaceStore | null
+  showMain(): void
+  quit(): void
+  rendererUrl(hash: string): { url?: string; file?: string; hash: string }
+}
+
+let tray: Tray | null = null
+let capture: BrowserWindow | null = null
+let deps: BackgroundDeps
+const iconPath = (): string => path.join(__dirname, '../../resources/icon.png')
+
+/** Store voor een werkruimte: de geopende (met watcher) of een losse voor een andere organisatie. */
+function storeFor(wsPath: string): WorkspaceStore {
+  const cur = deps.getStore()
+  if (cur && path.resolve(cur.root) === path.resolve(wsPath)) return cur
+  return new WorkspaceStore(path.resolve(wsPath))
+}
+
+async function workspaceRefs(): Promise<WorkspaceRef[]> {
+  const cfg = await readConfig()
+  const out: WorkspaceRef[] = []
+  for (const r of cfg.recent) {
+    try {
+      const { settings } = parseWorkspace(await fs.readFile(path.join(r, 'workspace.md'), 'utf8'))
+      out.push({ path: r, name: settings.orgName || path.basename(r), color: settings.orgColor, icon: settings.orgIcon })
+    } catch {
+      /* map weg */
+    }
+  }
+  return out
+}
+
+/** Laat het hoofdvenster een bord herladen na een schrijfactie vanuit het mini-venster / Mijn dag. */
+function notifyMain(wsPath: string, board: string): void {
+  const cur = deps.getStore()
+  if (cur && path.resolve(cur.root) === path.resolve(wsPath)) {
+    deps.getWin()?.webContents.send('ws:change', { kind: 'board', board })
+    deps.getWin()?.webContents.send('ws:change', { kind: 'workspace' })
+  }
+}
+
+// ---------- systeemvak ----------
+export function createTray(): void {
+  if (tray) return
+  const img = nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 })
+  tray = new Tray(img)
+  tray.setToolTip('Kanban MD')
+  tray.on('click', () => deps.showMain())
+  void refreshTrayMenu()
+}
+
+async function refreshTrayMenu(): Promise<void> {
+  if (!tray) return
+  const prefs = await readPrefs()
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Kanban MD openen', click: () => deps.showMain() },
+      { label: `Snel vastleggen${prefs.captureHotkey ? `  (${prefs.captureHotkey})` : ''}`, click: () => void openCapture() },
+      { type: 'separator' },
+      { label: 'Afsluiten', click: () => deps.quit() }
+    ])
+  )
+}
+
+// ---------- sneltoets ----------
+let registered = ''
+function toAccelerator(s: string): string {
+  return s
+    .split('+')
+    .map((p) => ({ ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ' ': 'Space' })[p] ?? p)
+    .join('+')
+}
+
+export function registerHotkey(hotkey: string): { ok: boolean; error?: string } {
+  if (registered) globalShortcut.unregister(registered)
+  registered = ''
+  if (!hotkey) return { ok: true }
+  const acc = toAccelerator(hotkey)
+  try {
+    const ok = globalShortcut.register(acc, () => void openCapture())
+    if (!ok) return { ok: false, error: `${hotkey} is al in gebruik door een ander programma` }
+    registered = acc
+    return { ok: true }
+  } catch {
+    return { ok: false, error: `${hotkey} is geen geldige sneltoets` }
+  }
+}
+
+// ---------- mini-venster ----------
+export async function openCapture(): Promise<void> {
+  if (!capture || capture.isDestroyed()) {
+    capture = new BrowserWindow({
+      width: 560,
+      height: 340,
+      frame: false,
+      resizable: false,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      show: false,
+      title: 'Snel vastleggen',
+      backgroundColor: '#1e2128',
+      icon: iconPath(),
+      webPreferences: {
+        preload: path.join(__dirname, '../preload/index.js'),
+        sandbox: false,
+        contextIsolation: true,
+        nodeIntegration: false
+      }
+    })
+    capture.on('blur', () => capture?.hide())
+    const target = deps.rendererUrl('capture')
+    if (target.url) await capture.loadURL(`${target.url}#capture`)
+    else await capture.loadFile(target.file!, { hash: 'capture' })
+  }
+  // midden-boven op het scherm waar de muis is
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  const [w] = capture.getSize()
+  capture.setPosition(Math.round(display.workArea.x + (display.workArea.width - w) / 2), Math.round(display.workArea.y + display.workArea.height * 0.18))
+  capture.webContents.send('capture:open')
+  capture.show()
+  capture.focus()
+}
+
+let cachedPrefs: AppPrefs | null = null
+/** Laatst toegepaste voorkeuren (synchroon, voor het close-event van het venster). */
+export function currentPrefs(): AppPrefs | null {
+  return cachedPrefs
+}
+
+export async function applyPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }> {
+  cachedPrefs = p
+  const res = registerHotkey(p.captureHotkey)
+  try {
+    app.setLoginItemSettings({ openAtLogin: p.openAtLogin, args: ['--hidden'] })
+  } catch {
+    /* niet ondersteund (bv. dev) */
+  }
+  await refreshTrayMenu()
+  return res
+}
+
+// ---------- Mijn dag ----------
+async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
+  const items: MyDayItem[] = []
+  const names: Record<string, string> = {}
+  const today = todayIso()
+  const horizon = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
+  for (const ref of await workspaceRefs()) {
+    const s = storeFor(ref.path)
+    const settings = await s.readSettings()
+    const me = settings.userName
+    names[ref.path] = me
+    const org = { name: ref.name, color: ref.color, icon: ref.icon }
+    for (const b of await s.listBoards()) {
+      let data
+      try {
+        data = await s.loadBoard(b.slug)
+      } catch {
+        continue
+      }
+      const done = new Set(data.meta.columns.filter((c) => c.done).map((c) => c.id))
+      const firstCol = data.meta.columns[0]?.id
+      const board = { slug: b.slug, title: data.meta.title, icon: data.meta.icon }
+      for (const c of data.cards) {
+        if (done.has(c.column)) continue
+        const mine = !!me && c.assignee === me
+        const unassignedWithDue = includeUnassigned && !c.assignee && !!c.due
+        if (!mine && !unassignedWithDue) continue
+        const col = data.meta.columns.find((x) => x.id === c.column)
+        // eigen kaarten zonder deadline alleen als ze al "bezig" zijn (niet in de eerste kolom)
+        if (!c.due && c.column === firstCol && !c.timerStart) continue
+        const cl = checklistStats(c.body)
+        items.push({
+          key: `${ref.path}|${b.slug}|${c.id}`,
+          wsPath: ref.path,
+          org,
+          board,
+          kind: 'card',
+          id: c.id,
+          title: c.title,
+          date: c.due,
+          priority: c.priority,
+          column: col ? { id: col.id, name: col.name, color: col.color, first: col.id === firstCol } : undefined,
+          assignee: c.assignee,
+          mine,
+          checklist: cl.total ? cl : undefined,
+          timerRunning: !!c.timerStart
+        })
+      }
+      for (const ev of data.events) {
+        if (ev.done || !ev.date) continue
+        const end = ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date
+        if (ev.date > horizon && end > horizon) continue
+        if (end < today && end < new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)) continue
+        items.push({
+          key: `${ref.path}|${b.slug}|ev-${ev.id}`,
+          wsPath: ref.path,
+          org,
+          board,
+          kind: 'event',
+          id: ev.id,
+          title: ev.title,
+          date: ev.date,
+          endDate: ev.endDate,
+          time: ev.time,
+          mine: true,
+          eventKind: ev.kind
+        })
+      }
+    }
+  }
+  return { items, names }
+}
+
+async function completeCard(wsPath: string, board: string, id: string): Promise<void> {
+  const s = storeFor(wsPath)
+  const data = await s.loadBoard(board)
+  const card = data.cards.find((c) => c.id === id)
+  const doneCol = data.meta.columns.find((c) => c.done) ?? data.meta.columns[data.meta.columns.length - 1]
+  if (!card || !doneCol) return
+  const now = new Date().toISOString()
+  const updated: Card = {
+    ...card,
+    column: doneCol.id,
+    history: [...card.history, { column: doneCol.id, at: now }],
+    timerStart: undefined,
+    timerMode: undefined,
+    timeLog: card.timerStart ? [...card.timeLog, { start: card.timerStart, end: now }] : card.timeLog
+  }
+  await s.saveCard(board, updated)
+  notifyMain(wsPath, board)
+}
+
+// ---------- IPC ----------
+export function registerBackgroundIpc(d: BackgroundDeps): void {
+  deps = d
+  const h = <A extends unknown[], R>(channel: string, fn: (...args: A) => Promise<R> | R): void => {
+    ipcMain.handle(channel, (_e, ...args) => fn(...(args as A)))
+  }
+
+  h('app:getPrefs', () => readPrefs())
+  h('app:setPrefs', async (p: AppPrefs) => {
+    const res = await applyPrefs(p)
+    if (res.ok) await updateConfig((c) => (c.prefs = p))
+    else await applyPrefs(await readPrefs()) // oude sneltoets terugzetten
+    return res
+  })
+
+  h('capture:context', async (): Promise<CaptureContext> => {
+    const cfg = await readConfig()
+    const refs = await workspaceRefs()
+    const cur = deps.getStore()?.root ?? null
+    let theme: 'light' | 'dark' = 'dark'
+    let accent = '#5b6cff'
+    const wsForTheme = cfg.capture?.workspace ?? cur ?? refs[0]?.path
+    if (wsForTheme) {
+      try {
+        const st = await storeFor(wsForTheme).readSettings()
+        accent = st.accent
+        theme = st.theme === 'light' ? 'light' : st.theme === 'dark' ? 'dark' : 'dark'
+        const custom = st.customThemes.find((t) => t.name === st.theme)
+        if (custom) theme = custom.base
+        if (st.theme === 'system') theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
+      } catch {
+        /* standaard */
+      }
+    }
+    return { workspaces: refs, current: cur, lastWorkspace: cfg.capture?.workspace, lastBoard: cfg.capture?.board, theme, accent }
+  })
+
+  h('capture:boards', async (wsPath: string) => {
+    const s = storeFor(wsPath)
+    const settings = await s.readSettings()
+    const boards: CaptureBoard[] = []
+    for (const b of await s.listBoards()) {
+      const meta = await s.readBoardMeta(b.slug)
+      if (!meta) continue
+      boards.push({
+        slug: b.slug,
+        title: meta.title,
+        icon: meta.icon,
+        columns: meta.columns.map((c) => ({ id: c.id, name: c.name, color: c.color })),
+        team: meta.team.map((m) => m.name)
+      })
+    }
+    return { boards, userName: settings.userName, autoAssignMe: settings.autoAssignMe }
+  })
+
+  h('capture:create', async (wsPath: string, board: string, card: Partial<Card>) => {
+    const s = storeFor(wsPath)
+    const data = await s.loadBoard(board)
+    const col = card.column ?? data.meta.columns[0]?.id
+    const inCol = data.cards.filter((c) => c.column === col)
+    const order = inCol.length ? Math.max(...inCol.map((c) => c.order)) + 1000 : 1000
+    const created = await s.createCard(board, { ...card, column: col, order })
+    await updateConfig((c) => (c.capture = { workspace: wsPath, board }))
+    notifyMain(wsPath, board)
+    return created
+  })
+
+  h('capture:close', () => {
+    capture?.hide()
+  })
+
+  h('myday:collect', (includeUnassigned: boolean) => collectMyDay(includeUnassigned))
+  h('myday:complete', (wsPath: string, board: string, id: string) => completeCard(wsPath, board, id))
+
+  h('cal:openIcs', async (fileName: string, content: string) => {
+    const safe = fileName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 80) || 'afspraak'
+    const file = path.join(app.getPath('temp'), `${safe}.ics`)
+    await fs.writeFile(file, content, 'utf8')
+    const err = await shell.openPath(file)
+    if (err) throw new Error(err)
+  })
+}
+
+export function disposeBackground(): void {
+  globalShortcut.unregisterAll()
+  tray?.destroy()
+  tray = null
+}

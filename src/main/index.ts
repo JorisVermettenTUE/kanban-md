@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, shell } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
@@ -8,6 +8,8 @@ import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown, trelloToBoard } from './storage/exchange'
 import { GitAutoCommit } from './git'
+import { readConfig, readPrefs, updateConfig, writeConfig } from './config'
+import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc } from './background'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -21,12 +23,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
   process.exit(0)
 }
-app.on('second-instance', () => {
-  if (!win) return
-  if (win.isMinimized()) win.restore()
-  win.show()
-  win.focus()
-})
+app.on('second-instance', () => showMain())
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'kanban', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -36,27 +33,14 @@ let win: BrowserWindow | null = null
 let store: WorkspaceStore | null = null
 let watcher: WorkspaceWatcher | null = null
 let gitSync: GitAutoCommit | null = null
+let quitting = false
+const startHidden = process.argv.includes('--hidden')
 
-// ---------- app-config (recente werkruimtes) ----------
-const configPath = (): string => path.join(app.getPath('userData'), 'config.json')
-
-interface AppConfig {
-  recent: string[]
-  last?: string
-  bounds?: { width: number; height: number; x?: number; y?: number; maximized?: boolean }
-}
-
-async function readConfig(): Promise<AppConfig> {
-  try {
-    return { recent: [], ...JSON.parse(await fs.readFile(configPath(), 'utf8')) }
-  } catch {
-    return { recent: [] }
-  }
-}
-
-async function writeConfig(cfg: AppConfig): Promise<void> {
-  await fs.mkdir(path.dirname(configPath()), { recursive: true })
-  await fs.writeFile(configPath(), JSON.stringify(cfg, null, 2))
+function showMain(): void {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
 }
 
 // ---------- werkruimte openen ----------
@@ -251,11 +235,27 @@ async function createWindow(): Promise<void> {
     }
   })
   if (b?.maximized) win.maximize()
-  win.on('ready-to-show', () => win?.show())
-  win.on('close', () => {
+  win.on('ready-to-show', () => {
+    if (!startHidden) win?.show()
+  })
+  win.on('close', (e) => {
     if (!win) return
     const bounds = win.getNormalBounds()
-    void readConfig().then((c) => writeConfig({ ...c, bounds: { ...bounds, maximized: win?.isMaximized() } }))
+    void updateConfig((c) => (c.bounds = { ...bounds, maximized: win?.isMaximized() }))
+    // sluiten = naar het systeemvak, zodat de sneltoets voor Snel vastleggen blijft werken
+    // (moet synchroon beslist worden, anders sluit Windows het venster al)
+    if (!quitting && currentPrefs()?.closeToTray) {
+      e.preventDefault()
+      win.hide()
+      void readConfig().then(async (cfg) => {
+        if (cfg.trayHintShown) return
+        await updateConfig((c) => (c.trayHintShown = true))
+        new Notification({
+          title: 'Kanban MD draait op de achtergrond',
+          body: 'Klik op het icoon rechtsonder (systeemvak) om terug te gaan, of druk op je sneltoets voor Snel vastleggen. Uitzetten kan bij Instellingen → Algemeen.'
+        }).show()
+      })
+    }
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) void shell.openExternal(url)
@@ -277,7 +277,7 @@ function buildMenu(): void {
     Menu.buildFromTemplate([
       {
         label: 'Bestand',
-        submenu: [{ role: 'reload', label: 'Herladen' }, { role: 'toggleDevTools', label: 'Ontwikkelaarstools' }, { type: 'separator' }, { role: 'quit', label: 'Afsluiten' }]
+        submenu: [{ role: 'reload', label: 'Herladen' }, { role: 'toggleDevTools', label: 'Ontwikkelaarstools' }, { label: 'Snel vastleggen…', click: () => void openCapture() }, { type: 'separator' }, { role: 'quit', label: 'Afsluiten' }]
       },
       {
         label: 'Bewerken',
@@ -312,6 +312,19 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileURL(abs).toString())
   })
   registerIpc()
+  registerBackgroundIpc({
+    getWin: () => win,
+    getStore: () => store,
+    showMain,
+    quit: () => {
+      quitting = true
+      app.quit()
+    },
+    rendererUrl: () =>
+      process.env['ELECTRON_RENDERER_URL']
+        ? { url: process.env['ELECTRON_RENDERER_URL'], hash: 'capture' }
+        : { file: path.join(__dirname, '../renderer/index.html'), hash: 'capture' }
+  })
   buildMenu()
 
   const fromEnv = process.env['KANBAN_WORKSPACE']
@@ -328,7 +341,19 @@ app.whenReady().then(async () => {
     }
   }
   await createWindow()
+  // systeemvak + sneltoets (niet tijdens geautomatiseerde tests)
+  if (!process.env['KANBAN_WORKSPACE']) {
+    createTray()
+    const res = await applyPrefs(await readPrefs())
+    if (!res.ok) console.warn('Sneltoets niet geregistreerd:', res.error)
+  }
 })
+
+app.on('before-quit', () => {
+  quitting = true
+})
+
+app.on('will-quit', () => disposeBackground())
 
 app.on('window-all-closed', async () => {
   await gitSync?.flush()

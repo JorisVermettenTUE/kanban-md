@@ -25,7 +25,7 @@ function ThemeToggle(): JSX.Element {
 }
 
 export function Sidebar(): JSX.Element {
-  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard } = useStore()
+  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard, myDay, setMyDay } = useStore()
   const [menu, setMenu] = useState<{ board: BoardSummary; x: number; y: number } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -71,6 +71,10 @@ export function Sidebar(): JSX.Element {
       <OrgSwitcher collapsed={collapsed} />
       {!collapsed && (
         <>
+          <button className={`board-link myday-link ${myDay ? 'active' : ''}`} onClick={() => setMyDay(!myDay)} title={`Mijn dag (${ws.settings.shortcuts.myDay})`}>
+            <span className="board-icon">☀️</span>
+            <span className="board-title">Mijn dag</span>
+          </button>
           <div className="sidebar-section">Borden</div>
           <nav className="board-list">
             {ws.boards.map((b) =>
@@ -92,7 +96,7 @@ export function Sidebar(): JSX.Element {
               ) : (
                 <div
                   key={b.slug}
-                  className={`board-link has-menu ${b.slug === boardSlug ? 'active' : ''} ${menu?.board.slug === b.slug ? 'menu-open' : ''}`}
+                  className={`board-link has-menu ${b.slug === boardSlug && !myDay ? 'active' : ''} ${menu?.board.slug === b.slug ? 'menu-open' : ''}`}
                   role="button"
                   tabIndex={0}
                   onClick={() => void selectBoard(b.slug)}

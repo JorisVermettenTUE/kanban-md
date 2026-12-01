@@ -62,6 +62,28 @@ const api: Api = {
   shell: {
     openExternal: inv('shell:openExternal') as Api['shell']['openExternal']
   },
+  app: {
+    getPrefs: inv('app:getPrefs') as Api['app']['getPrefs'],
+    setPrefs: inv('app:setPrefs') as Api['app']['setPrefs']
+  },
+  capture: {
+    context: inv('capture:context') as Api['capture']['context'],
+    boards: inv('capture:boards') as Api['capture']['boards'],
+    create: inv('capture:create') as Api['capture']['create'],
+    close: inv('capture:close') as Api['capture']['close'],
+    onOpen(cb) {
+      const l = (): void => cb()
+      ipcRenderer.on('capture:open', l)
+      return () => ipcRenderer.removeListener('capture:open', l)
+    }
+  },
+  myday: {
+    collect: inv('myday:collect') as Api['myday']['collect'],
+    complete: inv('myday:complete') as Api['myday']['complete']
+  },
+  calendar: {
+    openIcs: inv('cal:openIcs') as Api['calendar']['openIcs']
+  },
   onChange(cb) {
     const listener = (_e: unknown, ev: ChangeEvent): void => cb(ev)
     ipcRenderer.on('ws:change', listener)

@@ -10,6 +10,7 @@ import { BacklogView } from './views/BacklogView'
 import { StatsView } from './views/StatsView'
 import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
+import { MyDayView } from './views/MyDayView'
 import { CardMenu } from './components/CardMenu'
 import { FocusMode } from './components/FocusMode'
 import { CardDetail } from './components/CardDetail'
@@ -87,6 +88,12 @@ function useShortcuts(): void {
         return
       }
       if (modalOpen || s.focus) return
+      if (matches(e, sc.myDay)) {
+        e.preventDefault()
+        s.setMyDay(!s.myDay)
+        return
+      }
+      if (s.myDay) return
       if (matches(e, sc.focus) && s.board) {
         e.preventDefault()
         const sel = s.selectedCardId && s.board.cards.some((c) => c.id === s.selectedCardId) ? s.selectedCardId : null
@@ -148,7 +155,7 @@ function useShortcuts(): void {
 }
 
 export default function App(): JSX.Element {
-  const { ws, loading, board, view, openCardId, modal, init, focus } = useStore()
+  const { ws, loading, board, view, openCardId, modal, init, focus, myDay } = useStore()
   useTheme(ws?.settings)
   useShortcuts()
   useEffect(() => {
@@ -168,7 +175,11 @@ export default function App(): JSX.Element {
     <div className="app">
       <Sidebar />
       <main className="main">
-        {board ? (
+        {myDay ? (
+          <div className="view">
+            <MyDayView />
+          </div>
+        ) : board ? (
           <>
             <Toolbar />
             <div className="view">

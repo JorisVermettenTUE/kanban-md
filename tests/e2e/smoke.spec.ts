@@ -350,3 +350,53 @@ test('focusmodus: kaart kiezen, pomodoro, checklist en klaar', async () => {
   await page.keyboard.press('Escape')
   await expect(page.locator('.focus-overlay')).toHaveCount(0)
 })
+
+test('Mijn dag: eigen kaarten met deadline over borden heen', async () => {
+  // naam instellen en een kaart met deadline vandaag op mijn naam
+  const wsFile = path.join(ws, 'workspace.md')
+  const wsText = await fs.readFile(wsFile, 'utf8')
+  await fs.writeFile(wsFile, wsText.replace(/^---\n/, '---\nuserName: Tester\n'))
+  const today = new Date()
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  await fs.writeFile(
+    path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'mijndag.md'),
+    `---\nid: mijndag1\ntitle: Vandaag inleveren\ncolumn: todo\nassignee: Tester\ndue: ${iso}\npriority: urgent\n---\n`
+  )
+  await page.locator('.myday-link').click()
+  await expect(page.locator('.myday-view')).toBeVisible()
+  const row = page.locator('.myday-row', { hasText: 'Vandaag inleveren' })
+  await expect(row).toBeVisible({ timeout: 10_000 })
+  await expect(page.locator('.dl-group.today')).toContainText('Vandaag inleveren')
+  await page.screenshot({ path: 'test-results/mijndag.png' })
+  // afronden vanuit Mijn dag
+  await row.locator('.myday-check').click()
+  await expect(row).toHaveCount(0)
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'mijndag.md'), 'utf8')).includes('column: done')).toBe(true)
+  await page.keyboard.press('m')
+  await expect(page.locator('.myday-view')).toHaveCount(0)
+})
+
+test('Snel vastleggen: mini-venster maakt een kaart', async () => {
+  const [capture] = await Promise.all([
+    app.waitForEvent('window'),
+    app.evaluate(({ Menu }) => {
+      const file = Menu.getApplicationMenu()!.items[0].submenu!.items.find((i) => i.label.startsWith('Snel'))!
+      file.click()
+    })
+  ])
+  await capture.waitForSelector('.capture-input')
+  await capture.locator('.capture-input').fill('Vastgelegd vanuit overal !hoog morgen')
+  await capture.screenshot({ path: 'test-results/snel-vastleggen.png' })
+  await capture.locator('.capture-input').press('Enter')
+  await expect
+    .poll(async () => {
+      for (const f of await fs.readdir(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards'))) {
+        const t = await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', f), 'utf8')
+        if (t.includes('title: Vastgelegd vanuit overal')) return t.includes('priority: high') && t.includes('due:')
+      }
+      return false
+    })
+    .toBe(true)
+  // hoofdvenster ververst vanzelf
+  await expect(page.locator('.card', { hasText: 'Vastgelegd vanuit overal' })).toBeVisible({ timeout: 10_000 })
+})

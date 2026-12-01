@@ -4,6 +4,7 @@ import { todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { ColorPicker, Modal } from '../components/ui'
 import { Markdown } from '../components/Markdown'
+import { addToGoogle, addToOutlook } from '../calendar'
 
 export const KIND_META: Record<EventKind, { label: string; icon: string; color: string }> = {
   deadline: { label: 'Deadline', icon: '⏰', color: '#f31260' },
@@ -167,6 +168,7 @@ export function DeadlinesView(): JSX.Element {
           {ev.body && <div className="muted small">{ev.body.split('\n')[0].replace(/[#*_`>]/g, '').slice(0, 120)}</div>}
         </div>
         <div className="dl-side">
+          <CalendarButtons ev={ev} boardTitle={board.meta.title} />
           <button
             className={`dl-check ${ev.done ? 'on' : ''}`}
             title={ev.done ? 'Markeer als open' : 'Markeer als afgerond'}
@@ -247,6 +249,44 @@ export function DeadlinesView(): JSX.Element {
 
       {editing && <EventEditor event={editing} onClose={() => setEditing(null)} />}
     </div>
+  )
+}
+
+/** Knoppen "Google Agenda" en ".ics" (Outlook/Windows Agenda) voor een deadline of event. */
+export function CalendarButtons(props: { ev: BoardEvent; boardTitle: string; labels?: boolean }): JSX.Element {
+  const { ev } = props
+  const item = {
+    title: `${KIND_META[ev.kind].icon} ${ev.title}`,
+    date: ev.date,
+    endDate: ev.endDate,
+    time: ev.time,
+    location: ev.location,
+    details: [`${KIND_META[ev.kind].label} · ${props.boardTitle} (Kanban MD)`, ev.body].filter(Boolean).join('\n\n')
+  }
+  const stop = (e: React.MouseEvent): void => e.stopPropagation()
+  return (
+    <>
+      <button
+        className={props.labels ? 'btn' : 'icon-btn small cal-btn'}
+        title="Zet in Google Agenda (opent Google Agenda met alles ingevuld)"
+        onClick={(e) => {
+          stop(e)
+          addToGoogle(item)
+        }}
+      >
+        📅{props.labels ? ' Google Agenda' : ''}
+      </button>
+      <button
+        className={props.labels ? 'btn' : 'icon-btn small cal-btn'}
+        title="Openen in Outlook / Windows Agenda (.ics)"
+        onClick={(e) => {
+          stop(e)
+          addToOutlook(item, ev.id)
+        }}
+      >
+        📥{props.labels ? ' Outlook (.ics)' : ''}
+      </button>
+    </>
   )
 }
 
@@ -363,6 +403,7 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
         </label>
       </div>
       <div className="modal-foot">
+        {!isNew && <CalendarButtons ev={ev} boardTitle={board.meta.title} labels />}
         {!isNew && (
           <button
             className="btn danger"

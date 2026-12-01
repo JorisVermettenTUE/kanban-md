@@ -42,6 +42,7 @@ export function CommandPalette(): JSX.Element {
       cmd('export', '⤓ Bord exporteren naar Markdown', () => void window.api.boards.exportMarkdown(board.meta.slug))
     }
     cmd('settings', '⚙ Instellingen', () => s.setModal('settings', 'look'))
+    cmd('myday', '☀️ Mijn dag', () => s.setMyDay(true), s.ws?.settings.shortcuts.myDay)
     cmd('org-switch', '🏢 Andere organisatie / werkruimte kiezen', () => window.dispatchEvent(new Event('kanban:switch-org')), s.ws?.settings.shortcuts.switchOrg)
     cmd('org-new', '🏢 Nieuwe organisatie aanmaken', () => void s.createWorkspace())
     cmd('org-edit', '🏢 Naam/kleur van deze organisatie', () => s.setModal('settings', 'general'))

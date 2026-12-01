@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { BoardMeta, CardDisplay, Column, CustomTheme, FieldDef, FieldType, Label, Template, WorkspaceSettings } from '@shared/types'
+import { useEffect, useState } from 'react'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, FieldDef, FieldType, Label, Template, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -251,6 +251,7 @@ function GeneralTab(): JSX.Element {
         <input type="checkbox" checked={s.autoAssignMe} onChange={(e) => set({ autoAssignMe: e.target.checked })} />
         Nieuwe kaarten automatisch aan mij toewijzen{name.trim() ? ` (${name.trim()})` : ' (vul eerst je naam in)'}
       </label>
+      <BackgroundPrefs />
       <h3>Pomodoro</h3>
       <div className="row">
         <label className="inline">Focus (min)<input className="input tiny" type="number" min={1} max={180} value={s.pomodoroWork} onChange={(e) => set({ pomodoroWork: Math.max(1, Number(e.target.value) || 25) })} /></label>
@@ -323,6 +324,72 @@ function TemplatesTab(): JSX.Element {
       ))}
       <button className="btn" onClick={() => setEdit({ slug: '', name: 'Nieuw sjabloon', labels: [], body: '## \n\n- [ ] \n' })}>＋ Nieuw sjabloon</button>
     </div>
+  )
+}
+
+/** Pc-instellingen: globale sneltoets voor Snel vastleggen, systeemvak en meestarten met Windows. */
+function BackgroundPrefs(): JSX.Element {
+  const [p, setP] = useState<AppPrefs | null>(null)
+  const [recording, setRecording] = useState(false)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    void window.api.app.getPrefs().then(setP)
+  }, [])
+  if (!p) return <></>
+  const save = async (next: AppPrefs): Promise<void> => {
+    const res = await window.api.app.setPrefs(next)
+    if (res.ok) {
+      setP(next)
+      setMsg('')
+    } else setMsg(res.error ?? 'Opslaan mislukt')
+  }
+  return (
+    <>
+      <h3>⚡ Snel vastleggen (overal in Windows)</h3>
+      <p className="muted small">
+        Druk deze sneltoets in elk programma om meteen een kaart toe te voegen, ook als Kanban MD op de achtergrond draait. Tip: typ
+        <code> !hoog</code>, <code>@naam</code> of <code>morgen</code> in de titel.
+      </p>
+      <div className="row">
+        <button
+          className={`kbd-btn ${recording ? 'recording' : ''}`}
+          onClick={() => setRecording(true)}
+          onBlur={() => setRecording(false)}
+          onKeyDown={(e) => {
+            if (!recording) return
+            e.preventDefault()
+            e.stopPropagation()
+            if (e.key === 'Escape') return setRecording(false)
+            const sc = eventToShortcut(e.nativeEvent)
+            const parts = sc.split('+')
+            if (parts.length < 2 || ['Ctrl', 'Alt', 'Shift'].includes(parts[parts.length - 1])) return
+            setRecording(false)
+            void save({ ...p, captureHotkey: sc })
+          }}
+        >
+          {recording ? 'Druk de combinatie (bv. Ctrl+Alt+K)…' : p.captureHotkey || 'uit'}
+        </button>
+        {p.captureHotkey && (
+          <button className="link-btn small" onClick={() => void save({ ...p, captureHotkey: '' })}>
+            uitzetten
+          </button>
+        )}
+        {p.captureHotkey !== 'Ctrl+Alt+K' && (
+          <button className="link-btn small" onClick={() => void save({ ...p, captureHotkey: 'Ctrl+Alt+K' })}>
+            standaard
+          </button>
+        )}
+      </div>
+      {msg && <div className="danger small">{msg}</div>}
+      <label className="check-row">
+        <input type="checkbox" checked={p.closeToTray} onChange={(e) => void save({ ...p, closeToTray: e.target.checked })} />
+        Bij sluiten op de achtergrond blijven draaien (icoon rechtsonder in het systeemvak), zodat de sneltoets blijft werken
+      </label>
+      <label className="check-row">
+        <input type="checkbox" checked={p.openAtLogin} onChange={(e) => void save({ ...p, openAtLogin: e.target.checked })} />
+        Automatisch (verborgen) starten met Windows
+      </label>
+    </>
   )
 }
 

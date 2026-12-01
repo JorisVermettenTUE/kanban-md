@@ -196,6 +196,57 @@ export interface WorkspaceRef {
   icon: string
 }
 
+/** Machine-instellingen (niet in de werkmap, want ze gelden voor deze pc) */
+export interface AppPrefs {
+  /** Electron-accelerator, bv. "Ctrl+Alt+K"; leeg = uit */
+  captureHotkey: string
+  /** sluiten = naar systeemvak (app blijft draaien voor de sneltoets) */
+  closeToTray: boolean
+  openAtLogin: boolean
+}
+
+export interface CaptureBoard {
+  slug: string
+  title: string
+  icon?: string
+  columns: { id: string; name: string; color?: string }[]
+  team: string[]
+}
+
+export interface CaptureContext {
+  workspaces: WorkspaceRef[]
+  current: string | null
+  lastWorkspace?: string
+  lastBoard?: string
+  theme: 'light' | 'dark'
+  accent: string
+}
+
+export interface MyDayItem {
+  key: string
+  wsPath: string
+  org: { name: string; color: string; icon: string }
+  board: { slug: string; title: string; icon?: string }
+  kind: 'card' | 'event'
+  id: string
+  title: string
+  date?: string
+  endDate?: string
+  time?: string
+  priority?: Priority
+  column?: { id: string; name: string; color?: string; first: boolean }
+  assignee?: string
+  mine: boolean
+  checklist?: { done: number; total: number }
+  eventKind?: EventKind
+  timerRunning?: boolean
+}
+
+export interface MyDayResult {
+  items: MyDayItem[]
+  names: Record<string, string>
+}
+
 export interface DeletedCard {
   cardTrash: string | null
   attachmentsTrash: string | null
@@ -275,7 +326,8 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   pomodoro: 'P',
   switchOrg: 'Ctrl+O',
   focus: 'F',
-  toggleTheme: 'Ctrl+Shift+L'
+  toggleTheme: 'Ctrl+Shift+L',
+  myDay: 'M'
 }
 
 export const SHORTCUT_LABELS: Record<string, string> = {
@@ -302,7 +354,8 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   pomodoro: 'Pomodoro starten (geselecteerde kaart)',
   switchOrg: 'Andere organisatie/werkruimte kiezen',
   focus: 'Focusmodus (geselecteerde kaart)',
-  toggleTheme: 'Licht/donker wisselen'
+  toggleTheme: 'Licht/donker wisselen',
+  myDay: 'Mijn dag'
 }
 
 export function defaultWorkspaceSettings(): WorkspaceSettings {
@@ -410,6 +463,24 @@ export interface Api {
   }
   shell: {
     openExternal(url: string): Promise<void>
+  }
+  app: {
+    getPrefs(): Promise<AppPrefs>
+    setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>
+  }
+  capture: {
+    context(): Promise<CaptureContext>
+    boards(wsPath: string): Promise<{ boards: CaptureBoard[]; userName: string; autoAssignMe: boolean }>
+    create(wsPath: string, board: string, card: Partial<Card>): Promise<Card>
+    close(): Promise<void>
+    onOpen(cb: () => void): () => void
+  }
+  myday: {
+    collect(includeUnassigned: boolean): Promise<MyDayResult>
+    complete(wsPath: string, board: string, id: string): Promise<void>
+  }
+  calendar: {
+    openIcs(fileName: string, content: string): Promise<void>
   }
   onChange(cb: (e: ChangeEvent) => void): () => void
 }
