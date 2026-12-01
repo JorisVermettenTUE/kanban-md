@@ -22,6 +22,9 @@ const api: Api = {
     load: inv('board:load') as Api['boards']['load'],
     saveMeta: inv('board:saveMeta') as Api['boards']['saveMeta'],
     delete: inv('board:delete') as Api['boards']['delete'],
+    duplicate: inv('board:duplicate') as Api['boards']['duplicate'],
+    rename: inv('board:rename') as Api['boards']['rename'],
+    reveal: inv('board:reveal') as Api['boards']['reveal'],
     exportMarkdown: inv('board:export') as Api['boards']['exportMarkdown'],
     importTrello: inv('board:importTrello') as Api['boards']['importTrello']
   },

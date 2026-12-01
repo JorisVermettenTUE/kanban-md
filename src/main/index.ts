@@ -143,6 +143,11 @@ function registerIpc(): void {
   h('board:load', (slug: string) => need().loadBoard(slug))
   h('board:saveMeta', (meta: BoardMeta) => need().saveBoardMeta(meta))
   h('board:delete', (slug: string) => need().deleteBoard(slug))
+  h('board:duplicate', (slug: string, withCards: boolean) => need().duplicateBoard(slug, withCards))
+  h('board:rename', (slug: string, title: string, icon?: string) => need().renameBoard(slug, title, icon))
+  h('board:reveal', async (slug: string) => {
+    await shell.openPath(need().boardDir(slug))
+  })
   h('board:export', async (slug: string) => {
     const data = await need().loadBoard(slug)
     const res = await dialog.showSaveDialog(win!, {

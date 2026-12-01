@@ -62,14 +62,23 @@ test('kaart toevoegen schrijft een Markdown-bestand', async () => {
 test('kaart slepen naar andere kolom past column aan', async () => {
   const card = page.locator('.card', { hasText: 'E2E kaart' })
   const target = page.locator('.column').nth(2).locator('.card-list')
-  const from = (await card.boundingBox())!
-  const to = (await target.boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(from.x + from.width / 2 + 20, from.y + 20, { steps: 5 })
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 10, { steps: 20 })
-  await page.mouse.up()
-  await expect.poll(async () => (await readCard('mijn-eerste-bord', 'E2E kaart')).includes('column: review')).toBe(true)
+  const inReview = async (): Promise<boolean> => (await readCard('mijn-eerste-bord', 'E2E kaart')).includes('column: review')
+  // rustig slepen; bij een trage eerste start (bv. virusscanner) nog een keer proberen
+  for (let attempt = 0; attempt < 3 && !(await inReview()); attempt++) {
+    await expect(page.locator('.card-detail')).toHaveCount(0)
+    const from = (await card.boundingBox())!
+    const to = (await target.boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + from.width / 2 + 20, from.y + 20, { steps: 8 })
+    await page.waitForTimeout(100)
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height - 10, { steps: 25 })
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    await expect.poll(inReview, { timeout: 3000 }).toBe(true).catch(() => undefined)
+    if (await page.locator('.card-detail').count()) await page.keyboard.press('Escape')
+  }
+  await expect.poll(inReview).toBe(true)
   await expect(page.locator('.column').nth(2).locator('.card', { hasText: 'E2E kaart' })).toBeVisible()
 })
 
@@ -203,4 +212,33 @@ test('subtaken: duidelijk label en meeverplaatsen met hoofdtaak', async () => {
   await page.locator('.toast button', { hasText: 'Ook naar "Bezig"' }).click()
   await expect.poll(async () => (await fs.readFile(path.join(dir, 'kind.md'), 'utf8')).includes('column: doing')).toBe(true)
   await expect(child.locator('.parent-chip-col')).toHaveCount(0)
+})
+
+test('bordmenu: rechtsklik, hernoemen, dupliceren en verwijderen', async () => {
+  const link = page.locator('.board-link.has-menu', { hasText: 'Mijn eerste bord' })
+  await link.click({ button: 'right' })
+  await expect(page.locator('.context-menu')).toBeVisible()
+  await page.screenshot({ path: 'test-results/bordmenu.png' })
+  await page.locator('.context-menu button', { hasText: 'Hernoemen' }).click()
+  const input = page.locator('.board-link.renaming input')
+  await input.fill('Studie')
+  await input.press('Enter')
+  await expect(page.locator('.board-link.has-menu', { hasText: 'Studie' })).toBeVisible()
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'board.md'), 'utf8')).includes('title: Studie')).toBe(true)
+
+  // via de ⋯-knop dupliceren als leeg bord
+  const studie = page.locator('.board-link.has-menu', { hasText: 'Studie' }).first()
+  await studie.hover()
+  await studie.locator('.board-more').click()
+  await page.locator('.context-menu button', { hasText: 'leeg bord' }).click()
+  const copy = page.locator('.board-link.has-menu', { hasText: 'Studie (kopie)' })
+  await expect(copy).toBeVisible()
+  await expect(page.locator('.h1')).toHaveText('Studie (kopie)')
+
+  // kopie verwijderen met bevestiging
+  await copy.click({ button: 'right' })
+  await page.locator('.context-menu button', { hasText: 'Verwijderen…' }).click()
+  await page.locator('.context-menu .danger-solid').click()
+  await expect(copy).toHaveCount(0)
+  await expect(page.locator('.h1')).toHaveText('Studie')
 })

@@ -55,6 +55,8 @@ interface State {
   reloadBoard(): Promise<void>
   createBoard(title: string): Promise<void>
   deleteBoard(slug: string): Promise<void>
+  renameBoard(slug: string, title: string, icon?: string): Promise<void>
+  duplicateBoard(slug: string, withCards: boolean): Promise<void>
   saveMeta(meta: BoardMeta): Promise<void>
 
   createCard(partial: Partial<Card>, open?: boolean): Promise<Card | null>
@@ -274,11 +276,40 @@ export const useStore = create<State>((set, get) => {
 
     async deleteBoard(slug) {
       try {
+        const wasOpen = get().boardSlug === slug
         await api.boards.delete(slug)
+        if (wasOpen) set({ boardSlug: null, board: null })
         await get().refreshWorkspace()
         const ws = get().ws
-        await get().selectBoard(ws?.boards[0]?.slug ?? null)
+        if (wasOpen) await get().selectBoard(ws?.boards[0]?.slug ?? null)
         get().toast('Bord verplaatst naar .trash in je werkmap')
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async renameBoard(slug, title, icon) {
+      const ws = get().ws
+      if (!ws) return
+      // direct tonen, dan opslaan
+      set({ ws: { ...ws, boards: ws.boards.map((b) => (b.slug === slug ? { ...b, title, icon: icon === undefined ? b.icon : icon || undefined } : b)) } })
+      const board = get().board
+      if (board && get().boardSlug === slug)
+        set({ board: { ...board, meta: { ...board.meta, title, icon: icon === undefined ? board.meta.icon : icon || undefined } } })
+      try {
+        await api.boards.rename(slug, title, icon)
+      } catch (e) {
+        fail(e)
+        await get().refreshWorkspace()
+      }
+    },
+
+    async duplicateBoard(slug, withCards) {
+      try {
+        const summary = await api.boards.duplicate(slug, withCards)
+        await get().refreshWorkspace()
+        await get().selectBoard(summary.slug)
+        get().toast(withCards ? `Bord gedupliceerd als "${summary.title}"` : `Leeg bord met dezelfde opzet: "${summary.title}"`)
       } catch (e) {
         fail(e)
       }

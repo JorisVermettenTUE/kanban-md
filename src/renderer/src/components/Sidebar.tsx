@@ -1,9 +1,19 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import type { BoardSummary } from '@shared/types'
 import { useStore } from '../store'
 import { OrgSwitcher } from './OrgSwitcher'
+import { BoardMenu } from './BoardMenu'
 
 export function Sidebar(): JSX.Element {
-  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace } = useStore()
+  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard } = useStore()
+  const [menu, setMenu] = useState<{ board: BoardSummary; x: number; y: number } | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const finishRename = (slug: string, value: string, old: string): void => {
+    setRenaming(null)
+    const t = value.trim()
+    if (t && t !== old) void renameBoard(slug, t)
+  }
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [collapsed, setCollapsed] = useState(() => {
@@ -41,17 +51,63 @@ export function Sidebar(): JSX.Element {
         <>
           <div className="sidebar-section">Borden</div>
           <nav className="board-list">
-            {ws.boards.map((b) => (
-              <button
-                key={b.slug}
-                className={`board-link ${b.slug === boardSlug ? 'active' : ''}`}
-                onClick={() => void selectBoard(b.slug)}
-              >
-                <span className="board-icon">{b.icon || '▤'}</span>
-                <span className="board-title">{b.title}</span>
-                <span className="count">{b.slug === boardSlug && board ? board.cards.length : b.cardCount}</span>
-              </button>
-            ))}
+            {ws.boards.map((b) =>
+              renaming === b.slug ? (
+                <div key={b.slug} className="board-link renaming">
+                  <span className="board-icon">{b.icon || '▤'}</span>
+                  <input
+                    className="inline-input"
+                    autoFocus
+                    defaultValue={b.title}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={(e) => finishRename(b.slug, e.currentTarget.value, b.title)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur()
+                      if (e.key === 'Escape') setRenaming(null)
+                    }}
+                  />
+                </div>
+              ) : (
+                <div
+                  key={b.slug}
+                  className={`board-link has-menu ${b.slug === boardSlug ? 'active' : ''} ${menu?.board.slug === b.slug ? 'menu-open' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => void selectBoard(b.slug)}
+                  onDoubleClick={() => setRenaming(b.slug)}
+                  onKeyDown={(e) => e.key === 'Enter' && void selectBoard(b.slug)}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    setMenu({ board: b, x: e.clientX, y: e.clientY })
+                  }}
+                  title="Rechtsklik of ⋯ voor meer opties · dubbelklik om te hernoemen"
+                >
+                  <span className="board-icon">{b.icon || '▤'}</span>
+                  <span className="board-title">{b.title}</span>
+                  <span className="count">{b.slug === boardSlug && board ? board.cards.length : b.cardCount}</span>
+                  <button
+                    className="icon-btn small board-more"
+                    title="Meer opties"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      const r = e.currentTarget.getBoundingClientRect()
+                      setMenu({ board: b, x: r.left, y: r.bottom + 4 })
+                    }}
+                  >
+                    ⋯
+                  </button>
+                </div>
+              )
+            )}
+            {menu && (
+              <BoardMenu
+                board={ws.boards.find((x) => x.slug === menu.board.slug) ?? menu.board}
+                x={menu.x}
+                y={menu.y}
+                onClose={closeMenu}
+                onRename={() => setRenaming(menu.board.slug)}
+              />
+            )}
             {adding ? (
               <input
                 className="inline-input"

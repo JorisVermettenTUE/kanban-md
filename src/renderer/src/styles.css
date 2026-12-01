@@ -2086,3 +2086,78 @@ td.due.overdue {
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+/* ===== Contextmenu borden ===== */
+.board-link.has-menu {
+  position: relative;
+}
+.board-more {
+  opacity: 0;
+  margin-right: -4px;
+}
+.board-link.has-menu:hover .board-more,
+.board-link.has-menu:focus-within .board-more,
+.board-link.menu-open .board-more {
+  opacity: 1;
+}
+.board-link.has-menu:hover .count,
+.board-link.menu-open .count {
+  display: none;
+}
+.board-link.menu-open {
+  background: var(--hover);
+}
+.board-link.renaming {
+  padding: 3px 8px;
+}
+.board-link.renaming .inline-input {
+  padding: 3px 6px;
+}
+.context-menu {
+  position: fixed;
+  right: auto;
+  z-index: 300;
+  width: 300px;
+}
+.context-title {
+  padding: 6px 10px 6px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu button.danger {
+  color: var(--danger);
+}
+.icon-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 2px 6px 4px;
+}
+.menu .icon-row .icon-choice {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 15px;
+  border-radius: 5px;
+}
+.menu .icon-row .icon-choice.active {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.confirm-box {
+  padding: 4px 10px 8px;
+}
+.confirm-box p {
+  margin: 4px 0 8px;
+}
+.confirm-box .row {
+  justify-content: flex-end;
+}
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.menu button { overflow: hidden; text-overflow: ellipsis; }

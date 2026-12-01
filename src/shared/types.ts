@@ -326,6 +326,9 @@ export interface Api {
     load(slug: string): Promise<BoardData>
     saveMeta(meta: BoardMeta): Promise<void>
     delete(slug: string): Promise<void>
+    duplicate(slug: string, withCards: boolean): Promise<BoardSummary>
+    rename(slug: string, title: string, icon?: string): Promise<void>
+    reveal(slug: string): Promise<void>
     exportMarkdown(slug: string): Promise<string | null>
     importTrello(): Promise<BoardSummary | null>
   }

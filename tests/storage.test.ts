@@ -243,6 +243,21 @@ describe('WorkspaceStore (op schijf)', () => {
     expect(data.cards[0].column).toBe('todo') // onbekende kolom → eerste kolom
   })
 
+  it('bord dupliceren (met en zonder kaarten) en hernoemen', async () => {
+    const { slug } = await store.createBoard('Bron')
+    await store.createCard(slug, { title: 'Een' })
+    const full = await store.duplicateBoard(slug, true)
+    expect(full.title).toBe('Bron (kopie)')
+    expect(full.cardCount).toBe(1)
+    const empty = await store.duplicateBoard(slug, false)
+    expect(empty.slug).not.toBe(full.slug)
+    expect((await store.loadBoard(empty.slug)).cards).toHaveLength(0)
+    expect((await store.loadBoard(empty.slug)).meta.columns).toEqual((await store.loadBoard(slug)).meta.columns)
+    await store.renameBoard(slug, 'Nieuwe naam', '🚀')
+    const meta = await store.readBoardMeta(slug)
+    expect([meta?.title, meta?.icon]).toEqual(['Nieuwe naam', '🚀'])
+  })
+
   it('sprints opslaan en ophalen', async () => {
     const { slug } = await store.createBoard('Scrum')
     const s = await store.saveSprint(slug, { slug: '', name: 'Sprint 1', status: 'planned', body: '', extra: {} })

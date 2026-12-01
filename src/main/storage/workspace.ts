@@ -225,6 +225,31 @@ export class WorkspaceStore {
     await this.writeFile(path.join(this.boardDir(meta.slug), 'board.md'), serializeBoard(meta))
   }
 
+  /** Kopie van een bord; zonder kaarten = alleen kolommen, labels, velden en instellingen. */
+  async duplicateBoard(slug: string, withCards: boolean): Promise<BoardSummary> {
+    const meta = await this.readBoardMeta(slug)
+    if (!meta) throw new Error(`Bord "${slug}" niet gevonden`)
+    const title = `${meta.title} (kopie)`
+    const summary = await this.createBoard(title, { ...meta, title, created: nowIso() })
+    if (withCards) {
+      for (const sub of ['cards', 'attachments', 'sprints', 'archive']) {
+        const src = path.join(this.boardDir(slug), sub)
+        if (!(await exists(src))) continue
+        const dest = path.join(this.boardDir(summary.slug), sub)
+        this.onWrite(dest)
+        await fs.cp(src, dest, { recursive: true })
+      }
+      summary.cardCount = (await listMd(this.cardsDir(summary.slug))).length
+    }
+    return summary
+  }
+
+  async renameBoard(slug: string, title: string, icon?: string): Promise<void> {
+    const meta = await this.readBoardMeta(slug)
+    if (!meta) throw new Error(`Bord "${slug}" niet gevonden`)
+    await this.saveBoardMeta({ ...meta, title, icon: icon === undefined ? meta.icon : icon || undefined })
+  }
+
   async deleteBoard(slug: string): Promise<void> {
     await this.moveToTrash(this.boardDir(slug))
   }
