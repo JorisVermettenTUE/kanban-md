@@ -51,7 +51,8 @@ function laneOf(card: Card, mode: SwimlaneMode): string {
 function computeLanes(board: BoardData, cards: Card[], mode: SwimlaneMode): Lane[] {
   if (mode === 'none') return [{ key: '', title: '' }]
   if (mode === 'assignee') {
-    const names = [...new Set(cards.map((c) => c.assignee).filter((x): x is string => !!x))].sort()
+    const team = board.meta.team.map((m) => m.name)
+    const names = [...team, ...[...new Set(cards.map((c) => c.assignee).filter((x): x is string => !!x && !team.includes(x)))].sort()]
     return [...names.map((n) => ({ key: n, title: `@${n}` })), { key: '', title: 'Niet toegewezen' }]
   }
   if (mode === 'priority')
@@ -424,8 +425,31 @@ function SortableCard(props: { card: Card; board: BoardData; slug: string; onOpe
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.card.id })
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.35 : 1 }
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className={`sortable-card ${selected ? 'selected' : ''}`} data-id={props.card.id}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`sortable-card ${selected ? 'selected' : ''}`}
+      data-id={props.card.id}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        useStore.getState().openCardMenu(props.card.id, e.clientX, e.clientY)
+      }}
+    >
       <CardTile card={props.card} board={props.board} boardSlug={props.slug} onOpen={() => props.onOpen(props.card.id)} />
+      <button
+        className="card-more"
+        title="Meer opties (of rechtsklik)"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          const r = e.currentTarget.getBoundingClientRect()
+          useStore.getState().openCardMenu(props.card.id, r.right - 280, r.bottom + 4)
+        }}
+      >
+        ⋯
+      </button>
     </div>
   )
 }

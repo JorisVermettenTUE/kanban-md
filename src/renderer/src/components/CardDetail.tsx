@@ -19,7 +19,7 @@ import { mmss, startTimer, stopTimer } from '../timer'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
-import { allAssignees } from '../filter'
+import { AssigneePicker } from './AssigneePicker'
 import { countdown, eventColor, KIND_META } from '../views/DeadlinesView'
 
 const api = window.api
@@ -127,8 +127,6 @@ export function CardDetail(): JSX.Element | null {
   const [newItem, setNewItem] = useState('')
   const [newComment, setNewComment] = useState('')
   const [newLabel, setNewLabel] = useState('')
-  const [assigneeDraft, setAssigneeDraft] = useState(card?.assignee ?? '')
-  useEffect(() => setAssigneeDraft(card?.assignee ?? ''), [card?.assignee])
 
   const extensions = useMemo(
     () => [
@@ -604,25 +602,7 @@ export function CardDetail(): JSX.Element | null {
             </Prop>
 
             <Prop label="Toegewezen aan">
-              <input
-                className="input"
-                list="assignees"
-                placeholder="Naam"
-                value={assigneeDraft}
-                onChange={(e) => setAssigneeDraft(e.target.value)}
-                onBlur={() => assigneeDraft.trim() !== (card.assignee ?? '') && patch({ assignee: assigneeDraft.trim() || undefined }, 'toewijzen')}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              />
-              <datalist id="assignees">
-                {[...new Set([...allAssignees(board), userName].filter(Boolean))].map((a) => (
-                  <option key={a} value={a} />
-                ))}
-              </datalist>
-              {userName && card.assignee !== userName && (
-                <button className="link-btn small" onClick={() => patch({ assignee: userName }, 'toewijzen')}>
-                  Aan mij toewijzen
-                </button>
-              )}
+              <AssigneePicker value={card.assignee} onChange={(a) => patch({ assignee: a }, 'toewijzen')} />
             </Prop>
 
             {meta.settings.storyPoints && (

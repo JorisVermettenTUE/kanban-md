@@ -88,6 +88,16 @@ describe('borden en sprints', () => {
     const back = parseBoard(serializeBoard(meta), 'test')
     expect(back).toEqual(meta)
   })
+  it('team in board.md blijft bewaard', () => {
+    const meta = newBoardMeta('t', 'Team')
+    meta.team = [
+      { name: 'Joris', role: 'Projectleider', color: '#5b6cff', wipLimit: 3 },
+      { name: 'Sanne', email: 'sanne@example.com', capacity: 13 }
+    ]
+    const text = serializeBoard(meta)
+    expect(text).toContain('team:')
+    expect(parseBoard(text, 't').team).toEqual(meta.team)
+  })
   it('sprints staan standaard uit', () => {
     expect(parseBoard('---\ntitle: X\n---\n', 'x').settings.sprintsEnabled).toBe(false)
   })

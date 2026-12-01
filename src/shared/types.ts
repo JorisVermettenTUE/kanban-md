@@ -70,6 +70,18 @@ export interface BoardSettings {
   autoArchiveDays?: number
 }
 
+/** Teamlid van een bord (opgeslagen onder `team:` in board.md) */
+export interface TeamMember {
+  name: string
+  role?: string
+  color?: string
+  email?: string
+  /** max. aantal kaarten tegelijk open (persoonlijke WIP-limiet) */
+  wipLimit?: number
+  /** capaciteit in story points per sprint */
+  capacity?: number
+}
+
 export interface BoardMeta {
   slug: string
   title: string
@@ -77,6 +89,7 @@ export interface BoardMeta {
   columns: Column[]
   labels: Label[]
   fields: FieldDef[]
+  team: TeamMember[]
   settings: BoardSettings
   notes: string
   created?: string
@@ -249,6 +262,7 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   viewBacklog: '4',
   viewStats: '5',
   viewDeadlines: '6',
+  viewTeam: '7',
   settings: 'Ctrl+,',
   openCard: 'Enter',
   moveLeft: 'Shift+ArrowLeft',
@@ -273,6 +287,7 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   viewBacklog: 'Backlog / sprints',
   viewStats: 'Statistieken',
   viewDeadlines: 'Deadlines',
+  viewTeam: 'Team',
   settings: 'Instellingen',
   openCard: 'Geselecteerde kaart openen',
   moveLeft: 'Kaart naar vorige kolom',

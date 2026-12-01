@@ -9,6 +9,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'list', label: 'Lijst', icon: '☰' },
   { id: 'calendar', label: 'Kalender', icon: '📅' },
   { id: 'deadlines', label: 'Deadlines', icon: '⏰' },
+  { id: 'team', label: 'Team', icon: '👥' },
   { id: 'backlog', label: 'Backlog', icon: '🏃' },
   { id: 'stats', label: 'Statistiek', icon: '📈' }
 ]
@@ -89,6 +90,16 @@ export function Toolbar(): JSX.Element {
           <button onClick={() => s.setModal('boardSettings', 'labels')}>🏷 Labels beheren</button>
           <button onClick={() => s.setModal('boardSettings', 'fields')}>🧾 Eigen velden</button>
           <button onClick={() => s.setModal('archive')}>🗄 Archief ({board.archived.length})</button>
+          <button
+            onClick={() => {
+              const on = !meta.settings.sprintsEnabled
+              void s.saveMeta({ ...meta, settings: { ...meta.settings, sprintsEnabled: on } })
+              if (on) s.setView('backlog')
+              s.toast(on ? 'Sprints aangezet: plan je werk in de Backlog-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
+            }}
+          >
+            🏃 {meta.settings.sprintsEnabled ? 'Sprints uitzetten' : 'Sprints aanzetten'}
+          </button>
           <hr />
           <button
             onClick={async () => {

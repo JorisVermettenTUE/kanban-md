@@ -56,5 +56,7 @@ export function visibleCards(board: BoardData, filter: CardFilter, sprintFilter:
 }
 
 export function allAssignees(board: BoardData): string[] {
-  return [...new Set(board.cards.map((c) => c.assignee).filter((a): a is string => !!a))].sort()
+  const team = board.meta.team.map((m) => m.name)
+  const others = [...new Set(board.cards.map((c) => c.assignee).filter((a): a is string => !!a && !team.includes(a)))].sort()
+  return [...team, ...others]
 }

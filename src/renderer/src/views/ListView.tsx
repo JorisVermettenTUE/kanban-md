@@ -103,7 +103,15 @@ export function ListView(): JSX.Element {
             const col = meta.columns.find((x) => x.id === c.column)
             const cl = checklistStats(c.body)
             return (
-              <tr key={c.id} onClick={() => openCard(c.id)} className={selected.has(c.id) ? 'selected' : ''}>
+              <tr
+                key={c.id}
+                onClick={() => openCard(c.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  useStore.getState().openCardMenu(c.id, e.clientX, e.clientY)
+                }}
+                className={selected.has(c.id) ? 'selected' : ''}
+              >
                 <td className="check" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="checkbox"

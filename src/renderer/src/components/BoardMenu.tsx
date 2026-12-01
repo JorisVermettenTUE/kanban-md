@@ -94,6 +94,19 @@ export function BoardMenu(props: { board: BoardSummary; x: number; y: number; on
             ⧉ Dupliceren als leeg bord
           </button>
           <hr />
+          <button
+            onClick={run(async () => {
+              const data = await window.api.boards.load(board.slug)
+              const on = !data.meta.settings.sprintsEnabled
+              await window.api.boards.saveMeta({ ...data.meta, settings: { ...data.meta.settings, sprintsEnabled: on } })
+              if (useStore.getState().boardSlug !== board.slug) await s.selectBoard(board.slug)
+              else await s.reloadBoard()
+              if (on) s.setView('backlog')
+              s.toast(on ? 'Sprints aangezet: plan je werk in de Backlog-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
+            })}
+          >
+            🏃 Sprints aan/uit
+          </button>
           <button onClick={run(() => void openSettings('board'))}>⚙ Bordinstellingen</button>
           <button onClick={run(() => void openSettings('columns'))}>▥ Kolommen beheren</button>
           <button onClick={run(() => void window.api.boards.exportMarkdown(board.slug).then((p) => p && s.toast(`Geëxporteerd naar ${p}`)))}>

@@ -196,13 +196,15 @@ export function hueFor(name: string): number {
   return h
 }
 
-export function Avatar(props: { name: string; size?: number }): JSX.Element {
+export function Avatar(props: { name: string; size?: number; color?: string }): JSX.Element {
   const size = props.size ?? 22
+  const member = useStore((s) => s.board?.meta.team.find((m) => m.name === props.name))
+  const bg = props.color ?? member?.color ?? `hsl(${hueFor(props.name)} 55% 45%)`
   return (
     <span
       className="avatar"
-      title={props.name}
-      style={{ width: size, height: size, fontSize: size * 0.45, background: `hsl(${hueFor(props.name)} 55% 45%)` }}
+      title={member?.role ? `${props.name} · ${member.role}` : props.name}
+      style={{ width: size, height: size, fontSize: size * 0.45, background: bg, color: textColorFor(bg.startsWith('#') ? bg : '#555555') }}
     >
       {initials(props.name)}
     </span>

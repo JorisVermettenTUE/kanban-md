@@ -182,7 +182,7 @@ export function newCard(partial: Partial<Card> & { column: string }): Card {
 
 // ---------- Borden ----------
 
-const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'fields', 'settings', 'created']
+const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'fields', 'team', 'settings', 'created']
 
 export function defaultColumns(): Column[] {
   return [
@@ -248,6 +248,19 @@ export function parseBoard(text: string, slug: string): BoardMeta {
         ? (settingsIn.savedFilters as BoardMeta['settings']['savedFilters'])
         : []
     } as BoardMeta['settings'],
+    team: Array.isArray(data.team)
+      ? (data.team as Data[])
+          .filter(isPlainObject)
+          .map((m) => ({
+            name: str(m.name) ?? '',
+            role: str(m.role),
+            color: str(m.color),
+            email: str(m.email),
+            wipLimit: num(m.wipLimit),
+            capacity: num(m.capacity)
+          }))
+          .filter((m) => m.name)
+      : [],
     notes: body.replace(/\s+$/, ''),
     created: str(data.created),
     extra: pickExtra(data, BOARD_KEYS)
@@ -261,6 +274,7 @@ export function serializeBoard(meta: BoardMeta): string {
     created: meta.created,
     columns: meta.columns.map((c) => stripEmpty({ ...c })),
     labels: meta.labels,
+    team: meta.team.map((m) => stripEmpty({ ...m })),
     fields: meta.fields.map((f) => stripEmpty({ ...f })),
     settings: meta.settings,
     ...meta.extra
@@ -275,6 +289,7 @@ export function newBoardMeta(slug: string, title: string): BoardMeta {
     columns: defaultColumns(),
     labels: defaultLabels(),
     fields: [],
+    team: [],
     settings: defaultBoardSettings(),
     notes: '',
     created: nowIso(),

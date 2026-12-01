@@ -13,7 +13,7 @@ import type {
 } from '@shared/types'
 import { nowIso } from '@shared/util'
 
-export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines'
+export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines' | 'team'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'templates' | 'archive' | null
 
 interface UndoEntry {
@@ -39,6 +39,7 @@ interface State {
   openCardId: string | null
   selectedCardId: string | null
   hoverFamily: string | null
+  cardMenu: { id: string; x: number; y: number } | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -82,6 +83,8 @@ interface State {
   openCard(id: string | null): void
   selectCard(id: string | null): void
   setHoverFamily(id: string | null): void
+  openCardMenu(id: string, x: number, y: number): void
+  closeCardMenu(): void
   autoArchive(): Promise<void>
   setModal(m: Modal, tab?: string): void
   toast(text: string, action?: Toast['action']): void
@@ -156,6 +159,7 @@ export const useStore = create<State>((set, get) => {
     openCardId: null,
     selectedCardId: null,
     hoverFamily: null,
+    cardMenu: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -563,6 +567,8 @@ export const useStore = create<State>((set, get) => {
     setSprintFilter: (sprintFilter) => set({ sprintFilter }),
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
+    openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
+    closeCardMenu: () => set({ cardMenu: null }),
     setHoverFamily: (hoverFamily) => {
       if (get().hoverFamily !== hoverFamily) set({ hoverFamily })
     },

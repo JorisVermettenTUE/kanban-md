@@ -273,3 +273,41 @@ test('deadlines-tab: deadline aanmaken, kaart koppelen, in kalender', async () =
   await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
 })
+
+test('team-tab: teamlid toevoegen en kiezen bij toewijzen', async () => {
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  await page.locator('button', { hasText: '＋ Teamlid' }).first().click()
+  await page.locator('.modal input').first().fill('Sanne')
+  await page.locator('.modal input[list="roles"]').fill('Ontwerper')
+  await page.locator('.modal .btn.primary', { hasText: 'Toevoegen' }).click()
+  await expect(page.locator('.member-card', { hasText: 'Sanne' })).toContainText('Ontwerper')
+  await page.screenshot({ path: 'test-results/team.png' })
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'board.md'), 'utf8')).includes('name: Sanne')).toBe(true)
+  // in kaartscherm kiezen
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  await page.locator('.card', { hasText: 'Hoofdtaak X' }).first().locator('.card-title').click()
+  await page.locator('.detail-side .assignee-opt', { hasText: 'Sanne' }).click()
+  await expect.poll(async () => (await readCard('mijn-eerste-bord', 'Hoofdtaak X')).includes('assignee: Sanne')).toBe(true)
+  await page.keyboard.press('Escape')
+})
+
+test('kaartmenu: rechtsklik en ⋯ (verplaatsen, prioriteit, verwijderen)', async () => {
+  const card = page.locator('.sortable-card', { hasText: 'Van buitenaf' })
+  await card.click({ button: 'right' })
+  const menu = page.locator('.card-menu')
+  await expect(menu).toBeVisible()
+  await page.screenshot({ path: 'test-results/kaartmenu.png' })
+  await menu.locator('.menu-chip', { hasText: 'Review' }).click()
+  await expect(menu).toHaveCount(0)
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'extern.md'), 'utf8')).includes('column: review')).toBe(true)
+  // via ⋯-knop prioriteit zetten
+  await card.hover()
+  await card.locator('.card-more').click()
+  await menu.locator('.seg-grid button', { hasText: 'Urgent' }).click()
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'extern.md'), 'utf8')).includes('priority: urgent')).toBe(true)
+  // verwijderen met bevestiging
+  await card.click({ button: 'right' })
+  await menu.locator('button', { hasText: 'Verwijderen…' }).click()
+  await menu.locator('.danger-solid').click()
+  await expect(page.locator('.sortable-card', { hasText: 'Van buitenaf' })).toHaveCount(0)
+})
