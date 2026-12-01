@@ -3,6 +3,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import {
   BoardData,
+  BoardEvent,
   BoardMeta,
   BoardSummary,
   Card,
@@ -20,11 +21,13 @@ import {
   newCard,
   parseBoard,
   parseCard,
+  parseEvent,
   parseSprint,
   parseTemplate,
   parseWorkspace,
   serializeBoard,
   serializeCard,
+  serializeEvent,
   serializeSprint,
   serializeTemplate,
   serializeWorkspace
@@ -82,6 +85,21 @@ export class WorkspaceStore {
   private sprintsDir(board: string): string {
     return path.join(this.boardDir(board), 'sprints')
   }
+  private eventsDir(board: string): string {
+    return path.join(this.boardDir(board), 'events')
+  }
+
+  async saveEvent(board: string, ev: BoardEvent): Promise<BoardEvent> {
+    const e = { ...ev, id: ev.id || newId() }
+    if (!e.file) e.file = `${e.id}-${slugify(e.title, 'deadline')}.md`
+    await this.writeFile(path.join(this.eventsDir(board), path.basename(e.file)), serializeEvent(e))
+    return e
+  }
+
+  async deleteEvent(board: string, ev: BoardEvent): Promise<void> {
+    await this.moveToTrash(path.join(this.eventsDir(board), path.basename(ev.file)))
+  }
+
   private templatesDir(): string {
     return path.join(this.root, 'templates')
   }
@@ -232,7 +250,7 @@ export class WorkspaceStore {
     const title = `${meta.title} (kopie)`
     const summary = await this.createBoard(title, { ...meta, title, created: nowIso() })
     if (withCards) {
-      for (const sub of ['cards', 'attachments', 'sprints', 'archive']) {
+      for (const sub of ['cards', 'attachments', 'sprints', 'archive', 'events']) {
         const src = path.join(this.boardDir(slug), sub)
         if (!(await exists(src))) continue
         const dest = path.join(this.boardDir(summary.slug), sub)
@@ -268,7 +286,16 @@ export class WorkspaceStore {
       sprints.push(parseSprint(text, f.replace(/\.md$/i, '')))
     }
     sprints.sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999') || a.name.localeCompare(b.name))
-    return { meta, cards, archived, sprints }
+    const events: BoardEvent[] = []
+    for (const f of await listMd(this.eventsDir(slug))) {
+      try {
+        events.push(parseEvent(await fs.readFile(path.join(this.eventsDir(slug), f), 'utf8'), f))
+      } catch {
+        /* onleesbaar bestand overslaan */
+      }
+    }
+    events.sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))
+    return { meta, cards, archived, sprints, events }
   }
 
   private async readCards(board: string, archived: boolean): Promise<Card[]> {

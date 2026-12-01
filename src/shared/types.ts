@@ -202,11 +202,35 @@ export interface WorkspaceInfo {
   templates: Template[]
 }
 
+export type EventKind = 'deadline' | 'event' | 'milestone' | 'meeting'
+
+/** Belangrijke deadline/event op bordniveau, opgeslagen als events/<id>-<titel>.md */
+export interface BoardEvent {
+  id: string
+  file: string
+  title: string
+  /** YYYY-MM-DD */
+  date: string
+  /** HH:MM (optioneel) */
+  time?: string
+  /** einddatum voor meerdaagse events */
+  endDate?: string
+  kind: EventKind
+  color?: string
+  done?: boolean
+  /** gekoppelde kaart-id's */
+  cards: string[]
+  location?: string
+  body: string
+  extra: Record<string, unknown>
+}
+
 export interface BoardData {
   meta: BoardMeta
   cards: Card[]
   archived: Card[]
   sprints: Sprint[]
+  events: BoardEvent[]
 }
 
 export interface ChangeEvent {
@@ -224,6 +248,7 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   viewCalendar: '3',
   viewBacklog: '4',
   viewStats: '5',
+  viewDeadlines: '6',
   settings: 'Ctrl+,',
   openCard: 'Enter',
   moveLeft: 'Shift+ArrowLeft',
@@ -247,6 +272,7 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   viewCalendar: 'Kalenderweergave',
   viewBacklog: 'Backlog / sprints',
   viewStats: 'Statistieken',
+  viewDeadlines: 'Deadlines',
   settings: 'Instellingen',
   openCard: 'Geselecteerde kaart openen',
   moveLeft: 'Kaart naar vorige kolom',
@@ -350,6 +376,10 @@ export interface Api {
     remove(board: string, cardId: string, name: string): Promise<void>
     url(board: string, cardId: string, name: string): string
     pathForFile(file: File): string
+  }
+  events: {
+    save(board: string, event: BoardEvent): Promise<BoardEvent>
+    delete(board: string, ev: BoardEvent): Promise<void>
   }
   sprints: {
     save(board: string, sprint: Sprint): Promise<Sprint>

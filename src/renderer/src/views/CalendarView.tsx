@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import type { Card } from '@shared/types'
+import type { BoardEvent, Card } from '@shared/types'
+import { eventColor, KIND_META } from './DeadlinesView'
 import { pad, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { visibleCards } from '../filter'
@@ -30,6 +31,16 @@ export function CalendarView(): JSX.Element {
     return m
   }, [cards])
   const unscheduled = cards.filter((c) => !c.due)
+  const eventsByDay = useMemo(() => {
+    const m = new Map<string, BoardEvent[]>()
+    for (const ev of board.events) {
+      if (!ev.date) continue
+      const end = ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date
+      for (let d = new Date(ev.date + 'T00:00:00'), n = 0; iso(d) <= end && n < 62; d.setDate(d.getDate() + 1), n++)
+        m.set(iso(d), [...(m.get(iso(d)) ?? []), ev])
+    }
+    return m
+  }, [board.events])
   const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
 
   const start = new Date(month)
@@ -90,6 +101,18 @@ export function CalendarView(): JSX.Element {
                 title="Dubbelklik voor een nieuwe kaart op deze dag"
               >
                 <div className="cal-num">{d.getDate()}</div>
+                {(eventsByDay.get(key) ?? []).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className={`cal-event ${ev.done ? 'done' : ''}`}
+                    style={{ ['--ev' as string]: eventColor(ev) }}
+                    onClick={() => useStore.getState().setView('deadlines')}
+                    title={`${KIND_META[ev.kind].label}: ${ev.title}${ev.time ? ' · ' + ev.time : ''}`}
+                  >
+                    {KIND_META[ev.kind].icon} {ev.time ? ev.time + ' ' : ''}
+                    {ev.title}
+                  </div>
+                ))}
                 {list.slice(0, 4).map(chip)}
                 {list.length > 4 && <div className="muted small">+{list.length - 4} meer</div>}
               </div>

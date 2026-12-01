@@ -31,6 +31,7 @@ export function CommandPalette(): JSX.Element {
       cmd('v-cal', '📅 Kalender', () => s.setView('calendar'))
       if (board.meta.settings.sprintsEnabled) cmd('v-backlog', '🏃 Backlog & sprints', () => s.setView('backlog'))
       cmd('v-stats', '📈 Statistieken', () => s.setView('stats'))
+      cmd('v-deadlines', '⏰ Deadlines & events', () => s.setView('deadlines'))
       cmd('archive', '🗄 Archief bekijken', () => s.setModal('archive'))
       cmd('bset', '⚙ Bordinstellingen', () => s.setModal('boardSettings', 'board'))
       cmd('sprints', board.meta.settings.sprintsEnabled ? '🏃 Sprints uitzetten voor dit bord' : '🏃 Sprints aanzetten voor dit bord', () =>

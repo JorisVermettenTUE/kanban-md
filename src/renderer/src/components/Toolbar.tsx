@@ -8,6 +8,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'board', label: 'Bord', icon: '▥' },
   { id: 'list', label: 'Lijst', icon: '☰' },
   { id: 'calendar', label: 'Kalender', icon: '📅' },
+  { id: 'deadlines', label: 'Deadlines', icon: '⏰' },
   { id: 'backlog', label: 'Backlog', icon: '🏃' },
   { id: 'stats', label: 'Statistiek', icon: '📈' }
 ]
@@ -20,6 +21,11 @@ export function Toolbar(): JSX.Element {
   const f = s.filter
   const sprintsOn = meta.settings.sprintsEnabled
   const activeSprint = board.sprints.find((x) => x.status === 'active')
+  const today = new Date().toISOString().slice(0, 10)
+  const weekAhead = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
+  const openEvents = board.events.filter((e) => !e.done && e.date)
+  const overdueEvents = openEvents.filter((e) => (e.endDate ?? e.date) < today).length
+  const soon = openEvents.filter((e) => e.date <= weekAhead).length
 
   const toggleIn = <T,>(arr: T[] | undefined, v: T): T[] =>
     arr?.includes(v) ? arr.filter((x) => x !== v) : [...(arr ?? []), v]
@@ -40,8 +46,13 @@ export function Toolbar(): JSX.Element {
         </div>
         <div className="views">
           {VIEWS.filter((v) => v.id !== 'backlog' || sprintsOn).map((v) => (
-            <button key={v.id} className={`view-tab ${s.view === v.id ? 'active' : ''}`} onClick={() => s.setView(v.id)}>
-              <span>{v.icon}</span> {v.label}
+            <button key={v.id} className={`view-tab ${s.view === v.id ? 'active' : ''}`} onClick={() => s.setView(v.id)} title={v.label}>
+              <span>{v.icon}</span> <span className="view-label">{v.label}</span>
+              {v.id === 'deadlines' && soon > 0 && (
+                <span className={`tab-badge ${overdueEvents > 0 ? 'danger' : ''}`} title={`${overdueEvents} verlopen, ${soon} binnen 7 dagen`}>
+                  {soon}
+                </span>
+              )}
             </button>
           ))}
         </div>

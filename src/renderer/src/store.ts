@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type {
   BoardData,
+  BoardEvent,
   BoardMeta,
   Card,
   CardFilter,
@@ -12,7 +13,7 @@ import type {
 } from '@shared/types'
 import { nowIso } from '@shared/util'
 
-export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats'
+export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'templates' | 'archive' | null
 
 interface UndoEntry {
@@ -68,6 +69,8 @@ interface State {
   duplicateCard(id: string): Promise<void>
   undo(): Promise<void>
 
+  saveEvent(e: BoardEvent): Promise<BoardEvent | null>
+  deleteEvent(e: BoardEvent): Promise<void>
   saveSprint(s: Sprint): Promise<Sprint | null>
   deleteSprint(slug: string): Promise<void>
   saveTemplate(t: Template): Promise<void>
@@ -481,6 +484,37 @@ export const useStore = create<State>((set, get) => {
       } catch (e) {
         fail(e)
         await get().reloadBoard()
+      }
+    },
+
+    async saveEvent(ev) {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug) return null
+      try {
+        const saved = await api.events.save(boardSlug, ev)
+        set((s) => {
+          if (!s.board || s.boardSlug !== boardSlug) return {}
+          const events = [...s.board.events.filter((x) => x.id !== saved.id), saved].sort((a, b) =>
+            (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''))
+          )
+          return { board: { ...s.board, events } }
+        })
+        return saved
+      } catch (e) {
+        fail(e)
+        return null
+      }
+    },
+
+    async deleteEvent(ev) {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug) return
+      set({ board: { ...board, events: board.events.filter((x) => x.id !== ev.id) } })
+      try {
+        await api.events.delete(boardSlug, ev)
+        get().toast(`"${ev.title}" verwijderd (staat in .trash)`)
+      } catch (e) {
+        fail(e)
       }
     },
 

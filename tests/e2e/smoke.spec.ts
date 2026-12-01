@@ -242,3 +242,34 @@ test('bordmenu: rechtsklik, hernoemen, dupliceren en verwijderen', async () => {
   await expect(copy).toHaveCount(0)
   await expect(page.locator('.h1')).toHaveText('Studie')
 })
+
+test('deadlines-tab: deadline aanmaken, kaart koppelen, in kalender', async () => {
+  await page.locator('.view-tab', { hasText: 'Deadlines' }).click()
+  await page.locator('button', { hasText: 'Nieuwe deadline' }).first().click()
+  await page.locator('.modal input[placeholder^="Bv. Inleveren"]').fill('Inleveren eindverslag')
+  const d = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)
+  await page.locator('.modal input[type="date"]').first().fill(d)
+  await page.locator('.modal input[type="time"]').fill('17:00')
+  await page.locator('.card-picker label', { hasText: 'Hoofdtaak X' }).locator('input').check()
+  await page.locator('.modal .btn.primary', { hasText: 'Toevoegen' }).click()
+  const item = page.locator('.dl-item', { hasText: 'Inleveren eindverslag' })
+  await expect(item).toBeVisible()
+  await expect(item).toContainText('over 3 dagen')
+  await expect(item.locator('.dl-card-chip', { hasText: 'Hoofdtaak X' })).toBeVisible()
+  await expect(page.locator('.view-tab', { hasText: 'Deadlines' }).locator('.tab-badge')).toBeVisible()
+  await page.screenshot({ path: 'test-results/deadlines.png' })
+  const dir = path.join(ws, 'boards', 'mijn-eerste-bord', 'events')
+  await expect
+    .poll(async () => {
+      const files = await fs.readdir(dir).catch(() => [] as string[])
+      const f = files.find((x) => x.includes('inleveren-eindverslag'))
+      return f ? (await fs.readFile(path.join(dir, f), 'utf8')).includes('ouder1') : false
+    })
+    .toBe(true)
+  // afvinken
+  await item.locator('.dl-check').click()
+  await expect(item).toHaveCount(0)
+  await page.locator('.view-tab', { hasText: 'Kalender' }).click()
+  await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+})

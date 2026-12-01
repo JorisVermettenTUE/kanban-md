@@ -2,6 +2,7 @@
 // Geen Electron- of fs-afhankelijkheden: volledig unit-testbaar.
 import * as yaml from 'js-yaml'
 import {
+  BoardEvent,
   BoardMeta,
   Card,
   Column,
@@ -279,6 +280,50 @@ export function newBoardMeta(slug: string, title: string): BoardMeta {
     created: nowIso(),
     extra: {}
   }
+}
+
+// ---------- Deadlines / events ----------
+
+const EVENT_KEYS = ['id', 'title', 'date', 'time', 'endDate', 'kind', 'color', 'done', 'cards', 'location']
+const EVENT_KINDS = ['deadline', 'event', 'milestone', 'meeting']
+
+export function parseEvent(text: string, file: string): BoardEvent {
+  const { data, body } = splitFrontmatter(text)
+  const kind = str(data.kind) ?? 'deadline'
+  return {
+    id: str(data.id) ?? file.replace(/\.md$/i, ''),
+    file,
+    title: str(data.title) ?? firstHeading(body) ?? file.replace(/\.md$/i, ''),
+    date: str(data.date) ?? '',
+    time: str(data.time),
+    endDate: str(data.endDate),
+    kind: (EVENT_KINDS.includes(kind) ? kind : 'deadline') as BoardEvent['kind'],
+    color: str(data.color),
+    done: data.done === true || data.done === 'true' ? true : undefined,
+    cards: strArr(data.cards),
+    location: str(data.location),
+    body: body.replace(/\s+$/, ''),
+    extra: pickExtra(data, EVENT_KEYS)
+  }
+}
+
+export function serializeEvent(e: BoardEvent): string {
+  return joinFrontmatter(
+    {
+      id: e.id,
+      title: e.title,
+      date: e.date,
+      time: e.time,
+      endDate: e.endDate,
+      kind: e.kind,
+      color: e.color,
+      done: e.done ? true : undefined,
+      cards: e.cards,
+      location: e.location,
+      ...e.extra
+    },
+    e.body
+  )
 }
 
 // ---------- Sprints ----------

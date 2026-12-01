@@ -8,6 +8,7 @@ import { ListView } from './views/ListView'
 import { CalendarView } from './views/CalendarView'
 import { BacklogView } from './views/BacklogView'
 import { StatsView } from './views/StatsView'
+import { DeadlinesView } from './views/DeadlinesView'
 import { CardDetail } from './components/CardDetail'
 import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
@@ -89,6 +90,7 @@ function useShortcuts(): void {
       else if (matches(e, sc.viewCalendar)) s.setView('calendar')
       else if (matches(e, sc.viewBacklog) && s.board?.meta.settings.sprintsEnabled) s.setView('backlog')
       else if (matches(e, sc.viewStats)) s.setView('stats')
+      else if (matches(e, sc.viewDeadlines)) s.setView('deadlines')
       else if (s.view === 'board' && s.board) {
         const sel = s.selectedCardId && s.board.cards.some((c) => c.id === s.selectedCardId) ? s.selectedCardId : null
         const arrows: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
@@ -159,6 +161,7 @@ export default function App(): JSX.Element {
               {view === 'calendar' && <CalendarView />}
               {view === 'backlog' && board.meta.settings.sprintsEnabled && <BacklogView />}
               {view === 'stats' && <StatsView />}
+              {view === 'deadlines' && <DeadlinesView />}
             </div>
           </>
         ) : (

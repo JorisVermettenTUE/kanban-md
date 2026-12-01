@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { BoardMeta, Card, DeletedCard, Sprint, Template, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
+import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, Template, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
 import { parseWorkspace } from './storage/markdown'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
@@ -200,6 +200,8 @@ function registerIpc(): void {
 
   h('sprint:save', (board: string, sprint: Sprint) => need().saveSprint(board, sprint))
   h('sprint:delete', (board: string, slug: string) => need().deleteSprint(board, slug))
+  h('event:save', (board: string, ev: BoardEvent) => need().saveEvent(board, ev))
+  h('event:delete', (board: string, ev: BoardEvent) => need().deleteEvent(board, ev))
 
   h('tpl:save', (t: Template) => need().saveTemplate(t))
   h('tpl:delete', (slug: string) => need().deleteTemplate(slug))

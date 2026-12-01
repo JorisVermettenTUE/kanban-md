@@ -258,6 +258,23 @@ describe('WorkspaceStore (op schijf)', () => {
     expect([meta?.title, meta?.icon]).toEqual(['Nieuwe naam', '🚀'])
   })
 
+  it('deadlines/events opslaan, ophalen en verwijderen', async () => {
+    const { slug } = await store.createBoard('Studie')
+    const card = await store.createCard(slug, { title: 'Verslag schrijven' })
+    const ev = await store.saveEvent(slug, {
+      id: '', file: '', title: 'Inleveren verslag', date: '2026-12-18', time: '23:59', kind: 'deadline',
+      cards: [card.id], location: 'Canvas', body: 'PDF, max 20 pagina’s', extra: {}
+    })
+    expect(ev.file).toMatch(/-inleveren-verslag\.md$/)
+    await store.saveEvent(slug, { id: '', file: '', title: 'Tentamenweek', date: '2026-12-01', endDate: '2026-12-05', kind: 'event', cards: [], body: '', extra: {} })
+    const data = await store.loadBoard(slug)
+    expect(data.events.map((e) => e.title)).toEqual(['Tentamenweek', 'Inleveren verslag'])
+    const back = data.events[1]
+    expect([back.time, back.cards, back.location, back.body]).toEqual(['23:59', [card.id], 'Canvas', 'PDF, max 20 pagina’s'])
+    await store.deleteEvent(slug, back)
+    expect((await store.loadBoard(slug)).events).toHaveLength(1)
+  })
+
   it('sprints opslaan en ophalen', async () => {
     const { slug } = await store.createBoard('Scrum')
     const s = await store.saveSprint(slug, { slug: '', name: 'Sprint 1', status: 'planned', body: '', extra: {} })
@@ -295,7 +312,7 @@ describe('export/import', () => {
   it('export bevat kolommen en kaarten', () => {
     const meta = newBoardMeta('b', 'Bord')
     const card = parseCard('---\nid: x\ntitle: Taak\ncolumn: todo\n---\n- [ ] a\n', 'x.md')
-    const md = boardToMarkdown({ meta, cards: [card], archived: [], sprints: [] })
+    const md = boardToMarkdown({ meta, cards: [card], archived: [], sprints: [], events: [] })
     expect(md).toContain('# Bord')
     expect(md).toContain('## Te doen (1)')
     expect(md).toContain('### Taak')

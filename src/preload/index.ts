@@ -47,6 +47,10 @@ const api: Api = {
     url: (board, cardId, name) => `kanban://ws/${enc(`boards/${board}/attachments/${cardId}/${name}`)}`,
     pathForFile: (file) => webUtils.getPathForFile(file)
   },
+  events: {
+    save: inv('event:save') as Api['events']['save'],
+    delete: inv('event:delete') as Api['events']['delete']
+  },
   sprints: {
     save: inv('sprint:save') as Api['sprints']['save'],
     delete: inv('sprint:delete') as Api['sprints']['delete']
