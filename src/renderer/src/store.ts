@@ -40,6 +40,10 @@ interface State {
   selectedCardId: string | null
   hoverFamily: string | null
   cardMenu: { id: string; x: number; y: number } | null
+  /** focusmodus open; cardId null = nog een kaart kiezen */
+  focus: { cardId: string | null } | null
+  pomoBreak: { until: number; long: boolean; cardId: string; minutes: number } | null
+  pomoNext: string | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -84,6 +88,11 @@ interface State {
   selectCard(id: string | null): void
   setHoverFamily(id: string | null): void
   openCardMenu(id: string, x: number, y: number): void
+  openFocus(cardId: string | null): void
+  closeFocus(): void
+  setPomoBreak(b: State['pomoBreak']): void
+  setPomoNext(id: string | null): void
+  toggleTheme(): void
   closeCardMenu(): void
   autoArchive(): Promise<void>
   setModal(m: Modal, tab?: string): void
@@ -160,6 +169,9 @@ export const useStore = create<State>((set, get) => {
     selectedCardId: null,
     hoverFamily: null,
     cardMenu: null,
+    focus: null,
+    pomoBreak: null,
+    pomoNext: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -568,6 +580,17 @@ export const useStore = create<State>((set, get) => {
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
+    openFocus: (cardId) => set({ focus: { cardId }, openCardId: null, cardMenu: null, modal: null, ...(cardId ? { selectedCardId: cardId } : {}) }),
+    closeFocus: () => set({ focus: null }),
+    setPomoBreak: (pomoBreak) => set(pomoBreak ? { pomoBreak, pomoNext: null } : { pomoBreak }),
+    setPomoNext: (pomoNext) => set({ pomoNext }),
+    toggleTheme() {
+      const ws = get().ws
+      if (!ws) return
+      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+      const next = current === 'dark' ? 'light' : 'dark'
+      void get().saveSettings({ ...ws.settings, theme: next })
+    },
     closeCardMenu: () => set({ cardMenu: null }),
     setHoverFamily: (hoverFamily) => {
       if (get().hoverFamily !== hoverFamily) set({ hoverFamily })

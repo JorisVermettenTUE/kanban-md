@@ -273,7 +273,9 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   deleteCard: 'Delete',
   toggleTimer: 'T',
   pomodoro: 'P',
-  switchOrg: 'Ctrl+O'
+  switchOrg: 'Ctrl+O',
+  focus: 'F',
+  toggleTheme: 'Ctrl+Shift+L'
 }
 
 export const SHORTCUT_LABELS: Record<string, string> = {
@@ -298,7 +300,9 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   deleteCard: 'Geselecteerde kaart verwijderen',
   toggleTimer: 'Timer starten/stoppen (geselecteerde kaart)',
   pomodoro: 'Pomodoro starten (geselecteerde kaart)',
-  switchOrg: 'Andere organisatie/werkruimte kiezen'
+  switchOrg: 'Andere organisatie/werkruimte kiezen',
+  focus: 'Focusmodus (geselecteerde kaart)',
+  toggleTheme: 'Licht/donker wisselen'
 }
 
 export function defaultWorkspaceSettings(): WorkspaceSettings {

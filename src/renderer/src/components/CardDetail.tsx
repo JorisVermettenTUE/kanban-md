@@ -647,6 +647,16 @@ export function CardDetail(): JSX.Element | null {
                   </>
                 )}
               </div>
+              <button
+                className="btn small focus-btn"
+                onClick={() => {
+                  flush()
+                  useStore.getState().openFocus(card.id)
+                }}
+                title="Focusmodus: grote timer en checklist, zonder afleiding (F)"
+              >
+                🎯 Focusmodus
+              </button>
               {card.timerStart && card.timerMode === 'pomodoro' && (
                 <div className="muted small">Nog {mmss(ws.settings.pomodoroWork * 60000 - running)} in deze pomodoro</div>
               )}

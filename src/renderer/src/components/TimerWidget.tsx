@@ -1,33 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useStore } from '../store'
-import { beep, finishEntry, mmss, notify, startTimer, stopTimer } from '../timer'
+import { beep, finishEntry, mmss, notify, startTimer, stopTimer, useNow } from '../timer'
 
-interface Break {
-  until: number
-  long: boolean
-  cardId: string
-}
-
-/** Zwevende timer rechtsonder: lopende tijdregistratie of pomodoro, plus pauzes. */
+/**
+ * Zwevende timer rechtsonder (lopende tijdregistratie of pomodoro, plus pauzes).
+ * Bevat ook de logica voor het einde van een pomodoro/pauze, dus blijft altijd gemount;
+ * in de focusmodus toont hij zichzelf niet (het focusscherm laat dezelfde timer groot zien).
+ */
 export function TimerWidget(): JSX.Element | null {
   const board = useStore((s) => s.board)
   const settings = useStore((s) => s.ws?.settings)
-  const openCard = useStore((s) => s.openCard)
-  const [now, setNow] = useState(Date.now())
-  const [brk, setBrk] = useState<Break | null>(null)
-  const [nextFor, setNextFor] = useState<string | null>(null)
+  const focus = useStore((s) => s.focus)
+  const brk = useStore((s) => s.pomoBreak)
+  const nextFor = useStore((s) => s.pomoNext)
+  const { openCard, openFocus, setPomoBreak, setPomoNext } = useStore.getState()
   const finishing = useRef(false)
 
   const running = board?.cards.find((c) => c.timerStart)
   const workMs = (settings?.pomodoroWork ?? 25) * 60000
+  const now = useNow(!!running || !!brk)
 
-  useEffect(() => {
-    if (!running && !brk) return
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [running, brk])
-
-  // einde van een pomodoro
+  // einde van een pomodoro → registreren en pauze starten
   useEffect(() => {
     if (!running || running.timerMode !== 'pomodoro' || finishing.current) return
     const start = Date.parse(running.timerStart!)
@@ -40,26 +33,27 @@ export function TimerWidget(): JSX.Element | null {
       .finally(() => (finishing.current = false))
     const long = (done.pomodoros ?? 0) % 4 === 0
     const mins = long ? settings?.pomodoroLongBreak ?? 15 : settings?.pomodoroBreak ?? 5
-    setBrk({ until: Date.now() + mins * 60000, long, cardId: running.id })
+    setPomoBreak({ until: Date.now() + mins * 60000, long, cardId: running.id, minutes: mins })
     if (settings?.pomodoroSound !== false) {
       beep(3)
       notify('🍅 Pomodoro klaar!', `"${running.title}": tijd voor ${long ? 'een lange' : 'een korte'} pauze van ${mins} min.`)
     }
-  }, [now, running, workMs, settings])
+  }, [now, running, workMs, settings, setPomoBreak])
 
   // einde van een pauze
   useEffect(() => {
     if (!brk || now < brk.until) return
-    setBrk(null)
-    setNextFor(brk.cardId)
+    setPomoBreak(null)
+    setPomoNext(brk.cardId)
     if (settings?.pomodoroSound !== false) {
       beep(2)
       notify('☕ Pauze voorbij', 'Klaar voor de volgende pomodoro?')
     }
-  }, [now, brk, settings])
+  }, [now, brk, settings, setPomoBreak, setPomoNext])
+
+  if (focus) return null
 
   if (running) {
-    // `now` kan net vóór de start liggen (interval nog niet getikt)
     const elapsed = Math.max(0, Math.max(now, Date.now()) - Date.parse(running.timerStart!))
     const pomo = running.timerMode === 'pomodoro'
     const pct = pomo ? Math.min(100, (elapsed / workMs) * 100) : 0
@@ -78,6 +72,9 @@ export function TimerWidget(): JSX.Element | null {
             </div>
           )}
         </div>
+        <button className="btn small" onClick={() => openFocus(running.id)} title="Focusmodus (F)">
+          ⛶
+        </button>
         <button className="btn small danger" onClick={() => void stopTimer(running.id)} title="Stoppen en tijd registreren">
           ■
         </button>
@@ -89,14 +86,14 @@ export function TimerWidget(): JSX.Element | null {
     return (
       <div className="timer-widget break">
         <span className="timer-icon">☕</span>
-        <div className="timer-info">
+        <div className="timer-info" onClick={() => openFocus(brk.cardId)} title="Focusmodus openen">
           <div className="timer-title">{brk.long ? 'Lange pauze' : 'Pauze'}</div>
           <div className="timer-time mono">{mmss(brk.until - now)}</div>
         </div>
         <button
           className="btn small"
           onClick={() => {
-            setBrk(null)
+            setPomoBreak(null)
             void startTimer(brk.cardId, 'pomodoro')
           }}
         >
@@ -111,20 +108,20 @@ export function TimerWidget(): JSX.Element | null {
     return (
       <div className="timer-widget break">
         <span className="timer-icon">🍅</span>
-        <div className="timer-info">
+        <div className="timer-info" onClick={() => openFocus(card.id)} title="Focusmodus openen">
           <div className="timer-title">{card.title}</div>
           <div className="muted small">{card.pomodoros ?? 0} pomodoro's gedaan</div>
         </div>
         <button
           className="btn small primary"
           onClick={() => {
-            setNextFor(null)
+            setPomoNext(null)
             void startTimer(card.id, 'pomodoro')
           }}
         >
           ▶ Volgende
         </button>
-        <button className="icon-btn small" onClick={() => setNextFor(null)}>
+        <button className="icon-btn small" onClick={() => setPomoNext(null)}>
           ✕
         </button>
       </div>

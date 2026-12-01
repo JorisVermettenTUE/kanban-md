@@ -38,6 +38,8 @@ export function Modal(props: {
 export function Toasts(): JSX.Element {
   const toasts = useStore((s) => s.toasts)
   const dismiss = useStore((s) => s.dismissToast)
+  const focus = useStore((s) => s.focus)
+  if (focus) return <></>
   return (
     <div className="toasts">
       {toasts.map((t) => (

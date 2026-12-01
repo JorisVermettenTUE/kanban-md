@@ -162,6 +162,7 @@ export function CardMenu(): JSX.Element | null {
           )}
 
           <hr />
+          <button onClick={run(() => s.openFocus(card.id))}>🎯 Focusmodus</button>
           {card.timerStart ? (
             <button onClick={run(() => void stopTimer(card.id))}>■ Timer stoppen</button>
           ) : (

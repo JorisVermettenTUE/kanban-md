@@ -4,6 +4,26 @@ import { useStore } from '../store'
 import { OrgSwitcher } from './OrgSwitcher'
 import { BoardMenu } from './BoardMenu'
 
+/** Eén klik: licht ↔ donker. */
+function ThemeToggle(): JSX.Element {
+  const settings = useStore((s) => s.ws?.settings)
+  const shortcut = settings?.shortcuts.toggleTheme
+  const toggleTheme = useStore((s) => s.toggleTheme)
+  const theme = settings?.theme ?? 'system'
+  const custom = settings?.customThemes.find((t) => t.name === theme)
+  const dark = custom ? custom.base === 'dark' : theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
+  return (
+    <button
+      className={`theme-toggle ${dark ? 'dark' : 'light'}`}
+      onClick={toggleTheme}
+      title={`${dark ? 'Lichte' : 'Donkere'} modus (${shortcut ?? ''})`}
+      aria-label="Licht/donker wisselen"
+    >
+      <span className="theme-knob">{dark ? '🌙' : '☀️'}</span>
+    </button>
+  )
+}
+
 export function Sidebar(): JSX.Element {
   const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard } = useStore()
   const [menu, setMenu] = useState<{ board: BoardSummary; x: number; y: number } | null>(null)
@@ -45,6 +65,8 @@ export function Sidebar(): JSX.Element {
         <button className="icon-btn" onClick={toggle} title={collapsed ? 'Zijbalk uitklappen' : 'Zijbalk inklappen'}>
           ☰
         </button>
+        {!collapsed && <span className="spacer" />}
+        <ThemeToggle />
       </div>
       <OrgSwitcher collapsed={collapsed} />
       {!collapsed && (

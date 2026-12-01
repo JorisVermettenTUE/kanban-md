@@ -2636,3 +2636,191 @@ td.due.overdue {
 .menu .assignee-opt.on {
   border-color: var(--accent);
 }
+
+/* ===== Focusmodus ===== */
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.focus-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+}
+.focus-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px 40px;
+}
+.focus-timer {
+  position: relative;
+  width: min(300px, 70vw);
+  aspect-ratio: 1;
+}
+.focus-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.focus-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 12;
+}
+.focus-ring-fg {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.focus-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 40px;
+}
+.focus-time .mono {
+  font-size: clamp(42px, 7vw, 64px);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.focus-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn.big.danger {
+  background: var(--danger);
+  color: #fff;
+}
+.focus-card {
+  width: min(640px, 100%);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.focus-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.focus-card-head h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.5em;
+}
+.focus-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.focus-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.05em;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.focus-item:hover {
+  background: var(--hover);
+}
+.focus-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ok);
+}
+.focus-item.done span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.focus-picker {
+  width: min(680px, 100%);
+  margin: 20px auto;
+  padding: 0 20px 40px;
+}
+.focus-picker h2 {
+  margin-bottom: 4px;
+}
+.focus-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.focus-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  text-align: left;
+}
+.focus-pick:hover {
+  border-color: var(--accent);
+}
+.focus-pick-title {
+  flex: 1;
+  font-weight: 500;
+}
+.focus-btn {
+  margin-top: 6px;
+  width: 100%;
+  justify-content: center;
+}
+
+/* ===== Licht/donker-schakelaar ===== */
+.theme-toggle {
+  width: 46px;
+  height: 24px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+.theme-knob {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+  transition: left 0.2s;
+}
+.theme-toggle.dark .theme-knob {
+  left: 22px;
+}
+.sidebar.collapsed .sidebar-head {
+  flex-direction: column;
+}

@@ -311,3 +311,42 @@ test('kaartmenu: rechtsklik en ⋯ (verplaatsen, prioriteit, verwijderen)', asyn
   await menu.locator('.danger-solid').click()
   await expect(page.locator('.sortable-card', { hasText: 'Van buitenaf' })).toHaveCount(0)
 })
+
+test('licht/donker-schakelaar', async () => {
+  const before = await page.evaluate(() => document.documentElement.dataset.theme)
+  await page.locator('.theme-toggle').click()
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'workspace.md'), 'utf8')).includes(`theme: ${before === 'dark' ? 'light' : 'dark'}`)).toBe(true)
+  await page.keyboard.press('Control+Shift+L')
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(before)
+})
+
+test('focusmodus: kaart kiezen, pomodoro, checklist en klaar', async () => {
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('f')
+  await expect(page.locator('.focus-overlay')).toBeVisible()
+  await page.locator('.focus-pick', { hasText: 'Hoofdtaak X' }).click()
+  await expect(page.locator('.focus-card h1')).toHaveText('Hoofdtaak X')
+  await page.locator('.focus-checklist input.input').fill('Inleiding schrijven')
+  await page.locator('.focus-checklist input.input').press('Enter')
+  await expect(page.locator('.focus-item', { hasText: 'Inleiding schrijven' })).toBeVisible()
+  await page.locator('.focus-controls .btn.primary').click()
+  await expect(page.locator('.focus-time')).toContainText(/2[45]:/)
+  // tijdens focus geen zwevende timer of meldingen
+  await expect(page.locator('.timer-widget')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/focus.png' })
+  await page.locator('.focus-item', { hasText: 'Inleiding schrijven' }).locator('input').check()
+  await page.waitForTimeout(6000)
+  await page.locator('.focus-card .btn.primary', { hasText: 'Klaar' }).click()
+  await expect(page.locator('.focus-picker')).toBeVisible()
+  await expect
+    .poll(async () => {
+      const t = await readCard('mijn-eerste-bord', 'Hoofdtaak X')
+      return t.includes('column: done') && t.includes('- [x] Inleiding schrijven') && t.includes('timeLog:')
+    })
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.focus-overlay')).toHaveCount(0)
+})

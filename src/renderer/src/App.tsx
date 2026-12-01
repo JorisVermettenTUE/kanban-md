@@ -11,6 +11,7 @@ import { StatsView } from './views/StatsView'
 import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
 import { CardMenu } from './components/CardMenu'
+import { FocusMode } from './components/FocusMode'
 import { CardDetail } from './components/CardDetail'
 import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
@@ -69,6 +70,11 @@ function useShortcuts(): void {
         s.setModal('settings')
         return
       }
+      if (matches(e, sc.toggleTheme)) {
+        e.preventDefault()
+        s.toggleTheme()
+        return
+      }
       if (matches(e, sc.switchOrg)) {
         e.preventDefault()
         window.dispatchEvent(new Event('kanban:switch-org'))
@@ -80,7 +86,14 @@ function useShortcuts(): void {
         void s.undo()
         return
       }
-      if (modalOpen) return
+      if (modalOpen || s.focus) return
+      if (matches(e, sc.focus) && s.board) {
+        e.preventDefault()
+        const sel = s.selectedCardId && s.board.cards.some((c) => c.id === s.selectedCardId) ? s.selectedCardId : null
+        const running = s.board.cards.find((c) => c.timerStart)?.id ?? null
+        s.openFocus(sel ?? running)
+        return
+      }
       if (matches(e, sc.search)) {
         e.preventDefault()
         document.getElementById('search-input')?.focus()
@@ -135,7 +148,7 @@ function useShortcuts(): void {
 }
 
 export default function App(): JSX.Element {
-  const { ws, loading, board, view, openCardId, modal, init } = useStore()
+  const { ws, loading, board, view, openCardId, modal, init, focus } = useStore()
   useTheme(ws?.settings)
   useShortcuts()
   useEffect(() => {
@@ -179,6 +192,7 @@ export default function App(): JSX.Element {
       {(modal === 'settings' || modal === 'boardSettings' || modal === 'templates') && <Settings />}
       {modal === 'palette' && <CommandPalette />}
       {modal === 'archive' && <ArchiveModal />}
+      {focus && board && <FocusMode />}
       <CardMenu />
       <TimerWidget />
       <Toasts />

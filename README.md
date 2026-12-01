@@ -46,8 +46,14 @@ buiten de app, dan werkt het bord live bij.
 - Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar "Nog niet ingepland"
 - Story points (optioneel), sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
 
+**Focusmodus**
+- Druk op **F** (of 🎯 in het kaartmenu, het kaartscherm of de zwevende timer) voor een rustig scherm met één kaart,
+  een grote pomodoro- of vrije timer, de checklist om af te vinken en "Klaar → naar Klaar"
+- Meldingen zijn gepauzeerd; de tijd wordt gewoon op de kaart geregistreerd en "Vandaag gefocust" telt mee
+- Spatiebalk start of stopt, Esc sluit (de timer loopt door)
+
 **Aanpasbaarheid**
-- Licht, donker of systeem, plus **eigen thema's** (alle kleuren instelbaar) en een accentkleur
+- Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem, plus **eigen thema's** (alle kleuren instelbaar) en een accentkleur
 - Lettergrootte, compacte modus en **eigen CSS** voor volledige vrijheid
 - Per bord instellen welke info op een kaart staat
 - Zoeken, filteren (labels, prioriteit, persoon, deadline) en **opgeslagen filters**

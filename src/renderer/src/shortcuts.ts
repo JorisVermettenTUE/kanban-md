@@ -4,7 +4,9 @@ export function eventToShortcut(e: KeyboardEvent): string {
   const parts: string[] = []
   if (e.ctrlKey || e.metaKey) parts.push('Ctrl')
   if (e.altKey) parts.push('Alt')
-  if (e.shiftKey && e.key.length > 1) parts.push('Shift')
+  // Shift telt mee bij speciale toetsen (pijltjes) en bij combinaties met Ctrl/Alt (Ctrl+Shift+L);
+  // bij losse tekens niet, want daar zit Shift al in het teken zelf (bv. "?")
+  if (e.shiftKey && (e.key.length > 1 || e.ctrlKey || e.metaKey || e.altKey)) parts.push('Shift')
   let key = e.key
   if (key === ' ') key = 'Space'
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(key)) return parts.join('+')

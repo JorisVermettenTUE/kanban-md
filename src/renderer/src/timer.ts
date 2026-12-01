@@ -1,4 +1,5 @@
 // Tijdregistratie en pomodoro: één lopende timer tegelijk per bord.
+import { useEffect, useState } from 'react'
 import type { Card } from '@shared/types'
 import { nowIso } from '@shared/util'
 import { useStore } from './store'
@@ -71,6 +72,35 @@ export function notify(title: string, body: string): void {
   } catch {
     /* meldingen niet beschikbaar */
   }
+}
+
+/** Huidige tijd die elke seconde ververst zolang `active` waar is. */
+export function useNow(active: boolean): number {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!active) return
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [active])
+  return now
+}
+
+/** Totale gewerkte tijd vandaag op dit bord (inclusief lopende timer). */
+export function focusedTodayMs(cards: Card[], now = Date.now()): number {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const t0 = start.getTime()
+  let ms = 0
+  for (const c of cards) {
+    for (const e of c.timeLog) {
+      const a = Math.max(Date.parse(e.start), t0)
+      const b = Date.parse(e.end)
+      if (b > a) ms += b - a
+    }
+    if (c.timerStart) ms += Math.max(0, now - Math.max(Date.parse(c.timerStart), t0))
+  }
+  return ms
 }
 
 export function mmss(ms: number): string {

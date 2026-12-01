@@ -61,11 +61,8 @@ export function CommandPalette(): JSX.Element {
         cmd('timer', `⏱ Timer ${selCard.timerStart ? 'stoppen' : 'starten'}: ${selCard.title}`, () => void import('../timer').then((t) => t.toggleTimer(selCard.id)))
       }
     }
-    cmd('theme', '🌓 Licht/donker wisselen', () => {
-      const ws = s.ws!
-      const cur = document.documentElement.dataset.theme
-      void s.saveSettings({ ...ws.settings, theme: cur === 'dark' ? 'light' : 'dark' })
-    })
+    cmd('theme', '🌓 Licht/donker wisselen', () => s.toggleTheme(), s.ws?.settings.shortcuts.toggleTheme)
+    if (board) cmd('focus', '🎯 Focusmodus', () => s.openFocus(s.selectedCardId ?? null), s.ws?.settings.shortcuts.focus)
     cmd('reveal', '📂 Werkmap openen in Verkenner', () => void window.api.workspace.reveal())
     for (const b of s.ws?.boards ?? []) if (b.slug !== s.boardSlug) cmd(`b-${b.slug}`, `${b.icon ?? '▤'} Ga naar bord: ${b.title}`, () => void s.selectBoard(b.slug))
     if (board)
