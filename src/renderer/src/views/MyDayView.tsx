@@ -161,6 +161,7 @@ export function MyDayView(): JSX.Element {
               </span>
             )}
             {!i.mine && <span className="tag">niet toegewezen</span>}
+            {i.people && i.people.length > 0 && <span>👥 met {i.people.join(', ')}</span>}
           </div>
         </div>
         <div className="myday-when">

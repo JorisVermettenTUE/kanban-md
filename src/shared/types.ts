@@ -228,6 +228,7 @@ export interface MyDayItem {
   mine: boolean
   checklist?: { done: number; total: number }
   eventKind?: EventKind
+  people?: string[]
   timerRunning?: boolean
 }
 
@@ -255,7 +256,7 @@ export interface WorkspaceInfo {
   templates: Template[]
 }
 
-export type EventKind = 'deadline' | 'event' | 'milestone' | 'meeting'
+export type EventKind = 'deadline' | 'event' | 'meeting'
 
 /** Belangrijke deadline/event op bordniveau, opgeslagen als events/<id>-<titel>.md */
 export interface BoardEvent {
@@ -271,8 +272,8 @@ export interface BoardEvent {
   kind: EventKind
   color?: string
   done?: boolean
-  /** gekoppelde kaart-id's */
-  cards: string[]
+  /** gekoppelde personen (namen van teamleden of contacten) */
+  people: string[]
   location?: string
   body: string
   extra: Record<string, unknown>

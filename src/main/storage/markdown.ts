@@ -294,12 +294,14 @@ export function newBoardMeta(slug: string, title: string): BoardMeta {
 
 // ---------- Deadlines / events ----------
 
-const EVENT_KEYS = ['id', 'title', 'date', 'time', 'endDate', 'kind', 'color', 'done', 'cards', 'location']
-const EVENT_KINDS = ['deadline', 'event', 'milestone', 'meeting']
+const EVENT_KEYS = ['id', 'title', 'date', 'time', 'endDate', 'kind', 'color', 'done', 'people', 'location']
+const EVENT_KINDS = ['deadline', 'event', 'meeting']
 
 export function parseEvent(text: string, file: string): BoardEvent {
   const { data, body } = splitFrontmatter(text)
-  const kind = str(data.kind) ?? 'deadline'
+  // 'milestone' bestaat niet meer: wordt een gewoon event
+  const rawKind = str(data.kind) ?? 'deadline'
+  const kind = rawKind === 'milestone' ? 'event' : rawKind
   return {
     id: str(data.id) ?? file.replace(/\.md$/i, ''),
     file,
@@ -310,7 +312,7 @@ export function parseEvent(text: string, file: string): BoardEvent {
     kind: (EVENT_KINDS.includes(kind) ? kind : 'deadline') as BoardEvent['kind'],
     color: str(data.color),
     done: data.done === true || data.done === 'true' ? true : undefined,
-    cards: strArr(data.cards),
+    people: strArr(data.people),
     location: str(data.location),
     body: body.replace(/\s+$/, ''),
     extra: pickExtra(data, EVENT_KEYS)
@@ -328,7 +330,7 @@ export function serializeEvent(e: BoardEvent): string {
       kind: e.kind,
       color: e.color,
       done: e.done ? true : undefined,
-      cards: e.cards,
+      people: e.people,
       location: e.location,
       ...e.extra
     },

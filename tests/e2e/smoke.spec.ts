@@ -243,19 +243,17 @@ test('bordmenu: rechtsklik, hernoemen, dupliceren en verwijderen', async () => {
   await expect(page.locator('.h1')).toHaveText('Studie')
 })
 
-test('deadlines-tab: deadline aanmaken, kaart koppelen, in kalender', async () => {
+test('deadlines-tab: deadline aanmaken, afvinken, in kalender', async () => {
   await page.locator('.view-tab', { hasText: 'Deadlines' }).click()
   await page.locator('button', { hasText: 'Nieuwe deadline' }).first().click()
   await page.locator('.modal input[placeholder^="Bv. Inleveren"]').fill('Inleveren eindverslag')
   const d = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)
   await page.locator('.modal input[type="date"]').first().fill(d)
   await page.locator('.modal input[type="time"]').fill('17:00')
-  await page.locator('.card-picker label', { hasText: 'Hoofdtaak X' }).locator('input').check()
   await page.locator('.modal .btn.primary', { hasText: 'Toevoegen' }).click()
   const item = page.locator('.dl-item', { hasText: 'Inleveren eindverslag' })
   await expect(item).toBeVisible()
   await expect(item).toContainText('over 3 dagen')
-  await expect(item.locator('.dl-card-chip', { hasText: 'Hoofdtaak X' })).toBeVisible()
   await expect(page.locator('.view-tab', { hasText: 'Deadlines' }).locator('.tab-badge')).toBeVisible()
   await page.screenshot({ path: 'test-results/deadlines.png' })
   const dir = path.join(ws, 'boards', 'mijn-eerste-bord', 'events')
@@ -263,7 +261,7 @@ test('deadlines-tab: deadline aanmaken, kaart koppelen, in kalender', async () =
     .poll(async () => {
       const files = await fs.readdir(dir).catch(() => [] as string[])
       const f = files.find((x) => x.includes('inleveren-eindverslag'))
-      return f ? (await fs.readFile(path.join(dir, f), 'utf8')).includes('ouder1') : false
+      return f ? (await fs.readFile(path.join(dir, f), 'utf8')).includes('kind: deadline') : false
     })
     .toBe(true)
   // afvinken
@@ -445,4 +443,32 @@ test('team-tab: andere contacten met telefoon, niet toewijsbaar', async () => {
   await expect(page.locator('.detail-side .assignee-opt', { hasText: 'Sanne' })).toBeVisible()
   await expect(page.locator('.detail-side .assignee-opt', { hasText: 'de Vries' })).toHaveCount(0)
   await page.keyboard.press('Escape')
+})
+
+test('afspraak koppelen aan een contact vanuit de Team-tab', async () => {
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  const row = page.locator('.contact-row', { hasText: 'Dr. de Vries' })
+  await row.locator('button', { hasText: 'Afspraak plannen' }).click()
+  await expect(page.locator('.modal input[placeholder^="Bv. Inleveren"]')).toHaveValue('Afspraak met Dr. de Vries')
+  await expect(page.locator('.modal .people-picker .assignee-opt.on', { hasText: 'Dr. de Vries' })).toBeVisible()
+  // ook een teamlid erbij
+  await page.locator('.modal .people-picker .assignee-opt', { hasText: 'Sanne' }).click()
+  await page.locator('.modal .btn.primary', { hasText: 'Toevoegen' }).click()
+  await expect(row.locator('.person-event', { hasText: 'Afspraak met Dr. de Vries' })).toBeVisible()
+  await expect(page.locator('.member-card', { hasText: 'Sanne' }).locator('.person-event', { hasText: 'Afspraak met Dr. de Vries' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/afspraak-contact.png' })
+  await expect
+    .poll(async () => {
+      const dir = path.join(ws, 'boards', 'mijn-eerste-bord', 'events')
+      for (const f of await fs.readdir(dir)) {
+        const t = await fs.readFile(path.join(dir, f), 'utf8')
+        if (t.includes('Afspraak met Dr. de Vries')) return t.includes('people:') && t.includes('Dr. de Vries') && t.includes('Sanne') && t.includes('kind: meeting')
+      }
+      return false
+    })
+    .toBe(true)
+  // zichtbaar in de Deadlines-tab
+  await page.locator('.view-tab', { hasText: 'Deadlines' }).click()
+  await expect(page.locator('.dl-item', { hasText: 'Afspraak met Dr. de Vries' }).locator('.people-chip', { hasText: 'Sanne' })).toBeVisible()
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
 })

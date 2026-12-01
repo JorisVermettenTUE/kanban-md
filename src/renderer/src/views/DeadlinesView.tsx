@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
-import type { BoardEvent, Card, EventKind } from '@shared/types'
+import type { BoardEvent, Card, Contact, EventKind } from '@shared/types'
 import { todayIso } from '@shared/util'
 import { useStore } from '../store'
-import { ColorPicker, Modal } from '../components/ui'
+import { Avatar, ColorPicker, initials, Modal } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 import { addToGoogle, addToOutlook } from '../calendar'
 
 export const KIND_META: Record<EventKind, { label: string; icon: string; color: string }> = {
   deadline: { label: 'Deadline', icon: '⏰', color: '#f31260' },
   event: { label: 'Event', icon: '📅', color: '#006fee' },
-  milestone: { label: 'Mijlpaal', icon: '🏁', color: '#a66cff' },
   meeting: { label: 'Afspraak', icon: '👥', color: '#17c964' }
 }
 const KINDS = Object.keys(KIND_META) as EventKind[]
@@ -63,7 +62,6 @@ export function DeadlinesView(): JSX.Element {
   const [showCards, setShowCards] = useState(() => pref.get('dl:showCards', false))
   const [showDone, setShowDone] = useState(() => pref.get('dl:showDone', true))
   const doneCols = useMemo(() => new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id)), [board.meta.columns])
-  const cardById = useMemo(() => new Map([...board.cards, ...board.archived].map((c) => [c.id, c])), [board.cards, board.archived])
 
   const entries = useMemo(() => {
     const list: Entry[] = board.events
@@ -102,7 +100,7 @@ export function DeadlinesView(): JSX.Element {
     title: '',
     date: plus(7),
     kind: 'deadline',
-    cards: [],
+    people: [],
     body: '',
     extra: {}
   })
@@ -128,8 +126,6 @@ export function DeadlinesView(): JSX.Element {
       )
     }
     const ev = e.ev
-    const linked = ev.cards.map((id) => cardById.get(id)).filter((c): c is Card => !!c)
-    const linkedDone = linked.filter((c) => doneCols.has(c.column) || c.archived).length
     return (
       <div key={ev.id} className={`dl-item ${ev.done ? 'done' : ''}`} style={{ ['--ev' as string]: eventColor(ev) }} onClick={() => setEditing(ev)}>
         <DateBlock d={d} />
@@ -143,28 +139,8 @@ export function DeadlinesView(): JSX.Element {
             {ev.time && <span>🕑 {ev.time}</span>}
             {ev.endDate && ev.endDate > ev.date && <span>t/m {new Date(ev.endDate + 'T00:00:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}</span>}
             {ev.location && <span>📍 {ev.location}</span>}
-            {linked.length > 0 && (
-              <span title="Gekoppelde kaarten die af zijn">
-                ☑ {linkedDone}/{linked.length} kaarten af
-              </span>
-            )}
+            {ev.people.length > 0 && <PeopleChips names={ev.people} />}
           </div>
-          {linked.length > 0 && (
-            <div className="dl-cards">
-              {linked.map((c) => (
-                <span
-                  key={c.id}
-                  className={`dl-card-chip ${doneCols.has(c.column) || c.archived ? 'done' : ''}`}
-                  onClick={(x) => {
-                    x.stopPropagation()
-                    openCard(c.id)
-                  }}
-                >
-                  {c.title}
-                </span>
-              ))}
-            </div>
-          )}
           {ev.body && <div className="muted small">{ev.body.split('\n')[0].replace(/[#*_`>]/g, '').slice(0, 120)}</div>}
         </div>
         <div className="dl-side">
@@ -255,13 +231,17 @@ export function DeadlinesView(): JSX.Element {
 /** Knoppen "Google Agenda" en ".ics" (Outlook/Windows Agenda) voor een deadline of event. */
 export function CalendarButtons(props: { ev: BoardEvent; boardTitle: string; labels?: boolean }): JSX.Element {
   const { ev } = props
+  // los selecteren: een nieuw array uit de selector zou elke render een update geven (oneindige lus)
+  const team = useStore((s) => s.board?.meta.team)
+  const contacts = useStore((s) => s.board?.meta.contacts)
+  const people = useMemo(() => [...(team ?? []), ...(contacts ?? [])], [team, contacts])
   const item = {
     title: `${KIND_META[ev.kind].icon} ${ev.title}`,
     date: ev.date,
     endDate: ev.endDate,
     time: ev.time,
     location: ev.location,
-    details: [`${KIND_META[ev.kind].label} · ${props.boardTitle} (Kanban MD)`, ev.body].filter(Boolean).join('\n\n')
+    details: [`${KIND_META[ev.kind].label} · ${props.boardTitle} (Kanban MD)`, peopleText(ev.people, people), ev.body].filter(Boolean).join('\n\n')
   }
   const stop = (e: React.MouseEvent): void => e.stopPropagation()
   return (
@@ -290,6 +270,45 @@ export function CalendarButtons(props: { ev: BoardEvent; boardTitle: string; lab
   )
 }
 
+/** "Met: Sanne (sanne@…), Dr. de Vries" voor in een agenda-omschrijving */
+function peopleText(names: string[], people: Contact[]): string {
+  if (!names.length) return ''
+  return (
+    'Met: ' +
+    names
+      .map((n) => {
+        const p = people.find((x) => x.name === n)
+        const contact = [p?.email, p?.phone].filter(Boolean).join(', ')
+        return contact ? `${n} (${contact})` : n
+      })
+      .join('; ')
+  )
+}
+
+/** Avatar voor teamlid (in teamkleur) of contact (neutraal). */
+export function PersonAvatar(props: { name: string; size?: number }): JSX.Element {
+  const isTeam = useStore((s) => !!s.board?.meta.team.some((m) => m.name === props.name))
+  if (isTeam) return <Avatar name={props.name} size={props.size} />
+  const size = props.size ?? 22
+  return (
+    <span className="avatar contact-avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} title={props.name}>
+      {initials(props.name)}
+    </span>
+  )
+}
+
+export function PeopleChips(props: { names: string[] }): JSX.Element {
+  return (
+    <span className="people-chips" title={`Met: ${props.names.join(', ')}`}>
+      {props.names.map((n) => (
+        <span key={n} className="people-chip">
+          <PersonAvatar name={n} size={18} /> {n}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function DateBlock(props: { d: Date }): JSX.Element {
   return (
     <div className="dl-date">
@@ -304,7 +323,6 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
   const board = useStore((s) => s.board)!
   const { saveEvent, deleteEvent } = useStore.getState()
   const [ev, setEv] = useState<BoardEvent>(props.event)
-  const [q, setQ] = useState('')
   const [preview, setPreview] = useState(!!props.event.body)
   const isNew = !props.event.id
   const valid = ev.title.trim() && ev.date
@@ -313,7 +331,7 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
     await saveEvent({ ...ev, title: ev.title.trim(), endDate: ev.endDate && ev.endDate > ev.date ? ev.endDate : undefined })
     props.onClose()
   }
-  const cards = board.cards.filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()))
+  const allPeople = [...board.meta.team, ...board.meta.contacts]
 
   return (
     <Modal onClose={props.onClose} title={isNew ? 'Nieuwe deadline / event' : KIND_META[ev.kind].label + ' bewerken'}>
@@ -331,7 +349,7 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
         </label>
         <div>
           <div className="prop-label">Soort</div>
-          <div className="seg-grid cols-4">
+          <div className="seg-grid cols-3">
             {KINDS.map((k) => (
               <button
                 key={k}
@@ -368,22 +386,30 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
           <ColorPicker allowNone value={ev.color} onChange={(v) => setEv({ ...ev, color: v || undefined })} />
         </div>
         <div>
-          <div className="prop-label">Gekoppelde kaarten ({ev.cards.length}): wat moet hiervoor af zijn?</div>
-          <input className="input" placeholder="Kaarten zoeken…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className="card-picker">
-            {cards.length === 0 && <div className="muted small">Geen kaarten gevonden</div>}
-            {cards.map((c) => (
-              <label key={c.id} className="check-row small">
-                <input
-                  type="checkbox"
-                  checked={ev.cards.includes(c.id)}
-                  onChange={(e) => setEv({ ...ev, cards: e.target.checked ? [...ev.cards, c.id] : ev.cards.filter((x) => x !== c.id) })}
-                />
-                {c.title}
-                <span className="muted">· {board.meta.columns.find((x) => x.id === c.column)?.name}</span>
-              </label>
-            ))}
-          </div>
+          <div className="prop-label">Met wie? ({ev.people.length})</div>
+          {allPeople.length === 0 ? (
+            <div className="muted small">Voeg eerst mensen toe in de Team-tab (teamleden of andere contacten).</div>
+          ) : (
+            <div className="people-picker">
+              {allPeople.map((p) => {
+                const on = ev.people.includes(p.name)
+                return (
+                  <button
+                    key={p.name}
+                    className={`assignee-opt ${on ? 'on' : ''}`}
+                    title={[p.role, p.email, p.phone].filter(Boolean).join(' · ')}
+                    onClick={() => setEv({ ...ev, people: on ? ev.people.filter((x) => x !== p.name) : [...ev.people, p.name] })}
+                  >
+                    <PersonAvatar name={p.name} size={22} />
+                    <span className="assignee-name">
+                      {p.name}
+                      {p.role ? <span className="muted"> · {p.role}</span> : null}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
         <div className="section-head">
           <span className="prop-label">Notities (Markdown)</span>

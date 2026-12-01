@@ -282,14 +282,15 @@ describe('WorkspaceStore (op schijf)', () => {
     const card = await store.createCard(slug, { title: 'Verslag schrijven' })
     const ev = await store.saveEvent(slug, {
       id: '', file: '', title: 'Inleveren verslag', date: '2026-12-18', time: '23:59', kind: 'deadline',
-      cards: [card.id], location: 'Canvas', body: 'PDF, max 20 pagina’s', extra: {}
+      people: ['Sanne', 'Dr. de Vries'], location: 'Canvas', body: 'PDF, max 20 pagina’s', extra: {}
     })
     expect(ev.file).toMatch(/-inleveren-verslag\.md$/)
-    await store.saveEvent(slug, { id: '', file: '', title: 'Tentamenweek', date: '2026-12-01', endDate: '2026-12-05', kind: 'event', cards: [], body: '', extra: {} })
+    await store.saveEvent(slug, { id: '', file: '', title: 'Tentamenweek', date: '2026-12-01', endDate: '2026-12-05', kind: 'event', people: [], body: '', extra: {} })
     const data = await store.loadBoard(slug)
     expect(data.events.map((e) => e.title)).toEqual(['Tentamenweek', 'Inleveren verslag'])
     const back = data.events[1]
-    expect([back.time, back.cards, back.location, back.body]).toEqual(['23:59', [card.id], 'Canvas', 'PDF, max 20 pagina’s'])
+    expect([back.time, back.people, back.location, back.body]).toEqual(['23:59', ['Sanne', 'Dr. de Vries'], 'Canvas', 'PDF, max 20 pagina’s'])
+    expect(card.id).toBeTruthy()
     await store.deleteEvent(slug, back)
     expect((await store.loadBoard(slug)).events).toHaveLength(1)
   })

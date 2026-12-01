@@ -2272,24 +2272,6 @@ td.due.overdue {
 .dl-countdown.today {
   color: var(--warn);
 }
-.dl-cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-.dl-card-chip {
-  font-size: 0.78em;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 8px;
-  background: var(--bg);
-  cursor: pointer;
-}
-.dl-card-chip.done {
-  text-decoration: line-through;
-  color: var(--muted);
-}
 .dl-side {
   display: flex;
   align-items: center;
@@ -2333,33 +2315,7 @@ td.due.overdue {
   opacity: 0.5;
   text-decoration: line-through;
 }
-.card-picker {
-  max-height: 180px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 4px;
-}
-.card-picker label {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-}
-.linked-events {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.linked-event {
-  font-size: 0.85em;
-  border-left: 3px solid var(--ev);
-  padding: 2px 8px;
-  cursor: pointer;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ev) 10%, transparent);
-}
-.seg-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
 
 /* ===== Werkbalk blijft op één regel ===== */
 .toolbar-row {
@@ -3135,4 +3091,66 @@ body.capture-body {
 }
 .small-empty {
   padding: 18px;
+}
+
+/* ===== Afspraken met personen ===== */
+.people-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.people-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.people-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 1px;
+  border-radius: 12px;
+  background: var(--hover);
+  color: var(--text);
+}
+.person-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.person-event {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.85em;
+  min-width: 0;
+}
+.person-event:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.person-event-title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.person-events .link-btn {
+  align-self: flex-start;
+  padding: 2px 0;
+}
+.contact-main {
+  min-width: 0;
+}
+
+.seg-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
 }

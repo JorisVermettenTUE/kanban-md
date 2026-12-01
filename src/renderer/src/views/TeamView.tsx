@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import type { Contact, TeamMember } from '@shared/types'
+import type { BoardEvent, Contact, TeamMember } from '@shared/types'
+import { todayIso } from '@shared/util'
+import { countdown, EventEditor, KIND_META } from './DeadlinesView'
 import { useStore } from '../store'
-import { Avatar, ColorPicker, hueFor, initials, Modal, SWATCHES } from '../components/ui'
+import { Avatar, ColorPicker, formatDate, hueFor, initials, Modal, SWATCHES } from '../components/ui'
 
 const ROLES = ['Projectleider', 'Ontwikkelaar', 'Ontwerper', 'Tester', 'Onderzoeker', 'Student', 'Begeleider', 'Docent', 'Opdrachtgever', 'Klant', 'Collega']
 
@@ -22,12 +24,51 @@ export function TeamView(): JSX.Element {
   const team = meta.team
   const contacts = meta.contacts
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [newEvent, setNewEvent] = useState<BoardEvent | null>(null)
+  const today = todayIso()
+  const eventsFor = (name: string): BoardEvent[] =>
+    board.events.filter((e) => e.people.includes(name) && !e.done && (e.endDate ?? e.date) >= today).slice(0, 3)
+  const planWith = (name: string): void => {
+    const d = new Date()
+    d.setDate(d.getDate() + 1)
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    setNewEvent({ id: '', file: '', title: `Afspraak met ${name}`, date, time: '10:00', kind: 'meeting', people: [name], body: '', extra: {} })
+  }
+  const appointments = (name: string): JSX.Element => {
+    const list = eventsFor(name)
+    return (
+      <div className="person-events">
+        {list.map((e) => {
+          const cd = countdown(e.date, e.endDate, false)
+          return (
+            <button key={e.id} className="person-event" onClick={() => setNewEvent(e)} title="Afspraak bewerken">
+              <span>{KIND_META[e.kind].icon}</span>
+              <span className="person-event-title">{e.title}</span>
+              <span className={`small dl-countdown ${cd.cls}`}>{cd.text}</span>
+              <span className="muted small">
+                {formatDate(e.date)}
+                {e.time ? ` ${e.time}` : ''}
+              </span>
+            </button>
+          )
+        })}
+        <button className="link-btn small" onClick={() => planWith(name)}>
+          ＋ Afspraak plannen
+        </button>
+      </div>
+    )
+  }
   const doneCols = new Set(meta.columns.filter((c) => c.done).map((c) => c.id))
 
   const unknownNames = [...new Set(board.cards.map((c) => c.assignee).filter((a): a is string => !!a && !team.some((m) => m.name === a)))]
   const openCount = (name: string): number => board.cards.filter((c) => c.assignee === name && !doneCols.has(c.column)).length
 
   const save = (patch: Partial<typeof meta>): void => void saveMeta({ ...meta, ...patch })
+  const renameInEvents = (from: string, to: string): void => {
+    if (from === to) return
+    for (const e of board.events.filter((x) => x.people.includes(from)))
+      void useStore.getState().saveEvent({ ...e, people: e.people.map((n) => (n === from ? to : n)) })
+  }
 
   const showOnBoard = (name: string): void => {
     setFilter({ assignees: [name] })
@@ -150,6 +191,7 @@ export function TeamView(): JSX.Element {
                     </button>
                   </div>
                   {details(m)}
+                  {appointments(m.name)}
                   <div className="member-foot">
                     {n > 0 ? (
                       <button className="link-btn small" onClick={() => showOnBoard(m.name)}>
@@ -189,7 +231,10 @@ export function TeamView(): JSX.Element {
                   <strong>{c.name}</strong>
                   {c.role && <span className="muted small">{c.role}</span>}
                 </div>
-                {details(c)}
+                <div className="contact-main">
+                  {details(c)}
+                  {appointments(c.name)}
+                </div>
                 <button className="icon-btn" title="Bewerken" onClick={() => setEditing({ kind: 'contact', index: i, person: c })}>
                   ✎
                 </button>
@@ -199,6 +244,7 @@ export function TeamView(): JSX.Element {
         )}
       </section>
 
+      {newEvent && <EventEditor event={newEvent} onClose={() => setNewEvent(null)} />}
       {editing && (
         <PersonEditor
           editing={editing}
@@ -214,10 +260,12 @@ export function TeamView(): JSX.Element {
             if (editing.kind === 'contact') {
               const { color: _c, ...contact } = p
               save({ contacts: editing.index < 0 ? [...contacts, contact] : contacts.map((x, j) => (j === editing.index ? contact : x)) })
+              if (editing.index >= 0) renameInEvents(contacts[editing.index].name, contact.name)
             } else if (editing.index < 0) save({ team: [...team, p] })
             else {
               const old = team[editing.index]
               save({ team: team.map((x, j) => (j === editing.index ? p : x)) })
+              renameInEvents(old.name, p.name)
               if (old.name !== p.name) {
                 const affected = board.cards.filter((c) => c.assignee === old.name)
                 if (affected.length) void updateCards(affected.map((c) => ({ ...c, assignee: p.name })), 'teamlid hernoemen')

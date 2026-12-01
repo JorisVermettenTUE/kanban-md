@@ -217,7 +217,8 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
           endDate: ev.endDate,
           time: ev.time,
           mine: true,
-          eventKind: ev.kind
+          eventKind: ev.kind,
+          people: ev.people
         })
       }
     }

@@ -21,7 +21,6 @@ import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
 import { addToGoogle, addToOutlook } from '../calendar'
-import { countdown, eventColor, KIND_META } from '../views/DeadlinesView'
 
 const api = window.api
 
@@ -465,60 +464,6 @@ export function CardDetail(): JSX.Element | null {
               </select>
             </Prop>
 
-            {(board.events.some((ev) => ev.cards.includes(card.id)) || board.events.some((ev) => !ev.done)) && (
-              <Prop label="Deadlines / events">
-                <div className="linked-events">
-                  {board.events
-                    .filter((ev) => ev.cards.includes(card.id))
-                    .map((ev) => {
-                      const cd = countdown(ev.date, ev.endDate, !!ev.done)
-                      return (
-                        <div
-                          key={ev.id}
-                          className="linked-event"
-                          style={{ ['--ev' as string]: eventColor(ev) }}
-                          onClick={() => {
-                            close()
-                            useStore.getState().setView('deadlines')
-                          }}
-                          title="Naar Deadlines"
-                        >
-                          {KIND_META[ev.kind].icon} <strong>{ev.title}</strong> · {formatDate(ev.date)} · <span className={`dl-countdown ${cd.cls}`}>{cd.text}</span>
-                          <button
-                            className="link-btn danger small"
-                            title="Ontkoppelen"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              void useStore.getState().saveEvent({ ...ev, cards: ev.cards.filter((x) => x !== card.id) })
-                            }}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      )
-                    })}
-                  {board.events.some((ev) => !ev.done && !ev.cards.includes(card.id)) && (
-                    <select
-                      className="select small"
-                      value=""
-                      onChange={(e) => {
-                        const ev = board.events.find((x) => x.id === e.target.value)
-                        if (ev) void useStore.getState().saveEvent({ ...ev, cards: [...ev.cards, card.id] })
-                      }}
-                    >
-                      <option value="">＋ Koppelen aan deadline…</option>
-                      {board.events
-                        .filter((ev) => !ev.done && !ev.cards.includes(card.id))
-                        .map((ev) => (
-                          <option key={ev.id} value={ev.id}>
-                            {KIND_META[ev.kind].icon} {ev.title} ({formatDate(ev.date)})
-                          </option>
-                        ))}
-                    </select>
-                  )}
-                </div>
-              </Prop>
-            )}
 
             {meta.settings.sprintsEnabled && (
               <Prop label="Sprint">
