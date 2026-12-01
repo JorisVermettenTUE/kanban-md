@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol,
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, Template, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
+import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
 import { parseWorkspace } from './storage/markdown'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
@@ -203,9 +203,10 @@ function registerIpc(): void {
   h('event:save', (board: string, ev: BoardEvent) => need().saveEvent(board, ev))
   h('event:delete', (board: string, ev: BoardEvent) => need().deleteEvent(board, ev))
 
-  h('tpl:save', (t: Template) => need().saveTemplate(t))
-  h('tpl:delete', (slug: string) => need().deleteTemplate(slug))
 
+  h('app:setFullScreen', (on: boolean) => {
+    win?.setFullScreen(!!on)
+  })
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })

@@ -75,6 +75,10 @@ export function Sidebar(): JSX.Element {
             <span className="board-icon">☀️</span>
             <span className="board-title">Mijn dag</span>
           </button>
+          <button className="board-link myday-link focus-link" onClick={() => useStore.getState().openFocus()} title={`Focusmodus (${ws.settings.shortcuts.focus})`}>
+            <span className="board-icon">🎯</span>
+            <span className="board-title">Focus</span>
+          </button>
           <div className="sidebar-section">Borden</div>
           <nav className="board-list">
             {ws.boards.map((b) =>
@@ -159,9 +163,6 @@ export function Sidebar(): JSX.Element {
           <div className="sidebar-foot">
             <button className="board-link" onClick={() => setModal('palette')}>
               ⌘ Command palette <kbd>{ws.settings.shortcuts.palette}</kbd>
-            </button>
-            <button className="board-link" onClick={() => setModal('templates', 'templates')}>
-              🧩 Sjablonen
             </button>
             <button className="board-link" onClick={() => setModal('settings', 'look')}>
               ⚙ Instellingen

@@ -24,8 +24,6 @@ export function CommandPalette(): JSX.Element {
     }
     if (board) {
       cmd('new', '＋ Nieuwe kaart', () => void s.createCard({ title: 'Nieuwe kaart' }, true))
-      for (const t of s.ws?.templates ?? [])
-        cmd(`tpl-${t.slug}`, `＋ Nieuwe kaart uit sjabloon: ${t.name}`, () => void s.createCard({ title: t.name, labels: t.labels, priority: t.priority, body: t.body }, true))
       cmd('v-board', '▥ Bordweergave', () => s.setView('board'))
       cmd('v-list', '☰ Lijstweergave', () => s.setView('list'))
       cmd('v-cal', '📅 Kalender', () => s.setView('calendar'))
@@ -63,7 +61,7 @@ export function CommandPalette(): JSX.Element {
       }
     }
     cmd('theme', '🌓 Licht/donker wisselen', () => s.toggleTheme(), s.ws?.settings.shortcuts.toggleTheme)
-    if (board) cmd('focus', '🎯 Focusmodus', () => s.openFocus(s.selectedCardId ?? null), s.ws?.settings.shortcuts.focus)
+    cmd('focus', '🎯 Focusmodus (geen afleiding)', () => s.openFocus(), s.ws?.settings.shortcuts.focus)
     cmd('reveal', '📂 Werkmap openen in Verkenner', () => void window.api.workspace.reveal())
     for (const b of s.ws?.boards ?? []) if (b.slug !== s.boardSlug) cmd(`b-${b.slug}`, `${b.icon ?? '▤'} Ga naar bord: ${b.title}`, () => void s.selectBoard(b.slug))
     if (board)

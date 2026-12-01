@@ -14,7 +14,6 @@ import {
   PRIORITIES,
   Sprint,
   SprintStatus,
-  Template,
   WorkspaceSettings,
   defaultBoardSettings,
   defaultCardDisplay,
@@ -373,44 +372,6 @@ export function serializeSprint(s: Sprint): string {
   )
 }
 
-// ---------- Sjablonen ----------
-
-export function parseTemplate(text: string, slug: string): Template {
-  const { data, body } = splitFrontmatter(text)
-  const priority = str(data.priority) as Priority | undefined
-  return {
-    slug,
-    name: str(data.name) ?? slug,
-    labels: strArr(data.labels),
-    priority: priority && PRIORITIES.includes(priority) ? priority : undefined,
-    body
-  }
-}
-
-export function serializeTemplate(t: Template): string {
-  return joinFrontmatter({ name: t.name, labels: t.labels, priority: t.priority }, t.body)
-}
-
-export function defaultTemplates(): Template[] {
-  return [
-    {
-      slug: 'bug',
-      name: 'Bugmelding',
-      labels: ['bug'],
-      priority: 'high',
-      body:
-        '## Wat gebeurt er?\n\n\n## Wat had je verwacht?\n\n\n## Stappen om te reproduceren\n\n1. \n\n## Checklist\n\n- [ ] Reproduceren\n- [ ] Oorzaak gevonden\n- [ ] Opgelost\n- [ ] Getest\n'
-    },
-    {
-      slug: 'feature',
-      name: 'Nieuwe feature',
-      labels: ['feature'],
-      body:
-        '## Doel\n\n\n## Acceptatiecriteria\n\n- [ ] Criterium 1\n- [ ] Criterium 2\n\n## Notities\n\n'
-    }
-  ]
-}
-
 // ---------- Werkruimte ----------
 
 export function parseWorkspace(text: string): { settings: WorkspaceSettings; body: string } {
@@ -464,5 +425,5 @@ export const WORKSPACE_README =
   '- `boards/<bord>/attachments/<kaart-id>/` — bijlagen\n' +
   '- `boards/<bord>/archive/` — gearchiveerde kaarten\n' +
   '- `boards/<bord>/sprints/*.md` — sprints (als ingeschakeld)\n' +
-  '- `templates/*.md` — kaartsjablonen\n\n' +
+  '\n' +
   'Je kunt deze bestanden gerust zelf bewerken; de app werkt live bij.\n'

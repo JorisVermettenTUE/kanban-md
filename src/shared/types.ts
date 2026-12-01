@@ -141,14 +141,6 @@ export interface Sprint {
   extra: Record<string, unknown>
 }
 
-export interface Template {
-  slug: string
-  name: string
-  labels: string[]
-  priority?: Priority
-  body: string
-}
-
 export interface CustomTheme {
   name: string
   base: 'light' | 'dark'
@@ -253,7 +245,6 @@ export interface WorkspaceInfo {
   path: string
   settings: WorkspaceSettings
   boards: BoardSummary[]
-  templates: Template[]
 }
 
 export type EventKind = 'deadline' | 'event' | 'meeting'
@@ -343,7 +334,7 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   toggleTimer: 'Timer starten/stoppen (geselecteerde kaart)',
   pomodoro: 'Pomodoro starten (geselecteerde kaart)',
   switchOrg: 'Andere organisatie/werkruimte kiezen',
-  focus: 'Focusmodus (geselecteerde kaart)',
+  focus: 'Focusmodus (geen afleiding)',
   toggleTheme: 'Licht/donker wisselen',
   myDay: 'Mijn dag'
 }
@@ -445,16 +436,13 @@ export interface Api {
     save(board: string, sprint: Sprint): Promise<Sprint>
     delete(board: string, slug: string): Promise<void>
   }
-  templates: {
-    save(template: Template): Promise<Template>
-    delete(slug: string): Promise<void>
-  }
   shell: {
     openExternal(url: string): Promise<void>
   }
   app: {
     getPrefs(): Promise<AppPrefs>
     setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>
+    setFullScreen(on: boolean): Promise<void>
   }
   capture: {
     context(): Promise<CaptureContext>

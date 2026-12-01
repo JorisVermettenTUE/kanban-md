@@ -10,10 +10,10 @@ import { beep, finishEntry, mmss, notify, startTimer, stopTimer, useNow } from '
 export function TimerWidget(): JSX.Element | null {
   const board = useStore((s) => s.board)
   const settings = useStore((s) => s.ws?.settings)
-  const focus = useStore((s) => s.focus)
+  const focusOpen = useStore((s) => s.focusOpen)
   const brk = useStore((s) => s.pomoBreak)
   const nextFor = useStore((s) => s.pomoNext)
-  const { openCard, openFocus, setPomoBreak, setPomoNext } = useStore.getState()
+  const { openCard, setPomoBreak, setPomoNext } = useStore.getState()
   const finishing = useRef(false)
 
   const running = board?.cards.find((c) => c.timerStart)
@@ -51,7 +51,7 @@ export function TimerWidget(): JSX.Element | null {
     }
   }, [now, brk, settings, setPomoBreak, setPomoNext])
 
-  if (focus) return null
+  if (focusOpen) return null
 
   if (running) {
     const elapsed = Math.max(0, Math.max(now, Date.now()) - Date.parse(running.timerStart!))
@@ -72,9 +72,6 @@ export function TimerWidget(): JSX.Element | null {
             </div>
           )}
         </div>
-        <button className="btn small" onClick={() => openFocus(running.id)} title="Focusmodus (F)">
-          ⛶
-        </button>
         <button className="btn small danger" onClick={() => void stopTimer(running.id)} title="Stoppen en tijd registreren">
           ■
         </button>
@@ -86,7 +83,7 @@ export function TimerWidget(): JSX.Element | null {
     return (
       <div className="timer-widget break">
         <span className="timer-icon">☕</span>
-        <div className="timer-info" onClick={() => openFocus(brk.cardId)} title="Focusmodus openen">
+        <div className="timer-info" onClick={() => openCard(brk.cardId)} title="Kaart openen">
           <div className="timer-title">{brk.long ? 'Lange pauze' : 'Pauze'}</div>
           <div className="timer-time mono">{mmss(brk.until - now)}</div>
         </div>
@@ -108,7 +105,7 @@ export function TimerWidget(): JSX.Element | null {
     return (
       <div className="timer-widget break">
         <span className="timer-icon">🍅</span>
-        <div className="timer-info" onClick={() => openFocus(card.id)} title="Focusmodus openen">
+        <div className="timer-info" onClick={() => openCard(card.id)} title="Kaart openen">
           <div className="timer-title">{card.title}</div>
           <div className="muted small">{card.pomodoros ?? 0} pomodoro's gedaan</div>
         </div>

@@ -457,26 +457,16 @@ function SortableCard(props: { card: Card; board: BoardData; slug: string; onOpe
 function QuickAdd(props: { column: string; lane?: { mode: SwimlaneMode; key: string }; compact?: boolean }): JSX.Element {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  const [tpl, setTpl] = useState('')
-  const templates = useStore((s) => s.ws?.templates ?? [])
   const createCard = useStore((s) => s.createCard)
-  const submit = async (keepOpen: boolean): Promise<void> => {
-    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  // titel typen + Enter: kaart wordt gemaakt en meteen geopend om verder in te vullen
+  const submit = async (): Promise<void> => {
+    const title = text.trim()
+    if (!title) return
     setText('')
-    if (!keepOpen) setOpen(false)
-    const t = templates.find((x) => x.slug === tpl)
-    // één kaart: direct openen zodat je hem meteen kunt invullen; meerdere regels = snel een lijst aanmaken
-    const openAfter = lines.length === 1
-    if (openAfter) setOpen(false)
-    for (const title of lines) {
-      let partial: Partial<Card> = { title, column: props.column }
-      if (t) partial = { ...partial, labels: t.labels, priority: t.priority, body: t.body }
-      if (props.lane && props.lane.key) {
-        const base = { labels: partial.labels ?? [] } as Card
-        partial = { ...partial, ...applyLane({ ...base, ...partial } as Card, props.lane.mode, props.lane.key, '') }
-      }
-      await createCard(partial, openAfter)
-    }
+    setOpen(false)
+    let partial: Partial<Card> = { title, column: props.column }
+    if (props.lane && props.lane.key) partial = { ...partial, ...applyLane({ labels: [] as string[], ...partial } as Card, props.lane.mode, props.lane.key, '') }
+    await createCard(partial, true)
   }
   if (!open)
     return (
@@ -486,40 +476,28 @@ function QuickAdd(props: { column: string; lane?: { mode: SwimlaneMode; key: str
     )
   return (
     <div className="quick-add">
-      <textarea
+      <input
+        className="quick-add-input"
         autoFocus
-        rows={2}
-        placeholder="Titel… (Enter = toevoegen, meerdere regels = meerdere kaarten)"
+        placeholder="Titel van de kaart"
         value={text}
         onChange={(e) => setText(e.target.value)}
+        onBlur={() => !text.trim() && setOpen(false)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === 'Enter') {
             e.preventDefault()
-            void submit(true)
+            void submit()
           }
           if (e.key === 'Escape') setOpen(false)
         }}
-        onPaste={(e) => {
-          // plakken van meerdere regels laten staan zodat er meerdere kaarten ontstaan
-          e.stopPropagation()
-        }}
       />
       <div className="row">
-        {templates.length > 0 && (
-          <select className="select small" value={tpl} onChange={(e) => setTpl(e.target.value)} title="Sjabloon">
-            <option value="">Geen sjabloon</option>
-            {templates.map((t) => (
-              <option key={t.slug} value={t.slug}>
-                🧩 {t.name}
-              </option>
-            ))}
-          </select>
-        )}
+        <span className="muted small">Enter om toe te voegen</span>
         <span className="spacer" />
-        <button className="btn small" onClick={() => setOpen(false)}>
+        <button className="btn small" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(false)}>
           Annuleren
         </button>
-        <button className="btn small primary" onClick={() => void submit(false)}>
+        <button className="btn small primary" onMouseDown={(e) => e.preventDefault()} onClick={() => void submit()}>
           Toevoegen
         </button>
       </div>

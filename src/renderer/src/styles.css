@@ -2646,90 +2646,6 @@ td.due.overdue {
   background: var(--danger);
   color: #fff;
 }
-.focus-card {
-  width: min(640px, 100%);
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: var(--shadow);
-}
-.focus-card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.focus-card-head h1 {
-  flex: 1;
-  margin: 0;
-  font-size: 1.5em;
-}
-.focus-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.focus-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.05em;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
-}
-.focus-item:hover {
-  background: var(--hover);
-}
-.focus-item input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ok);
-}
-.focus-item.done span {
-  text-decoration: line-through;
-  color: var(--muted);
-}
-.focus-picker {
-  width: min(680px, 100%);
-  margin: 20px auto;
-  padding: 0 20px 40px;
-}
-.focus-picker h2 {
-  margin-bottom: 4px;
-}
-.focus-picker-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 14px;
-}
-.focus-pick {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-elev);
-  border-radius: 10px;
-  padding: 10px 14px;
-  cursor: pointer;
-  text-align: left;
-}
-.focus-pick:hover {
-  border-color: var(--accent);
-}
-.focus-pick-title {
-  flex: 1;
-  font-weight: 500;
-}
-.focus-btn {
-  margin-top: 6px;
-  width: 100%;
-  justify-content: center;
-}
 
 /* ===== Licht/donker-schakelaar ===== */
 .theme-toggle {
@@ -3153,4 +3069,38 @@ body.capture-body {
 
 .seg-grid.cols-3 {
   grid-template-columns: repeat(3, 1fr);
+}
+
+.quick-add-input {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--card);
+  outline: none;
+}
+
+.focus-main {
+  flex: 1;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 8vh;
+}
+.focus-timer {
+  width: min(380px, 70vw);
+}
+.focus-time .mono {
+  font-size: clamp(56px, 9vw, 92px);
+}
+.focus-durations {
+  display: flex;
+  gap: 8px;
+}
+.focus-durations .chip {
+  padding: 4px 14px;
+  font-size: 0.95em;
+}
+
+.focus-mini:has(~ .timer-widget) {
+  bottom: 84px;
 }

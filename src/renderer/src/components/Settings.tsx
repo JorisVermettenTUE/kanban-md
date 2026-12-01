@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, Label, Template, WorkspaceSettings } from '@shared/types'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, Label, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -9,8 +9,7 @@ import { eventToShortcut } from '../shortcuts'
 const WS_TABS = [
   ['look', '🎨 Uiterlijk'],
   ['shortcuts', '⌨ Sneltoetsen'],
-  ['general', '⚙ Algemeen'],
-  ['templates', '🧩 Sjablonen']
+  ['general', '⚙ Algemeen']
 ] as const
 const BOARD_TABS = [
   ['board', '▤ Bord'],
@@ -47,7 +46,6 @@ export function Settings(): JSX.Element {
           {tab === 'look' && <LookTab />}
           {tab === 'shortcuts' && <ShortcutsTab />}
           {tab === 'general' && <GeneralTab />}
-          {tab === 'templates' && <TemplatesTab />}
           {board && tab === 'board' && <BoardTab />}
           {board && tab === 'columns' && <ColumnsTab />}
           {board && tab === 'labels' && <LabelsTab />}
@@ -273,57 +271,6 @@ function GeneralTab(): JSX.Element {
   )
 }
 
-function TemplatesTab(): JSX.Element {
-  const templates = useStore((s) => s.ws!.templates)
-  const labels = useStore((s) => s.board?.meta.labels ?? [])
-  const { saveTemplate, deleteTemplate } = useStore.getState()
-  const [edit, setEdit] = useState<Template | null>(null)
-  if (edit)
-    return (
-      <div className="form">
-        <label>Naam<input className="input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
-        <div>
-          <div className="prop-label">Labels</div>
-          <div className="label-picker">
-            {labels.map((l) => {
-              const on = edit.labels.includes(l.id)
-              return (
-                <button key={l.id} className={`label toggle ${on ? 'on' : ''}`} style={on ? { background: l.color, color: textColorFor(l.color) } : { borderColor: l.color }} onClick={() => setEdit({ ...edit, labels: on ? edit.labels.filter((x) => x !== l.id) : [...edit.labels, l.id] })}>
-                  {l.name}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        <label>
-          Prioriteit
-          <select className="select" value={edit.priority ?? ''} onChange={(e) => setEdit({ ...edit, priority: (e.target.value || undefined) as Template['priority'] })}>
-            <option value="">—</option>
-            {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_META[p].label}</option>)}
-          </select>
-        </label>
-        <label>Inhoud (Markdown)<textarea className="input mono" rows={12} value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} /></label>
-        <div className="row">
-          <button className="btn" onClick={() => setEdit(null)}>Annuleren</button>
-          <button className="btn primary" onClick={() => { void saveTemplate(edit); setEdit(null) }} disabled={!edit.name.trim()}>Opslaan</button>
-        </div>
-      </div>
-    )
-  return (
-    <div className="form">
-      <p className="muted small">Sjablonen staan in <code>templates/</code> in je werkmap en zijn te kiezen bij het toevoegen van een kaart.</p>
-      {templates.map((t) => (
-        <div key={t.slug} className="list-row">
-          <span>🧩 {t.name}</span>
-          <span className="spacer" />
-          <button className="btn small" onClick={() => setEdit(t)}>Bewerken</button>
-          <button className="btn small danger" onClick={() => confirm(`Sjabloon "${t.name}" verwijderen?`) && void deleteTemplate(t.slug)}>✕</button>
-        </div>
-      ))}
-      <button className="btn" onClick={() => setEdit({ slug: '', name: 'Nieuw sjabloon', labels: [], body: '## \n\n- [ ] \n' })}>＋ Nieuw sjabloon</button>
-    </div>
-  )
-}
 
 /** Pc-instellingen: globale sneltoets voor Snel vastleggen, systeemvak en meestarten met Windows. */
 function BackgroundPrefs(): JSX.Element {

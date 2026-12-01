@@ -12,7 +12,7 @@ import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
 import { MyDayView } from './views/MyDayView'
 import { CardMenu } from './components/CardMenu'
-import { FocusMode } from './components/FocusMode'
+import { FocusMini, FocusMode, useFocusEngine } from './components/FocusMode'
 import { CardDetail } from './components/CardDetail'
 import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
@@ -87,18 +87,16 @@ function useShortcuts(): void {
         void s.undo()
         return
       }
-      if (modalOpen || s.focus) return
+      if (modalOpen || s.focusOpen) return
       if (matches(e, sc.myDay)) {
         e.preventDefault()
         s.setMyDay(!s.myDay)
         return
       }
       if (s.myDay) return
-      if (matches(e, sc.focus) && s.board) {
+      if (matches(e, sc.focus)) {
         e.preventDefault()
-        const sel = s.selectedCardId && s.board.cards.some((c) => c.id === s.selectedCardId) ? s.selectedCardId : null
-        const running = s.board.cards.find((c) => c.timerStart)?.id ?? null
-        s.openFocus(sel ?? running)
+        s.openFocus()
         return
       }
       if (matches(e, sc.search)) {
@@ -155,7 +153,8 @@ function useShortcuts(): void {
 }
 
 export default function App(): JSX.Element {
-  const { ws, loading, board, view, openCardId, modal, init, focus, myDay } = useStore()
+  const { ws, loading, board, view, openCardId, modal, init, focusOpen, myDay } = useStore()
+  useFocusEngine()
   useTheme(ws?.settings)
   useShortcuts()
   useEffect(() => {
@@ -200,10 +199,11 @@ export default function App(): JSX.Element {
         )}
       </main>
       {openCardId && board && <CardDetail key={openCardId} />}
-      {(modal === 'settings' || modal === 'boardSettings' || modal === 'templates') && <Settings />}
+      {(modal === 'settings' || modal === 'boardSettings') && <Settings />}
       {modal === 'palette' && <CommandPalette />}
       {modal === 'archive' && <ArchiveModal />}
-      {focus && board && <FocusMode />}
+      {focusOpen && <FocusMode />}
+      <FocusMini />
       <CardMenu />
       <TimerWidget />
       <Toasts />

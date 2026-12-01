@@ -8,14 +8,13 @@ import type {
   DeletedCard,
   MyDayItem,
   Sprint,
-  Template,
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
 import { nowIso } from '@shared/util'
 
 export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines' | 'team'
-export type Modal = 'settings' | 'boardSettings' | 'palette' | 'templates' | 'archive' | null
+export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
 
 interface UndoEntry {
   label: string
@@ -42,7 +41,11 @@ interface State {
   hoverFamily: string | null
   cardMenu: { id: string; x: number; y: number } | null
   /** focusmodus open; cardId null = nog een kaart kiezen */
-  focus: { cardId: string | null } | null
+  /** focusscherm open */
+  focusOpen: boolean
+  /** lopende focusronde; minutes 0 = zonder eindtijd */
+  focusSession: { start: number; minutes: number } | null
+  focusBreak: { until: number; minutes: number; long: boolean } | null
   /** "Mijn dag" open i.p.v. een bord */
   myDay: boolean
   pomoBreak: { until: number; long: boolean; cardId: string; minutes: number } | null
@@ -81,8 +84,6 @@ interface State {
   deleteEvent(e: BoardEvent): Promise<void>
   saveSprint(s: Sprint): Promise<Sprint | null>
   deleteSprint(slug: string): Promise<void>
-  saveTemplate(t: Template): Promise<void>
-  deleteTemplate(slug: string): Promise<void>
 
   setView(v: View): void
   setFilter(f: CardFilter): void
@@ -91,7 +92,8 @@ interface State {
   selectCard(id: string | null): void
   setHoverFamily(id: string | null): void
   openCardMenu(id: string, x: number, y: number): void
-  openFocus(cardId: string | null): void
+  openFocus(): void
+  setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak'>>): void
   setMyDay(on: boolean): void
   openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
@@ -174,7 +176,9 @@ export const useStore = create<State>((set, get) => {
     selectedCardId: null,
     hoverFamily: null,
     cardMenu: null,
-    focus: null,
+    focusOpen: false,
+    focusSession: null,
+    focusBreak: null,
     myDay: false,
     pomoBreak: null,
     pomoNext: null,
@@ -566,19 +570,6 @@ export const useStore = create<State>((set, get) => {
       set((s) => (s.board ? { board: { ...s.board, sprints: s.board.sprints.filter((x) => x.slug !== slug) } } : {}))
     },
 
-    async saveTemplate(t) {
-      try {
-        await api.templates.save(t)
-        await get().refreshWorkspace()
-      } catch (e) {
-        fail(e)
-      }
-    },
-
-    async deleteTemplate(slug) {
-      await api.templates.delete(slug)
-      await get().refreshWorkspace()
-    },
 
     setView: (view) => set({ view }),
     setFilter: (filter) => set({ filter }),
@@ -586,8 +577,9 @@ export const useStore = create<State>((set, get) => {
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
-    openFocus: (cardId) => set({ focus: { cardId }, openCardId: null, cardMenu: null, modal: null, ...(cardId ? { selectedCardId: cardId } : {}) }),
-    closeFocus: () => set({ focus: null }),
+    openFocus: () => set({ focusOpen: true, openCardId: null, cardMenu: null, modal: null }),
+    closeFocus: () => set({ focusOpen: false }),
+    setFocus: (p) => set(p),
     setMyDay: (myDay) => set({ myDay, openCardId: null }),
     async openItem(item) {
       if (get().ws?.path !== item.wsPath) await get().openWorkspace(item.wsPath)

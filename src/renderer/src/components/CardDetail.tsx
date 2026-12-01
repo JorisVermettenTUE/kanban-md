@@ -29,7 +29,7 @@ export function CardDetail(): JSX.Element | null {
   const board = useStore((s) => s.board)!
   const slug = useStore((s) => s.boardSlug)!
   const ws = useStore((s) => s.ws)!
-  const { openCard, updateCard, deleteCard, archiveCard, restoreCard, duplicateCard, createCard, saveTemplate, toast } = useStore.getState()
+  const { openCard, updateCard, deleteCard, archiveCard, restoreCard, duplicateCard, createCard, toast } = useStore.getState()
   const card = board.cards.find((c) => c.id === id) ?? board.archived.find((c) => c.id === id)
 
   const latest = useCallback((): Card | undefined => {
@@ -586,16 +586,6 @@ export function CardDetail(): JSX.Element | null {
                   </>
                 )}
               </div>
-              <button
-                className="btn small focus-btn"
-                onClick={() => {
-                  flush()
-                  useStore.getState().openFocus(card.id)
-                }}
-                title="Focusmodus: grote timer en checklist, zonder afleiding (F)"
-              >
-                🎯 Focusmodus
-              </button>
               {card.timerStart && card.timerMode === 'pomodoro' && (
                 <div className="muted small">Nog {mmss(ws.settings.pomodoroWork * 60000 - running)} in deze pomodoro</div>
               )}
@@ -614,15 +604,6 @@ export function CardDetail(): JSX.Element | null {
             <div className="side-actions">
               <button className="btn" onClick={() => void duplicateCard(card.id)}>
                 ⧉ Dupliceren
-              </button>
-              <button
-                className="btn"
-                onClick={() => {
-                  void saveTemplate({ slug: '', name: card.title, labels: card.labels, priority: card.priority, body: card.body })
-                  toast('Opgeslagen als sjabloon')
-                }}
-              >
-                🧩 Als sjabloon
               </button>
               <button className="btn" onClick={() => void api.cards.reveal(slug, card)}>
                 📄 Toon .md-bestand

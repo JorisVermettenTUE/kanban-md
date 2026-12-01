@@ -47,8 +47,8 @@ test('voorbeeldbord wordt getoond', async () => {
 test('kaart toevoegen schrijft een Markdown-bestand', async () => {
   const first = page.locator('.column').first()
   await first.locator('.quick-add-btn').click()
-  await first.locator('.quick-add textarea').fill('E2E kaart')
-  await first.locator('.quick-add textarea').press('Enter')
+  await first.locator('.quick-add-input').fill('E2E kaart')
+  await first.locator('.quick-add-input').press('Enter')
   // één nieuwe kaart opent meteen het kaartscherm
   await expect(page.locator('.card-detail')).toBeVisible()
   await expect(page.locator('.title-input')).toHaveValue('E2E kaart')
@@ -321,34 +321,27 @@ test('licht/donker-schakelaar', async () => {
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(before)
 })
 
-test('focusmodus: kaart kiezen, pomodoro, checklist en klaar', async () => {
+test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
   await page.locator('body').click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('Escape')
   await page.keyboard.press('f')
-  await expect(page.locator('.focus-overlay')).toBeVisible()
-  await page.locator('.focus-pick', { hasText: 'Hoofdtaak X' }).click()
-  await expect(page.locator('.focus-card h1')).toHaveText('Hoofdtaak X')
-  await page.locator('.focus-checklist input.input').fill('Inleiding schrijven')
-  await page.locator('.focus-checklist input.input').press('Enter')
-  await expect(page.locator('.focus-item', { hasText: 'Inleiding schrijven' })).toBeVisible()
-  await page.locator('.focus-controls .btn.primary').click()
-  await expect(page.locator('.focus-time')).toContainText(/2[45]:/)
-  // tijdens focus geen zwevende timer of meldingen
-  await expect(page.locator('.timer-widget')).toHaveCount(0)
+  const overlay = page.locator('.focus-overlay')
+  await expect(overlay).toBeVisible()
+  // geen kaart, geen checklist
+  await expect(overlay.locator('.card, .focus-checklist, input[type="checkbox"]')).toHaveCount(0)
+  await overlay.locator('.chip', { hasText: '15 min' }).click()
+  await overlay.locator('.btn.primary', { hasText: 'Start focus' }).click()
+  await expect(overlay.locator('.focus-time')).toContainText(/1[45]:/)
+  await expect(page.locator('.toasts .toast')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/focus.png' })
-  await page.locator('.focus-item', { hasText: 'Inleiding schrijven' }).locator('input').check()
-  await page.waitForTimeout(6000)
-  await page.locator('.focus-card .btn.primary', { hasText: 'Klaar' }).click()
-  await expect(page.locator('.focus-picker')).toBeVisible()
-  await expect
-    .poll(async () => {
-      const t = await readCard('mijn-eerste-bord', 'Hoofdtaak X')
-      return t.includes('column: done') && t.includes('- [x] Inleiding schrijven') && t.includes('timeLog:')
-    })
-    .toBe(true)
+  // sluiten: timer loopt door als klein blokje
   await page.keyboard.press('Escape')
-  await expect(page.locator('.focus-overlay')).toHaveCount(0)
+  await expect(overlay).toHaveCount(0)
+  const mini = page.locator('.focus-mini')
+  await expect(mini).toBeVisible()
+  await mini.locator('.btn.danger').click()
+  await expect(mini).toHaveCount(0)
 })
 
 test('Mijn dag: eigen kaarten met deadline over borden heen', async () => {
@@ -362,7 +355,7 @@ test('Mijn dag: eigen kaarten met deadline over borden heen', async () => {
     path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'mijndag.md'),
     `---\nid: mijndag1\ntitle: Vandaag inleveren\ncolumn: todo\nassignee: Tester\ndue: ${iso}\npriority: urgent\n---\n`
   )
-  await page.locator('.myday-link').click()
+  await page.locator('.myday-link:not(.focus-link)').click()
   await expect(page.locator('.myday-view')).toBeVisible()
   const row = page.locator('.myday-row', { hasText: 'Vandaag inleveren' })
   await expect(row).toBeVisible({ timeout: 10_000 })

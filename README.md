@@ -33,7 +33,6 @@ buiten de app, dan werkt het bord live bij.
 - Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug.
 - **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
   die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
-- Kaartsjablonen (bv. "Bugmelding") en "opslaan als sjabloon"
 
 **Weergaven**
 - Bord · Lijst/tabel (sorteerbaar, bulkbewerkingen) · Kalender (slepen naar een dag zet de deadline) · Statistieken
@@ -60,10 +59,8 @@ buiten de app, dan werkt het bord live bij.
   **📥 Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
 
 **Focusmodus**
-- Druk op **F** (of 🎯 in het kaartmenu, het kaartscherm of de zwevende timer) voor een rustig scherm met één kaart,
-  een grote pomodoro- of vrije timer, de checklist om af te vinken en "Klaar → naar Klaar"
-- Meldingen zijn gepauzeerd; de tijd wordt gewoon op de kaart geregistreerd en "Vandaag gefocust" telt mee
-- Spatiebalk start of stopt, Esc sluit (de timer loopt door)
+- Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of zonder eindtijd)
+- Meldingen staan uit; na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
 
 **Aanpasbaarheid**
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem, plus **eigen thema's** (alle kleuren instelbaar) en een accentkleur
@@ -82,7 +79,6 @@ buiten de app, dan werkt het bord live bij.
 ```
 <werkmap>/
   workspace.md                   # app-instellingen (thema, sneltoetsen, ...)
-  templates/*.md                 # kaartsjablonen
   boards/<bord>/
     board.md                     # kolommen, labels, velden, instellingen + bordnotities
     cards/<id>-<titel>.md        # één bestand per kaart

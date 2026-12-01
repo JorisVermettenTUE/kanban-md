@@ -9,27 +9,23 @@ import {
   Card,
   DeletedCard,
   Sprint,
-  Template,
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
 import { newId, nowIso, slugify } from '@shared/util'
 import {
   WORKSPACE_README,
-  defaultTemplates,
   newBoardMeta,
   newCard,
   parseBoard,
   parseCard,
   parseEvent,
   parseSprint,
-  parseTemplate,
   parseWorkspace,
   serializeBoard,
   serializeCard,
   serializeEvent,
   serializeSprint,
-  serializeTemplate,
   serializeWorkspace
 } from './markdown'
 
@@ -100,9 +96,6 @@ export class WorkspaceStore {
     await this.moveToTrash(path.join(this.eventsDir(board), path.basename(ev.file)))
   }
 
-  private templatesDir(): string {
-    return path.join(this.root, 'templates')
-  }
 
   /** Veilig pad binnen de werkruimte (voorkomt ../-trucs). */
   resolveInside(rel: string): string | null {
@@ -166,9 +159,6 @@ export class WorkspaceStore {
       const { settings } = parseWorkspace('')
       await this.writeFile(wsFile, serializeWorkspace(settings, WORKSPACE_README))
     }
-    if (!(await exists(this.templatesDir()))) {
-      for (const t of defaultTemplates()) await this.saveTemplate(t)
-    }
     const boards = await this.listBoards()
     if (boards.length === 0) await this.createSampleBoard()
   }
@@ -192,8 +182,7 @@ export class WorkspaceStore {
     return {
       path: this.root,
       settings: await this.readSettings(),
-      boards: await this.listBoards(),
-      templates: await this.listTemplates()
+      boards: await this.listBoards()
     }
   }
 
@@ -435,25 +424,6 @@ export class WorkspaceStore {
     await this.moveToTrash(path.join(this.sprintsDir(board), `${slug}.md`))
   }
 
-  // ----- sjablonen -----
-  async listTemplates(): Promise<Template[]> {
-    const out: Template[] = []
-    for (const f of await listMd(this.templatesDir())) {
-      const text = await fs.readFile(path.join(this.templatesDir(), f), 'utf8')
-      out.push(parseTemplate(text, f.replace(/\.md$/i, '')))
-    }
-    return out.sort((a, b) => a.name.localeCompare(b.name, 'nl'))
-  }
-
-  async saveTemplate(t: Template): Promise<Template> {
-    const tpl = { ...t, slug: t.slug || slugify(t.name, 'sjabloon') }
-    await this.writeFile(path.join(this.templatesDir(), `${tpl.slug}.md`), serializeTemplate(tpl))
-    return tpl
-  }
-
-  async deleteTemplate(slug: string): Promise<void> {
-    await this.moveToTrash(path.join(this.templatesDir(), `${slug}.md`))
-  }
 
   // ----- voorbeeldbord -----
   private async createSampleBoard(): Promise<void> {

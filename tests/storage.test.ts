@@ -125,7 +125,7 @@ describe('body-helpers', () => {
     expect(checklistStats(md)).toEqual({ done: 2, total: 2 })
     md = addChecklistItem(md, 'c')
     expect(checklistStats(md)).toEqual({ done: 2, total: 3 })
-    // leeg item (uit sjabloon) telt mee en is aan te vinken
+    // leeg item telt mee en is aan te vinken
     let empty = '- [ ]\n- [ ] \n- [ ] echt'
     expect(checklistStats(empty)).toEqual({ done: 0, total: 3 })
     empty = toggleChecklistItem(empty, 1)
@@ -170,10 +170,9 @@ describe('WorkspaceStore (op schijf)', () => {
     await fs.rm(dir, { recursive: true, force: true })
   })
 
-  it('maakt een werkruimte met voorbeeldbord en sjablonen', async () => {
+  it('maakt een werkruimte met voorbeeldbord', async () => {
     const info = await store.info()
     expect(info.boards).toHaveLength(1)
-    expect(info.templates.length).toBeGreaterThan(0)
     await expect(fs.access(path.join(dir, 'workspace.md'))).resolves.toBeUndefined()
     const data = await store.loadBoard(info.boards[0].slug)
     expect(data.cards.length).toBeGreaterThan(0)

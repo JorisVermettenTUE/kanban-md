@@ -55,16 +55,13 @@ const api: Api = {
     save: inv('sprint:save') as Api['sprints']['save'],
     delete: inv('sprint:delete') as Api['sprints']['delete']
   },
-  templates: {
-    save: inv('tpl:save') as Api['templates']['save'],
-    delete: inv('tpl:delete') as Api['templates']['delete']
-  },
   shell: {
     openExternal: inv('shell:openExternal') as Api['shell']['openExternal']
   },
   app: {
     getPrefs: inv('app:getPrefs') as Api['app']['getPrefs'],
-    setPrefs: inv('app:setPrefs') as Api['app']['setPrefs']
+    setPrefs: inv('app:setPrefs') as Api['app']['setPrefs'],
+    setFullScreen: inv('app:setFullScreen') as Api['app']['setFullScreen']
   },
   capture: {
     context: inv('capture:context') as Api['capture']['context'],
