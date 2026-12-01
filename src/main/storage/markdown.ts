@@ -194,6 +194,8 @@ export function parseBoard(text: string, slug: string): BoardMeta {
   const settingsRaw: Data = isPlainObject(data.settings) ? { ...data.settings } : {}
   // story points bestaan niet meer: oude instelling negeren
   delete settingsRaw.storyPoints
+  // opgeslagen filters bestaan niet meer
+  delete settingsRaw.savedFilters
   const settingsIn = settingsRaw
   const defaults = defaultBoardSettings()
   const columns = Array.isArray(data.columns)
@@ -224,10 +226,7 @@ export function parseBoard(text: string, slug: string): BoardMeta {
       cardDisplay: {
         ...defaultCardDisplay(),
         ...(isPlainObject(settingsIn.cardDisplay) ? withoutKey(settingsIn.cardDisplay, 'points') : {})
-      },
-      savedFilters: Array.isArray(settingsIn.savedFilters)
-        ? (settingsIn.savedFilters as BoardMeta['settings']['savedFilters'])
-        : []
+      }
     } as BoardMeta['settings'],
     team: parsePeople(data.team).map((m) => ({ ...m.contact, color: str(m.raw.color) })),
     contacts: parsePeople(data.contacts).map((m) => m.contact),

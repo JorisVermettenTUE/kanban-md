@@ -3219,3 +3219,7 @@ body.capture-body {
   font-size: 16px;
   padding: 4px 8px;
 }
+
+.btn.fclear:disabled {
+  opacity: 0.45;
+}

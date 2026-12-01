@@ -42,18 +42,12 @@ export interface CardFilter {
   due?: 'any' | 'overdue' | 'week' | 'none'
 }
 
-export interface SavedFilter {
-  name: string
-  filter: CardFilter
-}
-
 export interface BoardSettings {
   sprintsEnabled: boolean
   background?: string
   backgroundImage?: string
   swimlanes: SwimlaneMode
   cardDisplay: CardDisplay
-  savedFilters: SavedFilter[]
   /** kaarten in een "klaar"-kolom automatisch archiveren na zoveel dagen (0/leeg = uit) */
   autoArchiveDays?: number
 }
@@ -355,8 +349,7 @@ export function defaultBoardSettings(): BoardSettings {
   return {
     sprintsEnabled: false,
     swimlanes: 'none',
-    cardDisplay: defaultCardDisplay(),
-    savedFilters: []
+    cardDisplay: defaultCardDisplay()
   }
 }
 

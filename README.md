@@ -64,7 +64,7 @@ buiten de app, dan werkt het bord live bij.
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
 - Lettergrootte en compacte modus
 - Per bord instellen welke info op een kaart staat
-- Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling) en **opgeslagen filters**
+- Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling), met één knop om alles te wissen
 - **Command palette** (Ctrl+K) en **aanpasbare sneltoetsen**
 
 **Extra's**

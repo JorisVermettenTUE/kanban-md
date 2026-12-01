@@ -346,15 +346,6 @@ function BoardTab(): JSX.Element {
         {st.backgroundImage && <button className="btn small" onClick={() => save({ ...meta, settings: { ...st, backgroundImage: undefined } })}>Afbeelding weghalen</button>}
       </div>
 
-      <h3>Opgeslagen filters</h3>
-      {st.savedFilters.length === 0 && <p className="muted small">Gebruik de Filter-knop en klik op ★ Opslaan.</p>}
-      {st.savedFilters.map((f, i) => (
-        <div key={i} className="list-row">
-          <input className="input" defaultValue={f.name} onBlur={(e) => save({ ...meta, settings: { ...st, savedFilters: st.savedFilters.map((x, j) => (j === i ? { ...x, name: e.target.value || x.name } : x)) } })} />
-          <button className="btn small danger" onClick={() => save({ ...meta, settings: { ...st, savedFilters: st.savedFilters.filter((_, j) => j !== i) } })}>✕</button>
-        </div>
-      ))}
-
       <h3>Bordnotities (Markdown, staat in board.md)</h3>
       <textarea className="input" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== meta.notes && save({ ...meta, notes })} />
 

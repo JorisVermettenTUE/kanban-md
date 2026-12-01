@@ -32,10 +32,11 @@ export function Toolbar(): JSX.Element {
     arr?.includes(v) ? arr.filter((x) => x !== v) : [...(arr ?? []), v]
   const setF = (patch: Partial<CardFilter>): void => s.setFilter({ ...f, ...patch })
 
-  const saveFilter = (): void => {
-    const name = `Filter ${meta.settings.savedFilters.length + 1}`
-    void s.saveMeta({ ...meta, settings: { ...meta.settings, savedFilters: [...meta.settings.savedFilters, { name, filter: f }] } })
-    s.toast(`Filter opgeslagen als "${name}" (hernoemen kan bij Bordinstellingen)`)
+  // alles terug naar standaard: filters, zoektekst en indeling
+  const anyActive = filterActive(f) || meta.settings.swimlanes !== 'none'
+  const clearAll = (): void => {
+    s.setFilter({})
+    if (meta.settings.swimlanes !== 'none') void s.saveMeta({ ...meta, settings: { ...meta.settings, swimlanes: 'none' } })
   }
 
   return (
@@ -81,8 +82,8 @@ export function Toolbar(): JSX.Element {
           onChange={(e) => setF({ text: e.target.value })}
           onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.blur(), setF({ text: '' }))}
         />
-        <button className={`btn ${filterActive(f) ? 'accent' : ''}`} onClick={() => setShowFilter(!showFilter)}>
-          ⏷ Filter{filterActive(f) ? ' •' : ''}
+        <button className={`btn ${anyActive ? 'accent' : ''}`} onClick={() => setShowFilter(!showFilter)}>
+          ⏷ Filter{anyActive ? ' •' : ''}
         </button>
         <Menu button="⋯" title="Bordmenu">
           <button onClick={() => s.setModal('boardSettings', 'board')}>⚙ Bordinstellingen</button>
@@ -175,27 +176,9 @@ export function Toolbar(): JSX.Element {
               </label>
             ))}
           </FilterDropdown>
-          <FilterDropdown label="★ Opgeslagen">
-            {meta.settings.savedFilters.length === 0 && <div className="muted small fdrop-empty">Nog geen opgeslagen filters</div>}
-            {meta.settings.savedFilters.map((sf, i) => (
-              <button key={i} className="fdrop-item" onClick={() => s.setFilter(sf.filter)}>
-                ★ {sf.name}
-              </button>
-            ))}
-            {filterActive(f) && (
-              <>
-                <hr />
-                <button className="fdrop-item" onClick={saveFilter}>
-                  ＋ Huidig filter opslaan
-                </button>
-              </>
-            )}
-          </FilterDropdown>
-          {filterActive(f) && (
-            <button className="btn small" onClick={() => s.setFilter({})}>
-              ✕ Wissen
-            </button>
-          )}
+          <button className="btn small fclear" disabled={!anyActive} onClick={clearAll} title="Alle filters, de zoektekst en de indeling wissen">
+            ✕ Alles wissen
+          </button>
         </div>
       )}
     </div>
