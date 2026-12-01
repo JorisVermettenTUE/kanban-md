@@ -74,7 +74,7 @@ function pickExtra(data: Data, known: string[]): Data {
 
 const CARD_KEYS = [
   'id', 'title', 'column', 'order', 'labels', 'priority', 'due', 'assignee', 'sprint', 'points',
-  'parent', 'cover', 'attachments', 'fields', 'timeLog', 'timerStart', 'history', 'created',
+  'parent', 'cover', 'attachments', 'fields', 'timeLog', 'timerStart', 'timerMode', 'pomodoros', 'history', 'created',
   'updated', 'archived'
 ]
 
@@ -104,6 +104,8 @@ export function parseCard(text: string, file: string): Card {
           .map((e) => ({ start: String(e.start), end: String(e.end) }))
       : [],
     timerStart: str(data.timerStart),
+    timerMode: data.timerMode === 'pomodoro' ? 'pomodoro' : undefined,
+    pomodoros: num(data.pomodoros),
     history: Array.isArray(data.history)
       ? (data.history as Data[])
           .filter(isPlainObject)
@@ -140,6 +142,8 @@ export function serializeCard(card: Card): string {
     fields: stripEmpty(card.fields),
     timeLog: card.timeLog,
     timerStart: card.timerStart,
+    timerMode: card.timerStart ? card.timerMode : undefined,
+    pomodoros: card.pomodoros || undefined,
     history: card.history,
     created: card.created,
     updated: card.updated,
@@ -368,7 +372,14 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
     },
     customThemes: Array.isArray(data.customThemes) ? (data.customThemes as CustomTheme[]) : [],
     customCss: str(data.customCss) ?? '',
-    gitAutoCommit: data.gitAutoCommit === true
+    gitAutoCommit: data.gitAutoCommit === true,
+    orgName: str(data.orgName) ?? '',
+    orgColor: str(data.orgColor) ?? d.orgColor,
+    orgIcon: str(data.orgIcon) ?? '',
+    pomodoroWork: num(data.pomodoroWork) ?? d.pomodoroWork,
+    pomodoroBreak: num(data.pomodoroBreak) ?? d.pomodoroBreak,
+    pomodoroLongBreak: num(data.pomodoroLongBreak) ?? d.pomodoroLongBreak,
+    pomodoroSound: data.pomodoroSound !== false
   }
   return { settings, body }
 }
@@ -376,7 +387,12 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
 export function serializeWorkspace(settings: WorkspaceSettings, body: string): string {
   const { language: _l, ...rest } = settings
   return joinFrontmatter(
-    { ...rest, compact: settings.compact || undefined, gitAutoCommit: settings.gitAutoCommit || undefined },
+    {
+      ...rest,
+      compact: settings.compact || undefined,
+      gitAutoCommit: settings.gitAutoCommit || undefined,
+      pomodoroSound: settings.pomodoroSound ? undefined : false
+    },
     body
   )
 }

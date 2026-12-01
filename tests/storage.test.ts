@@ -195,6 +195,40 @@ describe('WorkspaceStore (op schijf)', () => {
     expect(await uniqueName(store.attachmentDir(slug, card.id), 'plak.png')).toBe('plak (1).png')
   })
 
+  it('verwijderen ongedaan maken zet kaart én bijlagen terug', async () => {
+    const { slug } = await store.createBoard('Undo')
+    let card = await store.createCard(slug, { title: 'Met bijlagen' })
+    const src = path.join(dir, 'foto.png')
+    await fs.writeFile(src, 'png-data')
+    const names = await store.addAttachments(slug, card.id, [src])
+    card = await store.saveCard(slug, { ...card, attachments: names })
+    const token = await store.deleteCard(slug, card.id)
+    expect(token?.cardTrash).toBeTruthy()
+    expect(token?.attachmentsTrash).toBeTruthy()
+    await expect(fs.access(store.attachmentDir(slug, card.id))).rejects.toThrow()
+    await store.undeleteCard(slug, card, token)
+    const data = await store.loadBoard(slug)
+    expect(data.cards.map((c) => c.id)).toContain(card.id)
+    expect(await fs.readFile(path.join(store.attachmentDir(slug, card.id), 'foto.png'), 'utf8')).toBe('png-data')
+    // trash is weer leeg voor dit item
+    const trash = await fs.readdir(path.join(dir, '.trash'))
+    expect(trash.filter((f) => f.includes(card.id))).toHaveLength(0)
+  })
+
+  it('pomodoro- en organisatievelden blijven bewaard', async () => {
+    const { slug } = await store.createBoard('Pomo')
+    const card = await store.createCard(slug, { title: 'Focus', pomodoros: 3, timerStart: '2026-12-01T10:00:00.000Z', timerMode: 'pomodoro' })
+    const back = (await store.loadBoard(slug)).cards[0]
+    expect(back.pomodoros).toBe(3)
+    expect(back.timerMode).toBe('pomodoro')
+    expect(card.id).toBe(back.id)
+    const settings = await store.readSettings()
+    await store.saveSettings({ ...settings, orgName: 'TU/e', orgColor: '#c72125', orgIcon: '🎓', pomodoroWork: 50 })
+    const again = await store.readSettings()
+    expect([again.orgName, again.orgColor, again.orgIcon, again.pomodoroWork]).toEqual(['TU/e', '#c72125', '🎓', 50])
+    expect(again.shortcuts.moveLeft).toBe('Shift+ArrowLeft')
+  })
+
   it('handmatig geschreven kaart zonder frontmatter wordt ingelezen', async () => {
     const { slug } = await store.createBoard('Handmatig')
     await fs.writeFile(path.join(dir, 'boards', slug, 'cards', 'mijn-notitie.md'), '# Handgeschreven\n\nTekst')

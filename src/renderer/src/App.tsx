@@ -13,6 +13,9 @@ import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
 import { ArchiveModal } from './components/ArchiveModal'
 import { Toasts } from './components/ui'
+import { TimerWidget } from './components/TimerWidget'
+import { moveSelectedCard, moveSelection } from './nav'
+import { toggleTimer } from './timer'
 import { isTyping, matches } from './shortcuts'
 import type { WorkspaceSettings } from '@shared/types'
 
@@ -63,6 +66,11 @@ function useShortcuts(): void {
         s.setModal('settings')
         return
       }
+      if (matches(e, sc.switchOrg)) {
+        e.preventDefault()
+        window.dispatchEvent(new Event('kanban:switch-org'))
+        return
+      }
       if (typing) return
       if (matches(e, sc.undo)) {
         e.preventDefault()
@@ -81,6 +89,40 @@ function useShortcuts(): void {
       else if (matches(e, sc.viewCalendar)) s.setView('calendar')
       else if (matches(e, sc.viewBacklog) && s.board?.meta.settings.sprintsEnabled) s.setView('backlog')
       else if (matches(e, sc.viewStats)) s.setView('stats')
+      else if (s.view === 'board' && s.board) {
+        const sel = s.selectedCardId && s.board.cards.some((c) => c.id === s.selectedCardId) ? s.selectedCardId : null
+        const arrows: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
+        const moves: [string | undefined, 'up' | 'down' | 'left' | 'right'][] = [
+          [sc.moveLeft, 'left'],
+          [sc.moveRight, 'right'],
+          [sc.moveUp, 'up'],
+          [sc.moveDown, 'down']
+        ]
+        const mv = moves.find(([k]) => matches(e, k))
+        if (mv && sel) {
+          e.preventDefault()
+          moveSelectedCard(mv[1])
+        } else if (arrows[e.key] && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault()
+          moveSelection(arrows[e.key])
+        } else if (sel && matches(e, sc.openCard)) {
+          e.preventDefault()
+          s.openCard(sel)
+        } else if (sel && matches(e, sc.archiveCard)) {
+          e.preventDefault()
+          void s.archiveCard(sel)
+        } else if (sel && matches(e, sc.deleteCard)) {
+          e.preventDefault()
+          const c = s.board.cards.find((x) => x.id === sel)
+          if (c && confirm(`"${c.title}" verwijderen?`)) void s.deleteCard(sel)
+        } else if (sel && matches(e, sc.toggleTimer)) {
+          e.preventDefault()
+          void toggleTimer(sel)
+        } else if (sel && matches(e, sc.pomodoro)) {
+          e.preventDefault()
+          void toggleTimer(sel, 'pomodoro')
+        } else if (e.key === 'Escape' && sel) s.selectCard(null)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -130,6 +172,7 @@ export default function App(): JSX.Element {
       {(modal === 'settings' || modal === 'boardSettings' || modal === 'templates') && <Settings />}
       {modal === 'palette' && <CommandPalette />}
       {modal === 'archive' && <ArchiveModal />}
+      <TimerWidget />
       <Toasts />
     </div>
   )

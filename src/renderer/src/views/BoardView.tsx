@@ -6,7 +6,6 @@ import {
   DragOverEvent,
   DragOverlay,
   DragStartEvent,
-  KeyboardSensor,
   PointerSensor,
   useDroppable,
   useSensor,
@@ -16,7 +15,6 @@ import {
   arrayMove,
   horizontalListSortingStrategy,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
@@ -102,10 +100,8 @@ export function BoardView(): JSX.Element {
   const items = dragItems ?? baseItems
   const byId = useMemo(() => new Map(board.cards.map((c) => [c.id, c])), [board.cards])
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  )
+  // toetsenbord-verplaatsen gaat via onze eigen sneltoetsen (Shift+pijltjes), zie nav.ts
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const findContainer = (id: string, src = items): string | undefined => {
     if (id.startsWith(`c${SEP}`)) return id
@@ -413,7 +409,7 @@ function CardList(props: {
   const { setNodeRef, isOver } = useDroppable({ id: props.containerId })
   return (
     <SortableContext id={props.containerId} items={props.ids} strategy={verticalListSortingStrategy}>
-      <div ref={setNodeRef} className={`card-list ${isOver ? 'over' : ''}`}>
+      <div ref={setNodeRef} className={`card-list ${isOver ? 'over' : ''}`} data-container={props.containerId}>
         {props.ids.map((id) => {
           const card = props.byId.get(id)
           return card ? <SortableCard key={id} card={card} board={props.board} slug={props.slug} onOpen={props.onOpen} /> : null
@@ -424,10 +420,11 @@ function CardList(props: {
 }
 
 function SortableCard(props: { card: Card; board: BoardData; slug: string; onOpen(id: string): void }): JSX.Element {
+  const selected = useStore((s) => s.selectedCardId === props.card.id)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.card.id })
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.35 : 1 }
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="sortable-card">
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className={`sortable-card ${selected ? 'selected' : ''}`} data-id={props.card.id}>
       <CardTile card={props.card} board={props.board} boardSlug={props.slug} onOpen={() => props.onOpen(props.card.id)} />
     </div>
   )

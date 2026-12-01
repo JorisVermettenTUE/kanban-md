@@ -9,6 +9,10 @@ buiten de app, dan werkt het bord live bij.
 
 ## Features
 
+**Organisaties / werkruimtes**
+- Een aparte werkruimte per organisatie, bijvoorbeeld Werk, TU/e of Persoonlijk. Elke werkruimte is een eigen map met eigen borden.
+- Wisselen gaat linksboven in de zijbalk of met **Ctrl+O**. Elke organisatie heeft een eigen naam, kleur en icoon.
+
 **Borden & kolommen**
 - Meerdere borden per werkmap, met een eigen icoon, achtergrondkleur of achtergrondafbeelding
 - Kolommen toevoegen, hernoemen, kleuren, slepen, inklappen en sorteren
@@ -25,8 +29,11 @@ buiten de app, dan werkt het bord live bij.
 - Cover in een kleur of als afbeelding
 - **Eigen velden** per bord: tekst, getal, datum, keuzelijst, vinkje, URL (optioneel zichtbaar op de kaart)
 - Subtaken, links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
-- Tijdregistratie met een start/stop-timer
-- Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**
+- Tijdregistratie met een start/stop-timer (**T**) en een **pomodoro-timer** (**P**, standaard 25/5 min, na 4 een lange
+  pauze). De timer zweeft rechtsonder en geeft aan het eind een melding met geluid. De gewerkte tijd en het aantal pomodoro's komen op de kaart.
+- Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug.
+- **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
+  die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
 - Kaartsjablonen (bv. "Bugmelding") en "opslaan als sjabloon"
 
 **Weergaven**
@@ -132,5 +139,10 @@ Projectstructuur:
 | Ongedaan maken | Ctrl+Z |
 | Weergaven | 1–5 |
 | Instellingen | Ctrl+, |
+| Kaart selecteren | ← ↑ → ↓ |
+| Kaart verplaatsen | Shift + ← ↑ → ↓ |
+| Geselecteerde kaart openen / archiveren / verwijderen | Enter / E / Delete |
+| Timer / pomodoro | T / P |
+| Organisatie wisselen | Ctrl+O |
 
 Alle sneltoetsen zijn aan te passen onder Instellingen → Sneltoetsen.

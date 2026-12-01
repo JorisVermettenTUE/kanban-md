@@ -6,6 +6,7 @@ import {
   BoardMeta,
   BoardSummary,
   Card,
+  DeletedCard,
   Sprint,
   Template,
   WorkspaceInfo,
@@ -102,14 +103,40 @@ export class WorkspaceStore {
     this.onWrite(abs)
   }
 
-  private async moveToTrash(abs: string): Promise<void> {
-    if (!(await exists(abs))) return
+  /** Verplaatst naar .trash en geeft het trash-pad (relatief) terug, zodat het hersteld kan worden. */
+  private async moveToTrash(abs: string): Promise<string | null> {
+    if (!(await exists(abs))) return null
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const rel = path.relative(this.root, abs).replace(/[\\/]/g, '__')
     const target = path.join(this.root, '.trash', `${stamp}__${rel}`)
     await fs.mkdir(path.dirname(target), { recursive: true })
     this.onWrite(abs)
     await fs.rename(abs, target)
+    return path.relative(this.root, target)
+  }
+
+  /** Zet een item uit .trash terug op zijn oorspronkelijke plek. */
+  private async restoreFromTrash(trashRel: string, originalAbs: string): Promise<void> {
+    const src = this.resolveInside(trashRel)
+    if (!src || !src.startsWith(path.join(this.root, '.trash') + path.sep) || !(await exists(src))) return
+    let dest = originalAbs
+    if (await exists(dest)) {
+      // bestaat er alweer iets (bv. nieuwe bijlagen), voeg dan de inhoud samen
+      const st = await fs.stat(src)
+      if (st.isDirectory()) {
+        for (const f of await fs.readdir(src)) {
+          const name = await uniqueName(dest, f)
+          this.onWrite(path.join(dest, name))
+          await fs.rename(path.join(src, f), path.join(dest, name))
+        }
+        await fs.rm(src, { recursive: true, force: true })
+        return
+      }
+      dest = path.join(path.dirname(dest), await uniqueName(path.dirname(dest), path.basename(dest)))
+    }
+    await fs.mkdir(path.dirname(dest), { recursive: true })
+    this.onWrite(dest)
+    await fs.rename(src, dest)
   }
 
   // ----- werkruimte -----
@@ -279,11 +306,20 @@ export class WorkspaceStore {
     return null
   }
 
-  async deleteCard(board: string, id: string): Promise<void> {
+  async deleteCard(board: string, id: string): Promise<DeletedCard | null> {
     const found = await this.findCard(board, id)
-    if (!found) return
-    await this.moveToTrash(found.abs)
-    await this.moveToTrash(this.attachmentDir(board, id))
+    if (!found) return null
+    const cardTrash = await this.moveToTrash(found.abs)
+    const attachmentsTrash = await this.moveToTrash(this.attachmentDir(board, id))
+    return { cardTrash, attachmentsTrash }
+  }
+
+  /** Maakt verwijderen ongedaan: kaartbestand én bijlagen komen terug. */
+  async undeleteCard(board: string, card: Card, token: DeletedCard | null): Promise<Card> {
+    if (token?.attachmentsTrash) await this.restoreFromTrash(token.attachmentsTrash, this.attachmentDir(board, card.id))
+    if (token?.cardTrash) await this.restoreFromTrash(token.cardTrash, this.cardPath(board, card))
+    // schrijf de bekende staat terug (zekerheid als het trash-bestand ontbrak)
+    return this.saveCard(board, card)
   }
 
   async setArchived(board: string, id: string, archived: boolean): Promise<Card> {

@@ -111,3 +111,71 @@ test('sprints aanzetten toont backlog', async () => {
   }
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
 })
+
+test('pijltjestoetsen selecteren en verplaatsen kaarten', async () => {
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await page.keyboard.press('Escape') // selectie van eerder geopende kaart opheffen
+  await expect(page.locator('.sortable-card.selected')).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('.sortable-card.selected')).toHaveCount(1)
+  const title = (await page.locator('.sortable-card.selected .card-title').textContent())!
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(page.locator('.column').nth(1).locator('.sortable-card.selected')).toHaveCount(1)
+  await expect.poll(async () => (await readCard('mijn-eerste-bord', title)).includes('column: doing')).toBe(true)
+})
+
+test('pomodoro start, toont timer en stopt met registratie', async () => {
+  await page.keyboard.press('p')
+  await expect(page.locator('.timer-widget.pomo')).toBeVisible()
+  await expect(page.locator('.timer-widget .timer-time')).toContainText(/2[45]:/)
+  await page.screenshot({ path: 'test-results/pomodoro.png' })
+  await page.waitForTimeout(6500)
+  await page.locator('.timer-widget .btn.danger').click()
+  await expect(page.locator('.timer-widget')).toHaveCount(0)
+  const title = (await page.locator('.sortable-card.selected .card-title').textContent())!
+  await expect.poll(async () => (await readCard('mijn-eerste-bord', title)).includes('timeLog:')).toBe(true)
+})
+
+test('verwijderen en ongedaan maken herstelt bijlagen', async () => {
+  const title = (await page.locator('.sortable-card.selected .card-title').textContent())!
+  const card = await readCard('mijn-eerste-bord', title)
+  const id = /id: (\S+)/.exec(card)![1]
+  const attDir = path.join(ws, 'boards', 'mijn-eerste-bord', 'attachments', id)
+  await fs.mkdir(attDir, { recursive: true })
+  await fs.writeFile(path.join(attDir, 'notitie.txt'), 'bewaar mij')
+  page.once('dialog', (d) => void d.accept())
+  await page.keyboard.press('Delete')
+  await expect(page.locator('.card', { hasText: title })).toHaveCount(0)
+  await expect.poll(async () => fs.access(attDir).then(() => true, () => false)).toBe(false)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.card', { hasText: title })).toBeVisible()
+  await expect.poll(async () => fs.readFile(path.join(attDir, 'notitie.txt'), 'utf8').catch(() => '')).toBe('bewaar mij')
+})
+
+test('auto-archiveren verplaatst oude klaar-kaarten naar archive/', async () => {
+  const dir = path.join(ws, 'boards', 'mijn-eerste-bord')
+  await fs.writeFile(
+    path.join(dir, 'cards', 'oud.md'),
+    '---\nid: oudekaart\ntitle: Oude klus\ncolumn: done\nhistory:\n  - column: done\n    at: 2026-01-01T00:00:00.000Z\n---\n'
+  )
+  await expect(page.locator('.card', { hasText: 'Oude klus' })).toBeVisible({ timeout: 10_000 })
+  const boardMd = path.join(dir, 'board.md')
+  const text = await fs.readFile(boardMd, 'utf8')
+  await fs.writeFile(boardMd, text.replace('settings:\n', 'settings:\n  autoArchiveDays: 7\n'))
+  await expect(page.locator('.card', { hasText: 'Oude klus' })).toHaveCount(0, { timeout: 10_000 })
+  await expect.poll(async () => fs.access(path.join(dir, 'archive', 'oud.md')).then(() => true, () => false)).toBe(true)
+})
+
+test('organisatie: naam en kleur instellen', async () => {
+  await page.locator('.org-current').click()
+  await page.locator('.org-menu button', { hasText: 'Naam, kleur' }).click()
+  const name = page.locator('.settings-body input[placeholder]').first()
+  await name.fill('TU/e')
+  await name.blur()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.org-name')).toHaveText('TU/e')
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'workspace.md'), 'utf8')).includes('orgName: TU/e')).toBe(true)
+  await page.locator('.org-current').click()
+  await page.screenshot({ path: 'test-results/org.png' })
+  await page.keyboard.press('Escape')
+})

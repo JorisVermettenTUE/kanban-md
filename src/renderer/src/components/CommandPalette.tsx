@@ -41,6 +41,25 @@ export function CommandPalette(): JSX.Element {
       cmd('export', '⤓ Bord exporteren naar Markdown', () => void window.api.boards.exportMarkdown(board.meta.slug))
     }
     cmd('settings', '⚙ Instellingen', () => s.setModal('settings', 'look'))
+    cmd('org-switch', '🏢 Andere organisatie / werkruimte kiezen', () => window.dispatchEvent(new Event('kanban:switch-org')), s.ws?.settings.shortcuts.switchOrg)
+    cmd('org-new', '🏢 Nieuwe organisatie aanmaken', () => void s.createWorkspace())
+    cmd('org-edit', '🏢 Naam/kleur van deze organisatie', () => s.setModal('settings', 'general'))
+    if (board) {
+      const auto = board.meta.settings.autoArchiveDays
+      const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
+      const doneCards = board.cards.filter((c) => doneCols.has(c.column))
+      if (doneCards.length)
+        cmd('archive-done', `🗄 Alle ${doneCards.length} afgeronde kaarten archiveren`, () =>
+          void s.updateCards(doneCards.map((c) => ({ ...c, archived: true })), 'afgeronde kaarten archiveren')
+        )
+      cmd('auto-archive', auto ? `🗄 Auto-archiveren (nu ${auto} dagen) wijzigen` : '🗄 Auto-archiveren van afgeronde kaarten instellen', () => s.setModal('boardSettings', 'board'))
+      const sel = s.selectedCardId ?? s.openCardId
+      const selCard = sel ? board.cards.find((c) => c.id === sel) : undefined
+      if (selCard) {
+        cmd('pomo', `🍅 Pomodoro starten: ${selCard.title}`, () => void import('../timer').then((t) => t.startTimer(selCard.id, 'pomodoro')))
+        cmd('timer', `⏱ Timer ${selCard.timerStart ? 'stoppen' : 'starten'}: ${selCard.title}`, () => void import('../timer').then((t) => t.toggleTimer(selCard.id)))
+      }
+    }
     cmd('theme', '🌓 Licht/donker wisselen', () => {
       const ws = s.ws!
       const cur = document.documentElement.dataset.theme

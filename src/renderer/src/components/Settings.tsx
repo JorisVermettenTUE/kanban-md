@@ -3,6 +3,7 @@ import type { BoardMeta, CardDisplay, Column, CustomTheme, FieldDef, FieldType, 
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
+import { OrgBadge } from './OrgSwitcher'
 import { eventToShortcut } from '../shortcuts'
 
 const WS_TABS = [
@@ -201,7 +202,9 @@ function ShortcutsTab(): JSX.Element {
           ))}
         </tbody>
       </table>
-      <p className="muted small">Overal: Esc sluit vensters. In de kaarteditor: Ctrl+Enter plaatst een opmerking.</p>
+      <p className="muted small">
+        Vast: <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> selecteert een kaart op het bord, Esc sluit vensters of heft de selectie op, Ctrl+Enter plaatst een opmerking.
+      </p>
     </div>
   )
 }
@@ -211,12 +214,46 @@ function GeneralTab(): JSX.Element {
   const ws = useStore((st) => st.ws!)
   const closeWorkspace = useStore((st) => st.closeWorkspace)
   const [name, setName] = useState(s.userName)
+  const [org, setOrg] = useState(s.orgName)
+  const orgFallback = ws.path.split(/[\\/]/).pop() ?? ''
   return (
     <div className="form">
+      <h3>Organisatie / werkruimte</h3>
+      <p className="muted small">
+        Gebruik een aparte werkruimte per organisatie (bv. Werk, TU/e, Persoonlijk). Wisselen doe je linksboven in de zijbalk of met{' '}
+        <kbd>{s.shortcuts.switchOrg}</kbd>.
+      </p>
+      <div className="row">
+        <OrgBadge name={org || orgFallback} color={s.orgColor} icon={s.orgIcon} size={40} />
+        <label style={{ flex: 1 }}>
+          Naam
+          <input className="input" placeholder={orgFallback} value={org} onChange={(e) => setOrg(e.target.value)} onBlur={() => set({ orgName: org.trim() })} />
+        </label>
+      </div>
+      <div>
+        <div className="prop-label">Kleur</div>
+        <ColorPicker value={s.orgColor} onChange={(v) => set({ orgColor: v || '#5b6cff' })} />
+      </div>
+      <div>
+        <div className="prop-label">Icoon (leeg = initialen)</div>
+        <div className="swatches">
+          <button className={`swatch icon ${!s.orgIcon ? 'active' : ''}`} onClick={() => set({ orgIcon: '' })}>Aa</button>
+          {ORG_ICONS.map((i) => (
+            <button key={i} className={`swatch icon ${s.orgIcon === i ? 'active' : ''}`} onClick={() => set({ orgIcon: i })}>{i}</button>
+          ))}
+        </div>
+      </div>
       <label>
         Jouw naam (voor opmerkingen en "aan mij toewijzen")
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => set({ userName: name.trim() })} />
       </label>
+      <h3>Pomodoro</h3>
+      <div className="row">
+        <label className="inline">Focus (min)<input className="input tiny" type="number" min={1} max={180} value={s.pomodoroWork} onChange={(e) => set({ pomodoroWork: Math.max(1, Number(e.target.value) || 25) })} /></label>
+        <label className="inline">Korte pauze<input className="input tiny" type="number" min={1} max={60} value={s.pomodoroBreak} onChange={(e) => set({ pomodoroBreak: Math.max(1, Number(e.target.value) || 5) })} /></label>
+        <label className="inline">Lange pauze (na 4)<input className="input tiny" type="number" min={1} max={90} value={s.pomodoroLongBreak} onChange={(e) => set({ pomodoroLongBreak: Math.max(1, Number(e.target.value) || 15) })} /></label>
+      </div>
+      <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een pomodoro of pauze</label>
       <h3>Werkmap</h3>
       <div className="row">
         <code className="path">{ws.path}</code>
@@ -285,6 +322,8 @@ function TemplatesTab(): JSX.Element {
   )
 }
 
+const ORG_ICONS = ['💼', '🎓', '🏠', '🏢', '🧪', '🎨', '⚽', '💰', '❤️', '🌍', '🚀', '📚', '🛠', '🎵', '🐾', '✈️']
+
 const ICONS = ['▤', '🚀', '💼', '🏠', '📚', '🎯', '🛠', '🎨', '💡', '🧪', '📦', '🌱', '🔥', '⭐', '🎮', '🧭']
 
 function BoardTab(): JSX.Element {
@@ -314,6 +353,24 @@ function BoardTab(): JSX.Element {
         <input type="checkbox" checked={st.storyPoints} onChange={(e) => save({ ...meta, settings: { ...st, storyPoints: e.target.checked } })} />
         Story points gebruiken
       </label>
+
+      <h3>Archiveren</h3>
+      <label className="inline">
+        Kaarten in een "klaar"-kolom automatisch archiveren na
+        <input
+          className="input tiny"
+          type="number"
+          min={0}
+          placeholder="uit"
+          value={st.autoArchiveDays ?? ''}
+          onChange={(e) => save({ ...meta, settings: { ...st, autoArchiveDays: e.target.value === '' || Number(e.target.value) <= 0 ? undefined : Number(e.target.value) } })}
+        />
+        dagen
+      </label>
+      <p className="muted small">
+        Zo blijft je Klaar-kolom kort en bewaar je toch je geschiedenis: het archief staat in <code>archive/</code> en is te
+        doorzoeken via ⋯ → Archief. Leeg = uit.
+      </p>
 
       <h3>Achtergrond</h3>
       <ColorPicker allowNone value={st.background} onChange={(v) => save({ ...meta, settings: { ...st, background: v || undefined } })} />

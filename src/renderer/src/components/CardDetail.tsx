@@ -14,7 +14,8 @@ import {
   splitBody,
   toggleChecklistItem
 } from '@shared/body'
-import { formatDuration, nowIso } from '@shared/util'
+import { formatDuration } from '@shared/util'
+import { mmss, startTimer, stopTimer } from '../timer'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -588,23 +589,26 @@ export function CardDetail(): JSX.Element | null {
             <Prop label="Tijd">
               <div className="row">
                 <span className="mono">{formatDuration(tracked + running)}</span>
+                {(card.pomodoros ?? 0) > 0 && <span title="Voltooide pomodoro's">🍅 {card.pomodoros}</span>}
                 <span className="spacer" />
                 {card.timerStart ? (
-                  <button
-                    className="btn small danger"
-                    onClick={() => {
-                      const cur = latest()!
-                      patch({ timerStart: undefined, timeLog: [...cur.timeLog, { start: cur.timerStart!, end: nowIso() }] }, 'timer')
-                    }}
-                  >
-                    ■ Stop
+                  <button className="btn small danger" onClick={() => void stopTimer(card.id)}>
+                    ■ Stop {card.timerMode === 'pomodoro' ? '🍅' : ''}
                   </button>
                 ) : (
-                  <button className="btn small" onClick={() => patch({ timerStart: nowIso() }, 'timer')}>
-                    ▶ Start timer
-                  </button>
+                  <>
+                    <button className="btn small" onClick={() => void startTimer(card.id)} title="Vrije timer">
+                      ▶ Timer
+                    </button>
+                    <button className="btn small" onClick={() => void startTimer(card.id, 'pomodoro')} title={`Pomodoro van ${ws.settings.pomodoroWork} minuten`}>
+                      🍅 Pomodoro
+                    </button>
+                  </>
                 )}
               </div>
+              {card.timerStart && card.timerMode === 'pomodoro' && (
+                <div className="muted small">Nog {mmss(ws.settings.pomodoroWork * 60000 - running)} in deze pomodoro</div>
+              )}
               {card.timeLog.length > 0 && (
                 <details className="small muted">
                   <summary>{card.timeLog.length} sessie(s)</summary>

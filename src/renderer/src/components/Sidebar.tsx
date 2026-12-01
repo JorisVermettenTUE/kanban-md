@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { OrgSwitcher } from './OrgSwitcher'
 
 export function Sidebar(): JSX.Element {
   const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace } = useStore()
@@ -27,7 +28,6 @@ export function Sidebar(): JSX.Element {
     setTitle('')
     if (t) void createBoard(t)
   }
-  const wsName = ws.path.split(/[\\/]/).pop()
 
   return (
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
@@ -35,12 +35,8 @@ export function Sidebar(): JSX.Element {
         <button className="icon-btn" onClick={toggle} title={collapsed ? 'Zijbalk uitklappen' : 'Zijbalk inklappen'}>
           ☰
         </button>
-        {!collapsed && (
-          <div className="ws-name" title={ws.path} onClick={() => void window.api.workspace.reveal()}>
-            <span className="logo-sm">▦</span> {wsName}
-          </div>
-        )}
       </div>
+      <OrgSwitcher collapsed={collapsed} />
       {!collapsed && (
         <>
           <div className="sidebar-section">Borden</div>
@@ -89,7 +85,7 @@ export function Sidebar(): JSX.Element {
               ⚙ Instellingen
             </button>
             <button className="board-link" onClick={() => void closeWorkspace()}>
-              ⇄ Andere werkmap
+              ⇄ Startscherm
             </button>
           </div>
         </>

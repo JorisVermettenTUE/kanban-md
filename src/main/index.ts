@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { BoardMeta, Card, Sprint, Template, WorkspaceInfo, WorkspaceSettings } from '@shared/types'
+import { BoardMeta, Card, DeletedCard, Sprint, Template, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
+import { parseWorkspace } from './storage/markdown'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown, trelloToBoard } from './storage/exchange'
@@ -99,18 +100,33 @@ function registerIpc(): void {
     await writeConfig(cfg)
     win?.setTitle('Kanban MD')
   })
-  h('ws:recent', async () => {
+  h('ws:recent', async (): Promise<WorkspaceRef[]> => {
     const cfg = await readConfig()
-    const out: string[] = []
+    const out: WorkspaceRef[] = []
     for (const r of cfg.recent) {
       try {
-        await fs.access(r)
-        out.push(r)
+        const text = await fs.readFile(path.join(r, 'workspace.md'), 'utf8')
+        const { settings } = parseWorkspace(text)
+        out.push({ path: r, name: settings.orgName || path.basename(r), color: settings.orgColor, icon: settings.orgIcon })
       } catch {
-        /* weg */
+        /* map bestaat niet meer */
       }
     }
     return out
+  })
+  h('ws:forget', async (p: string) => {
+    const cfg = await readConfig()
+    cfg.recent = cfg.recent.filter((r) => r !== p)
+    await writeConfig(cfg)
+  })
+  h('ws:create', async () => {
+    const res = await dialog.showOpenDialog(win!, {
+      title: 'Kies of maak een (lege) map voor de nieuwe organisatie',
+      buttonLabel: 'Deze map gebruiken',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (res.canceled || !res.filePaths[0]) return null
+    return openWorkspace(res.filePaths[0])
   })
   h('ws:saveSettings', async (s: WorkspaceSettings) => {
     await need().saveSettings(s)
@@ -157,6 +173,7 @@ function registerIpc(): void {
   h('card:save', (board: string, card: Card) => need().saveCard(board, card))
   h('card:saveMany', (board: string, cards: Card[]) => need().saveCards(board, cards))
   h('card:delete', (board: string, id: string) => need().deleteCard(board, id))
+  h('card:undelete', (board: string, card: Card, token: DeletedCard | null) => need().undeleteCard(board, card, token))
   h('card:archive', (board: string, id: string) => need().setArchived(board, id, true))
   h('card:restore', (board: string, id: string) => need().setArchived(board, id, false))
   h('card:reveal', (board: string, card: Card) => {

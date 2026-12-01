@@ -65,6 +65,8 @@ export interface BoardSettings {
   swimlanes: SwimlaneMode
   cardDisplay: CardDisplay
   savedFilters: SavedFilter[]
+  /** kaarten in een "klaar"-kolom automatisch archiveren na zoveel dagen (0/leeg = uit) */
+  autoArchiveDays?: number
 }
 
 export interface BoardMeta {
@@ -110,6 +112,10 @@ export interface Card {
   attachments: string[]
   timeLog: TimeEntry[]
   timerStart?: string
+  /** 'pomodoro' als de lopende timer een pomodoro is */
+  timerMode?: 'pomodoro'
+  /** aantal afgeronde pomodoro's */
+  pomodoros?: number
   history: ColumnVisit[]
   created: string
   updated: string
@@ -157,6 +163,26 @@ export interface WorkspaceSettings {
   customCss: string
   gitAutoCommit: boolean
   language: 'nl'
+  /** naam/kleur/icoon van deze werkruimte, bv. "TU/e" of "Persoonlijk" */
+  orgName: string
+  orgColor: string
+  orgIcon: string
+  pomodoroWork: number
+  pomodoroBreak: number
+  pomodoroLongBreak: number
+  pomodoroSound: boolean
+}
+
+export interface WorkspaceRef {
+  path: string
+  name: string
+  color: string
+  icon: string
+}
+
+export interface DeletedCard {
+  cardTrash: string | null
+  attachmentsTrash: string | null
 }
 
 export interface BoardSummary {
@@ -195,7 +221,17 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   viewCalendar: '3',
   viewBacklog: '4',
   viewStats: '5',
-  settings: 'Ctrl+,'
+  settings: 'Ctrl+,',
+  openCard: 'Enter',
+  moveLeft: 'Shift+ArrowLeft',
+  moveRight: 'Shift+ArrowRight',
+  moveUp: 'Shift+ArrowUp',
+  moveDown: 'Shift+ArrowDown',
+  archiveCard: 'E',
+  deleteCard: 'Delete',
+  toggleTimer: 'T',
+  pomodoro: 'P',
+  switchOrg: 'Ctrl+O'
 }
 
 export const SHORTCUT_LABELS: Record<string, string> = {
@@ -208,7 +244,17 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   viewCalendar: 'Kalenderweergave',
   viewBacklog: 'Backlog / sprints',
   viewStats: 'Statistieken',
-  settings: 'Instellingen'
+  settings: 'Instellingen',
+  openCard: 'Geselecteerde kaart openen',
+  moveLeft: 'Kaart naar vorige kolom',
+  moveRight: 'Kaart naar volgende kolom',
+  moveUp: 'Kaart omhoog',
+  moveDown: 'Kaart omlaag',
+  archiveCard: 'Geselecteerde kaart archiveren',
+  deleteCard: 'Geselecteerde kaart verwijderen',
+  toggleTimer: 'Timer starten/stoppen (geselecteerde kaart)',
+  pomodoro: 'Pomodoro starten (geselecteerde kaart)',
+  switchOrg: 'Andere organisatie/werkruimte kiezen'
 }
 
 export function defaultWorkspaceSettings(): WorkspaceSettings {
@@ -222,7 +268,14 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     customThemes: [],
     customCss: '',
     gitAutoCommit: false,
-    language: 'nl'
+    language: 'nl',
+    orgName: '',
+    orgColor: '#5b6cff',
+    orgIcon: '',
+    pomodoroWork: 25,
+    pomodoroBreak: 5,
+    pomodoroLongBreak: 15,
+    pomodoroSound: true
   }
 }
 
@@ -257,7 +310,9 @@ export interface Api {
     pick(): Promise<WorkspaceInfo | null>
     open(path: string): Promise<WorkspaceInfo>
     close(): Promise<void>
-    recent(): Promise<string[]>
+    recent(): Promise<WorkspaceRef[]>
+    forget(path: string): Promise<void>
+    create(): Promise<WorkspaceInfo | null>
     saveSettings(settings: WorkspaceSettings): Promise<void>
     reveal(): Promise<void>
   }
@@ -273,7 +328,8 @@ export interface Api {
     create(board: string, card: Partial<Card>): Promise<Card>
     save(board: string, card: Card): Promise<Card>
     saveMany(board: string, cards: Card[]): Promise<Card[]>
-    delete(board: string, id: string): Promise<void>
+    delete(board: string, id: string): Promise<DeletedCard | null>
+    undelete(board: string, card: Card, token: DeletedCard | null): Promise<Card>
     archive(board: string, id: string): Promise<Card>
     restore(board: string, id: string): Promise<Card>
     reveal(board: string, card: Card): Promise<void>

@@ -4,6 +4,7 @@ import type {
   BoardMeta,
   Card,
   CardFilter,
+  DeletedCard,
   Sprint,
   Template,
   WorkspaceInfo,
@@ -17,7 +18,7 @@ export type Modal = 'settings' | 'boardSettings' | 'palette' | 'templates' | 'ar
 interface UndoEntry {
   label: string
   /** kaarten zoals ze vóór de actie waren; `null` betekent: kaart bestond niet (verwijderen bij undo) */
-  before: { id: string; card: Card | null }[]
+  before: { id: string; card: Card | null; deleted?: DeletedCard | null }[]
 }
 
 interface Toast {
@@ -35,6 +36,7 @@ interface State {
   filter: CardFilter
   sprintFilter: string // 'active' | 'all' | 'backlog' | sprint-slug
   openCardId: string | null
+  selectedCardId: string | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -42,6 +44,7 @@ interface State {
 
   init(): Promise<void>
   pickWorkspace(): Promise<void>
+  createWorkspace(): Promise<void>
   openWorkspace(path: string): Promise<void>
   closeWorkspace(): Promise<void>
   refreshWorkspace(): Promise<void>
@@ -71,6 +74,8 @@ interface State {
   setFilter(f: CardFilter): void
   setSprintFilter(s: string): void
   openCard(id: string | null): void
+  selectCard(id: string | null): void
+  autoArchive(): Promise<void>
   setModal(m: Modal, tab?: string): void
   toast(text: string, action?: Toast['action']): void
   dismissToast(id: number): void
@@ -78,6 +83,7 @@ interface State {
 
 const api = window.api
 let toastSeq = 0
+let autoArchiving = false
 let unsubscribe: (() => void) | null = null
 
 const lastBoardKey = (ws: string): string => `lastBoard:${ws}`
@@ -141,6 +147,7 @@ export const useStore = create<State>((set, get) => {
     filter: {},
     sprintFilter: 'active',
     openCardId: null,
+    selectedCardId: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -165,6 +172,19 @@ export const useStore = create<State>((set, get) => {
       try {
         const ws = await api.workspace.pick()
         if (ws) await afterOpen(ws)
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async createWorkspace() {
+      try {
+        const ws = await api.workspace.create()
+        if (ws) {
+          await afterOpen(ws)
+          set({ modal: 'settings', settingsTab: 'general' })
+          get().toast('Nieuwe werkruimte aangemaakt: geef hem een naam en kleur')
+        }
       } catch (e) {
         fail(e)
       }
@@ -219,6 +239,7 @@ export const useStore = create<State>((set, get) => {
           sprintFilter: board.meta.settings.sprintsEnabled && board.sprints.some((s) => s.status === 'active') ? 'active' : 'all',
           view: view === 'backlog' && !board.meta.settings.sprintsEnabled ? 'board' : view
         })
+        void get().autoArchive()
       } catch (e) {
         fail(e)
       }
@@ -229,7 +250,10 @@ export const useStore = create<State>((set, get) => {
       if (!slug) return
       try {
         const board = await api.boards.load(slug)
-        if (get().boardSlug === slug) set({ board })
+        if (get().boardSlug === slug) {
+          set({ board })
+          void get().autoArchive()
+        }
       } catch {
         await get().refreshWorkspace()
       }
@@ -334,10 +358,14 @@ export const useStore = create<State>((set, get) => {
       const { board, boardSlug } = get()
       const card = findCard(board, id)
       if (!board || !boardSlug || !card) return
-      set({ board: removeCard(board, id), openCardId: get().openCardId === id ? null : get().openCardId })
-      pushUndo({ label: 'kaart verwijderen', before: [{ id, card }] })
+      set({
+        board: removeCard(board, id),
+        openCardId: get().openCardId === id ? null : get().openCardId,
+        selectedCardId: get().selectedCardId === id ? null : get().selectedCardId
+      })
       try {
-        await api.cards.delete(boardSlug, id)
+        const deleted = await api.cards.delete(boardSlug, id)
+        pushUndo({ label: 'kaart verwijderen', before: [{ id, card, deleted }] })
         get().toast(`"${card.title}" verwijderd`, { label: 'Ongedaan maken', run: () => void get().undo() })
       } catch (e) {
         fail(e)
@@ -377,10 +405,14 @@ export const useStore = create<State>((set, get) => {
       try {
         let next = board
         const toSave: Card[] = []
-        for (const { id, card } of entry.before) {
+        for (const { id, card, deleted } of entry.before) {
           if (card === null) {
             await api.cards.delete(boardSlug, id)
             next = removeCard(next, id)
+          } else if (deleted !== undefined) {
+            // verwijderde kaart: bestand + bijlagen uit .trash terugzetten
+            const restored = await api.cards.undelete(boardSlug, card, deleted)
+            next = replaceCard(next, restored)
           } else {
             toSave.push(card)
             next = replaceCard(next, card)
@@ -438,7 +470,32 @@ export const useStore = create<State>((set, get) => {
     setView: (view) => set({ view }),
     setFilter: (filter) => set({ filter }),
     setSprintFilter: (sprintFilter) => set({ sprintFilter }),
-    openCard: (openCardId) => set({ openCardId }),
+    openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
+    selectCard: (selectedCardId) => set({ selectedCardId }),
+
+    async autoArchive() {
+      const { board, boardSlug } = get()
+      const days = board?.meta.settings.autoArchiveDays
+      if (!board || !boardSlug || !days || days <= 0 || autoArchiving) return
+      const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
+      const cutoff = Date.now() - days * 864e5
+      const lastEntered = (c: Card): number => {
+        for (let i = c.history.length - 1; i >= 0; i--) if (c.history[i].column === c.column) return Date.parse(c.history[i].at)
+        return Date.parse(c.updated)
+      }
+      const old = board.cards.filter((c) => doneCols.has(c.column) && !c.timerStart && lastEntered(c) < cutoff)
+      if (!old.length) return
+      autoArchiving = true
+      try {
+        await get().updateCards(old.map((c) => ({ ...c, archived: true })), 'automatisch archiveren')
+      } finally {
+        autoArchiving = false
+      }
+      get().toast(`${old.length} afgeronde kaart(en) automatisch gearchiveerd (ouder dan ${days} dagen)`, {
+        label: 'Ongedaan maken',
+        run: () => void get().undo()
+      })
+    },
     setModal: (modal, tab) => set({ modal, settingsTab: tab ?? get().settingsTab }),
 
     toast(text, action) {

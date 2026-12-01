@@ -12,6 +12,8 @@ const api: Api = {
     open: inv('ws:open') as Api['workspace']['open'],
     close: inv('ws:close') as Api['workspace']['close'],
     recent: inv('ws:recent') as Api['workspace']['recent'],
+    forget: inv('ws:forget') as Api['workspace']['forget'],
+    create: inv('ws:create') as Api['workspace']['create'],
     saveSettings: inv('ws:saveSettings') as Api['workspace']['saveSettings'],
     reveal: inv('ws:reveal') as Api['workspace']['reveal']
   },
@@ -28,6 +30,7 @@ const api: Api = {
     save: inv('card:save') as Api['cards']['save'],
     saveMany: inv('card:saveMany') as Api['cards']['saveMany'],
     delete: inv('card:delete') as Api['cards']['delete'],
+    undelete: inv('card:undelete') as Api['cards']['undelete'],
     archive: inv('card:archive') as Api['cards']['archive'],
     restore: inv('card:restore') as Api['cards']['restore'],
     reveal: inv('card:reveal') as Api['cards']['reveal']
