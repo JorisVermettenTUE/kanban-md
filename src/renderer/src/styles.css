@@ -2993,3 +2993,75 @@ body.capture-body {
 .cal-btn {
   font-size: 15px;
 }
+
+/* ===== Sprints: overzicht ===== */
+.sprint.drop-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.sprint-summary {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin: 10px 0 4px;
+  flex-wrap: wrap;
+}
+.sprint-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 80px;
+}
+.sprint-stat strong {
+  font-size: 1.35em;
+}
+.sprint-stat.wide {
+  flex: 1;
+  min-width: 260px;
+  gap: 4px;
+}
+.sprint-progress-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.spacer-left {
+  margin-left: auto;
+}
+.sprint-stat .progress.big {
+  margin: 0;
+}
+.sprint-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+.sprint-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-width: 260px;
+}
+.sprint-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 2px 8px 2px 2px;
+  border-radius: 14px;
+  background: var(--hover);
+}
+.sprint-person.over {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.sprint-toggle {
+  padding: 6px 0 0;
+  font-size: 0.88em;
+}
+.drop-placeholder.over {
+  color: var(--accent);
+}

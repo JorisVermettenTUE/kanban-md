@@ -23,6 +23,15 @@ export function BacklogView(): JSX.Element {
   const [completing, setCompleting] = useState<Sprint | null>(null)
   const [editing, setEditing] = useState<Sprint | null>(null)
   const [showDone, setShowDone] = useState(false)
+  // welke sprints zijn opengeklapt (standaard: niets, het bord is voor de kaarten)
+  const expandKey = `sprints-open:${board.meta.slug}`
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(expandKey) ?? '[]') as string[])
+    } catch {
+      return new Set()
+    }
+  })
 
   const cards = useMemo(() => board.cards.filter((c) => matchesFilter(c, filter, board)), [board, filter])
   const open = board.sprints.filter((s) => s.status !== 'completed').sort((a, b) => (a.status === 'active' ? -1 : b.status === 'active' ? 1 : (a.start ?? '').localeCompare(b.start ?? '')))
@@ -87,24 +96,124 @@ export function BacklogView(): JSX.Element {
     )
   }
 
-  const zone = (key: string, sprint: string | undefined, children: React.ReactNode): JSX.Element => (
-    <div
-      className={`backlog-zone ${over === key ? 'over' : ''}`}
-      onDragOver={(e) => {
-        e.preventDefault()
-        setOver(key)
-      }}
-      onDragLeave={() => setOver(null)}
-      onDrop={() => moveTo(sprint)}
-    >
-      {children}
-    </div>
-  )
+  // hele sectie is een sleepdoel, ook als de kaarten ingeklapt zijn
+  const dropProps = (key: string, sprint: string | undefined): React.HTMLAttributes<HTMLElement> => ({
+    onDragOver: (e) => {
+      if (!dragId) return
+      e.preventDefault()
+      setOver(key)
+    },
+    onDragLeave: (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null)
+    },
+    onDrop: () => moveTo(sprint)
+  })
+
+  const toggle = (key: string): void => {
+    const n = new Set(expanded)
+    if (n.has(key)) n.delete(key)
+    else n.add(key)
+    setExpanded(n)
+    try {
+      localStorage.setItem(expandKey, JSON.stringify([...n]))
+    } catch {
+      /* negeren */
+    }
+  }
+
+  const summary = (s: Sprint, list: Card[]): JSX.Element => {
+    const usePts = meta.settings.storyPoints && list.some((c) => c.points !== undefined)
+    const w = (c: Card): number => (usePts ? c.points ?? 0 : 1)
+    const total = list.reduce((n, c) => n + w(c), 0)
+    const doneW = list.filter((c) => doneCols.has(c.column)).reduce((n, c) => n + w(c), 0)
+    const today = todayIso()
+    const daysLeft = s.end ? Math.round((Date.parse(s.end) - Date.parse(today)) / 864e5) : null
+    const startsIn = s.start ? Math.round((Date.parse(s.start) - Date.parse(today)) / 864e5) : null
+    const people = new Map<string, number>()
+    for (const c of list) if (c.assignee && !doneCols.has(c.column)) people.set(c.assignee, (people.get(c.assignee) ?? 0) + w(c))
+    const cap = (name: string): number | undefined => meta.team.find((m) => m.name === name)?.capacity
+    return (
+      <div className="sprint-summary">
+        <div className="sprint-stat">
+          <strong>
+            {s.status === 'active'
+              ? daysLeft === null
+                ? '–'
+                : daysLeft < 0
+                  ? `${-daysLeft} d over tijd`
+                  : `${daysLeft} d`
+              : startsIn !== null && startsIn > 0
+                ? `over ${startsIn} d`
+                : '–'}
+          </strong>
+          <span className="muted small">{s.status === 'active' ? 'te gaan' : 'start'}</span>
+        </div>
+        <div className="sprint-stat wide">
+          <div className="sprint-progress-label">
+            <strong>
+              {doneW}/{total}
+            </strong>
+            <span className="muted small">{usePts ? 'punten af' : 'kaarten af'}</span>
+            <span className="muted small spacer-left">{total ? Math.round((doneW / total) * 100) : 0}%</span>
+          </div>
+          <div className="progress big">
+            <div style={{ width: `${total ? (doneW / total) * 100 : 0}%` }} />
+          </div>
+          {list.length > 0 && (
+            <div className="member-bar" title={meta.columns.map((col) => `${col.name}: ${list.filter((c) => c.column === col.id).length}`).join(' · ')}>
+              {meta.columns.map((col) => {
+                const n = list.filter((c) => c.column === col.id).length
+                return n ? <div key={col.id} style={{ flex: n, background: col.color ?? 'var(--muted)' }} /> : null
+              })}
+            </div>
+          )}
+          {list.length > 0 && (
+            <div className="sprint-legend">
+              {meta.columns.map((col) => {
+                const n = list.filter((c) => c.column === col.id).length
+                return n ? (
+                  <span key={col.id}>
+                    <span className="col-dot" style={{ background: col.color ?? 'var(--muted)' }} /> {col.name} {n}
+                  </span>
+                ) : null
+              })}
+            </div>
+          )}
+        </div>
+        {people.size > 0 && (
+          <div className="sprint-people" title={usePts ? 'Open punten per persoon' : 'Open kaarten per persoon'}>
+            {[...people.entries()].map(([name, n]) => {
+              const c = cap(name)
+              return (
+                <span key={name} className={`sprint-person ${usePts && c !== undefined && n > c ? 'over' : ''}`}>
+                  <Avatar name={name} size={22} /> {n}
+                  {usePts && c !== undefined ? `/${c}` : ''}
+                </span>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const cardsToggle = (key: string, count: number, emptyText: string): JSX.Element =>
+    count === 0 ? (
+      <div className={`muted small drop-placeholder ${over === key ? 'over' : ''}`}>{dragId ? 'Laat hier los om in te plannen' : emptyText}</div>
+    ) : (
+      <button className="link-btn sprint-toggle" onClick={() => toggle(key)}>
+        {expanded.has(key) ? '▾ Kaarten verbergen' : `▸ ${count} kaart${count === 1 ? '' : 'en'} tonen`}
+        {!expanded.has(key) && dragId && <span className="muted"> · laat hier los om in te plannen</span>}
+      </button>
+    )
 
   return (
     <div className="backlog-view">
       <div className="backlog-top">
-        <p className="muted">Sleep kaarten naar een sprint om ze in te plannen, of terug naar "Nog niet ingepland".</p>
+        <p className="muted">
+          Overzicht van je sprints. Het werk zelf doe je op het <a onClick={() => setView('board')}>bord</a>. Wil je plannen, klap dan
+          "Nog niet ingepland" open en sleep kaarten naar een sprint.
+        </p>
         <button className="btn primary" onClick={() => void newSprint()}>＋ Nieuwe sprint</button>
       </div>
 
@@ -112,7 +221,7 @@ export function BacklogView(): JSX.Element {
         const list = cards.filter((c) => c.sprint === s.slug)
         const done = list.filter((c) => doneCols.has(c.column))
         return (
-          <section key={s.slug} className={`sprint ${s.status}`}>
+          <section key={s.slug} className={`sprint ${s.status} ${over === s.slug ? 'drop-over' : ''}`} {...dropProps(s.slug, s.slug)}>
             <div className="sprint-head">
               <h3>
                 {s.status === 'active' && <span className="tag accent">actief</span>} {s.name}
@@ -133,24 +242,22 @@ export function BacklogView(): JSX.Element {
               <button className="btn small" onClick={() => void createCard({ title: 'Nieuwe kaart', sprint: s.slug }, true)}>＋ Kaart</button>
             </div>
             {s.goal && <div className="sprint-goal">🎯 {s.goal}</div>}
-            {list.length > 0 && (
-              <div className="progress">
-                <div style={{ width: `${(done.length / list.length) * 100}%` }} />
-              </div>
-            )}
-            {zone(s.slug, s.slug, list.length ? list.map(row) : <div className="muted small drop-placeholder">Sleep kaarten hierheen</div>)}
+            {list.length > 0 && summary(s, list)}
+            {cardsToggle(s.slug, list.length, 'Nog geen kaarten — sleep ze hierheen vanuit "Nog niet ingepland"')}
+            {expanded.has(s.slug) && list.length > 0 && <div className="backlog-zone">{list.map(row)}</div>}
           </section>
         )
       })}
 
-      <section className="sprint backlog">
+      <section className={`sprint backlog ${over === '__backlog' ? 'drop-over' : ''}`} {...dropProps('__backlog', undefined)}>
         <div className="sprint-head">
           <h3>📥 Nog niet ingepland</h3>
           <span className="muted small">{backlog.length} kaarten{meta.settings.storyPoints && ` · ${pts(backlog)} punten`}</span>
           <span className="spacer" />
           <button className="btn small" onClick={() => void createCard({ title: 'Nieuwe kaart', sprint: undefined }, true)}>＋ Kaart</button>
         </div>
-        {zone('__backlog', undefined, backlog.length ? backlog.map(row) : <div className="muted small drop-placeholder">Alle kaarten zijn ingepland</div>)}
+        {cardsToggle('__backlog', backlog.length, 'Alle kaarten zijn ingepland')}
+        {expanded.has('__backlog') && backlog.length > 0 && <div className="backlog-zone">{backlog.map(row)}</div>}
       </section>
 
       {completed.length > 0 && (

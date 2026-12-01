@@ -402,3 +402,21 @@ test('Snel vastleggen: mini-venster maakt een kaart', async () => {
   // hoofdvenster ververst vanzelf
   await expect(page.locator('.card', { hasText: 'Vastgelegd vanuit overal' })).toBeVisible({ timeout: 10_000 })
 })
+
+test('Sprints-tab: overzicht ingeklapt, plannen door te slepen', async () => {
+  await page.locator('.view-tab', { hasText: 'Sprints' }).click()
+  await expect(page.locator('.backlog-view')).toBeVisible()
+  // standaard geen kaartenlijsten
+  await expect(page.locator('.backlog-row')).toHaveCount(0)
+  const unplanned = page.locator('.sprint.backlog')
+  await unplanned.locator('.sprint-toggle').click()
+  const row = unplanned.locator('.backlog-row').first()
+  await expect(row).toBeVisible()
+  const title = (await row.locator('.title-cell').textContent())!
+  const sprint = page.locator('.sprint.planned').first()
+  await row.dragTo(sprint)
+  await expect(sprint.locator('.sprint-summary')).toBeVisible()
+  await expect.poll(async () => (await readCard('mijn-eerste-bord', title)).includes('sprint: ')).toBe(true)
+  await page.screenshot({ path: 'test-results/sprints-overzicht.png' })
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+})
