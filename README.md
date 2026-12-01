@@ -28,8 +28,6 @@ buiten de app, dan werkt het bord live bij.
   krijgen een thumbnail en kunnen als cover dienen. Openen gebeurt met de standaard-app van Windows.
 - Cover in een kleur of als afbeelding
 - Subtaken, links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
-- Tijdregistratie met een start/stop-timer (**T**) en een **pomodoro-timer** (**P**, standaard 25/5 min, na 4 een lange
-  pauze). De timer zweeft rechtsonder en geeft aan het eind een melding met geluid. De gewerkte tijd en het aantal pomodoro's komen op de kaart.
 - Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug.
 - **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
   die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
@@ -59,14 +57,14 @@ buiten de app, dan werkt het bord live bij.
   **📥 Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
 
 **Focusmodus**
-- Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of zonder eindtijd)
+- Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of een timer die optelt), met pauzeren en hervatten
 - Meldingen staan uit; na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
 
 **Aanpasbaarheid**
-- Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem, plus **eigen thema's** (alle kleuren instelbaar) en een accentkleur
-- Lettergrootte, compacte modus en **eigen CSS** voor volledige vrijheid
+- Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
+- Lettergrootte en compacte modus
 - Per bord instellen welke info op een kaart staat
-- Zoeken, filteren (labels, prioriteit, persoon, deadline) en **opgeslagen filters**
+- Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling) en **opgeslagen filters**
 - **Command palette** (Ctrl+K) en **aanpasbare sneltoetsen**
 
 **Extra's**
@@ -154,7 +152,6 @@ Projectstructuur:
 | Kaart selecteren | ← ↑ → ↓ |
 | Kaart verplaatsen | Shift + ← ↑ → ↓ |
 | Geselecteerde kaart openen / archiveren / verwijderen | Enter / E / Delete |
-| Timer / pomodoro | T / P |
 | Organisatie wisselen | Ctrl+O |
 | Mijn dag | M |
 | Focusmodus | F |

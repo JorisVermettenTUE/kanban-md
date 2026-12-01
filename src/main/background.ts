@@ -181,7 +181,7 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
         if (!mine && !unassignedWithDue) continue
         const col = data.meta.columns.find((x) => x.id === c.column)
         // eigen kaarten zonder deadline alleen als ze al "bezig" zijn (niet in de eerste kolom)
-        if (!c.due && c.column === firstCol && !c.timerStart) continue
+        if (!c.due && c.column === firstCol) continue
         const cl = checklistStats(c.body)
         items.push({
           key: `${ref.path}|${b.slug}|${c.id}`,
@@ -196,8 +196,7 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
           column: col ? { id: col.id, name: col.name, color: col.color, first: col.id === firstCol } : undefined,
           assignee: c.assignee,
           mine,
-          checklist: cl.total ? cl : undefined,
-          timerRunning: !!c.timerStart
+          checklist: cl.total ? cl : undefined
         })
       }
       for (const ev of data.events) {
@@ -236,10 +235,7 @@ async function completeCard(wsPath: string, board: string, id: string): Promise<
   const updated: Card = {
     ...card,
     column: doneCol.id,
-    history: [...card.history, { column: doneCol.id, at: now }],
-    timerStart: undefined,
-    timerMode: undefined,
-    timeLog: card.timerStart ? [...card.timeLog, { start: card.timerStart, end: now }] : card.timeLog
+    history: [...card.history, { column: doneCol.id, at: now }]
   }
   await s.saveCard(board, updated)
   notifyMain(wsPath, board)
@@ -272,8 +268,6 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
         const st = await storeFor(wsForTheme).readSettings()
         accent = st.accent
         theme = st.theme === 'light' ? 'light' : st.theme === 'dark' ? 'dark' : 'dark'
-        const custom = st.customThemes.find((t) => t.name === st.theme)
-        if (custom) theme = custom.base
         if (st.theme === 'system') theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
       } catch {
         /* standaard */

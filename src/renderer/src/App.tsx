@@ -18,9 +18,7 @@ import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
 import { ArchiveModal } from './components/ArchiveModal'
 import { Toasts } from './components/ui'
-import { TimerWidget } from './components/TimerWidget'
 import { moveSelectedCard, moveSelection } from './nav'
-import { toggleTimer } from './timer'
 import { isTyping, matches } from './shortcuts'
 import type { WorkspaceSettings } from '@shared/types'
 
@@ -31,21 +29,12 @@ function useTheme(settings: WorkspaceSettings | undefined): void {
     const apply = (): void => {
       const s = settings
       const theme = s?.theme ?? 'system'
-      const custom = s?.customThemes.find((t) => t.name === theme)
-      const base = custom ? custom.base : theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme
+      const base = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme
       root.dataset.theme = base
       root.style.cssText = ''
       root.style.setProperty('--accent', s?.accent ?? '#5b6cff')
       root.style.setProperty('--font-size', `${s?.fontSize ?? 14}px`)
-      if (custom) for (const [k, v] of Object.entries(custom.vars)) root.style.setProperty(k.startsWith('--') ? k : `--${k}`, v)
       root.classList.toggle('compact', !!s?.compact)
-      let style = document.getElementById('custom-css')
-      if (!style) {
-        style = document.createElement('style')
-        style.id = 'custom-css'
-        document.head.appendChild(style)
-      }
-      style.textContent = s?.customCss ?? ''
     }
     apply()
     prefersDark.addEventListener('change', apply)
@@ -138,12 +127,6 @@ function useShortcuts(): void {
           e.preventDefault()
           const c = s.board.cards.find((x) => x.id === sel)
           if (c && confirm(`"${c.title}" verwijderen?`)) void s.deleteCard(sel)
-        } else if (sel && matches(e, sc.toggleTimer)) {
-          e.preventDefault()
-          void toggleTimer(sel)
-        } else if (sel && matches(e, sc.pomodoro)) {
-          e.preventDefault()
-          void toggleTimer(sel, 'pomodoro')
         } else if (e.key === 'Escape' && sel) s.selectCard(null)
       }
     }
@@ -205,7 +188,6 @@ export default function App(): JSX.Element {
       {focusOpen && <FocusMode />}
       <FocusMini />
       <CardMenu />
-      <TimerWidget />
       <Toasts />
     </div>
   )

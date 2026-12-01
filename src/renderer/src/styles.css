@@ -3112,3 +3112,66 @@ body.capture-body {
 .timer-widget.focus-mini.paused {
   border-left-color: var(--warn);
 }
+
+/* ===== Filters als dropdowns ===== */
+.filter-bar {
+  gap: 6px;
+  align-items: center;
+}
+.fdrop {
+  position: relative;
+}
+.fdrop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.fdrop-btn:hover,
+.fdrop-btn.open {
+  border-color: var(--accent);
+}
+.fdrop-btn.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-elev));
+  color: var(--accent);
+  font-weight: 600;
+}
+.fdrop-caret {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+.fdrop-menu {
+  left: 0;
+  right: auto;
+  min-width: 200px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.menu .fdrop-item,
+.fdrop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.fdrop-item:hover {
+  background: var(--hover);
+}
+.fdrop-item input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.fdrop-empty {
+  padding: 6px 10px;
+}

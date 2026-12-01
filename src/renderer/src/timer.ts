@@ -1,48 +1,5 @@
-// Tijdregistratie en pomodoro: één lopende timer tegelijk per bord.
+// Hulpfuncties voor de focus-timer: geluid, melding, tijdweergave.
 import { useEffect, useState } from 'react'
-import type { Card } from '@shared/types'
-import { nowIso } from '@shared/util'
-import { useStore } from './store'
-
-function current(id: string): Card | undefined {
-  return useStore.getState().board?.cards.find((c) => c.id === id)
-}
-
-/** Stopt de timer en schrijft de gewerkte tijd weg. Bij een voltooide pomodoro telt hij er één bij. */
-export function finishEntry(card: Card, opts: { completedPomodoro?: boolean; end?: string } = {}): Card {
-  if (!card.timerStart) return card
-  const end = opts.end ?? nowIso()
-  const ms = Date.parse(end) - Date.parse(card.timerStart)
-  return {
-    ...card,
-    timerStart: undefined,
-    timerMode: undefined,
-    timeLog: ms > 5000 ? [...card.timeLog, { start: card.timerStart, end }] : card.timeLog,
-    pomodoros: opts.completedPomodoro ? (card.pomodoros ?? 0) + 1 : card.pomodoros
-  }
-}
-
-export async function startTimer(cardId: string, mode?: 'pomodoro'): Promise<void> {
-  const { board, updateCards } = useStore.getState()
-  const card = current(cardId)
-  if (!board || !card) return
-  // andere lopende timers op dit bord stoppen
-  const others = board.cards.filter((c) => c.timerStart && c.id !== cardId).map((c) => finishEntry(c))
-  const started: Card = { ...finishEntry(card), timerStart: nowIso(), timerMode: mode }
-  await updateCards([started, ...others], mode ? 'pomodoro starten' : 'timer starten')
-}
-
-export async function stopTimer(cardId: string): Promise<void> {
-  const card = current(cardId)
-  if (!card?.timerStart) return
-  await useStore.getState().updateCard(finishEntry(card), 'timer stoppen')
-}
-
-export async function toggleTimer(cardId: string, mode?: 'pomodoro'): Promise<void> {
-  const card = current(cardId)
-  if (card?.timerStart) await stopTimer(cardId)
-  else await startTimer(cardId, mode)
-}
 
 export function beep(times = 3): void {
   try {
@@ -86,22 +43,6 @@ export function useNow(active: boolean): number {
   return now
 }
 
-/** Totale gewerkte tijd vandaag op dit bord (inclusief lopende timer). */
-export function focusedTodayMs(cards: Card[], now = Date.now()): number {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const t0 = start.getTime()
-  let ms = 0
-  for (const c of cards) {
-    for (const e of c.timeLog) {
-      const a = Math.max(Date.parse(e.start), t0)
-      const b = Date.parse(e.end)
-      if (b > a) ms += b - a
-    }
-    if (c.timerStart) ms += Math.max(0, now - Math.max(Date.parse(c.timerStart), t0))
-  }
-  return ms
-}
 
 export function mmss(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000))

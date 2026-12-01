@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AppPrefs, BoardMeta, CardDisplay, Column, CustomTheme, Label, WorkspaceSettings } from '@shared/types'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -68,14 +68,8 @@ function useMeta(): [BoardMeta, (m: BoardMeta) => void] {
   return [meta, (m) => void save(m)]
 }
 
-const THEME_VARS = ['bg', 'bg-elev', 'bg-col', 'card', 'text', 'muted', 'border']
-
 function LookTab(): JSX.Element {
   const [s, set] = useWs()
-  const [newTheme, setNewTheme] = useState('')
-  const editing = s.customThemes.find((t) => t.name === s.theme)
-  const updateTheme = (t: CustomTheme): void => set({ customThemes: s.customThemes.map((x) => (x.name === t.name ? t : x)) })
-  const cssVar = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()
   return (
     <div className="form">
       <h3>Thema</h3>
@@ -89,54 +83,7 @@ function LookTab(): JSX.Element {
             {l}
           </button>
         ))}
-        {s.customThemes.map((t) => (
-          <button key={t.name} className={s.theme === t.name ? 'on' : ''} onClick={() => set({ theme: t.name })}>
-            ✦ {t.name}
-          </button>
-        ))}
       </div>
-      <div className="row">
-        <input className="input" placeholder="Naam nieuw eigen thema" value={newTheme} onChange={(e) => setNewTheme(e.target.value)} />
-        <button
-          className="btn"
-          disabled={!newTheme.trim() || s.customThemes.some((t) => t.name === newTheme.trim())}
-          onClick={() => {
-            const base = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
-            const vars: Record<string, string> = {}
-            for (const v of THEME_VARS) vars[v] = cssVar(v)
-            set({ customThemes: [...s.customThemes, { name: newTheme.trim(), base, vars }], theme: newTheme.trim() })
-            setNewTheme('')
-          }}
-        >
-          ＋ Thema maken (op basis van huidig)
-        </button>
-      </div>
-      {editing && (
-        <div className="panel">
-          <h4>Thema "{editing.name}" bewerken</h4>
-          <div className="seg">
-            {(['light', 'dark'] as const).map((b) => (
-              <button key={b} className={editing.base === b ? 'on' : ''} onClick={() => updateTheme({ ...editing, base: b })}>
-                Basis: {b === 'light' ? 'licht' : 'donker'}
-              </button>
-            ))}
-          </div>
-          <div className="var-grid">
-            {THEME_VARS.map((v) => (
-              <label key={v} className="var-row">
-                <input type="color" value={/^#[0-9a-f]{6}$/i.test(editing.vars[v] ?? '') ? editing.vars[v] : '#888888'} onChange={(e) => updateTheme({ ...editing, vars: { ...editing.vars, [v]: e.target.value } })} />
-                <code>--{v}</code>
-              </label>
-            ))}
-          </div>
-          <button
-            className="btn danger small"
-            onClick={() => set({ customThemes: s.customThemes.filter((t) => t.name !== editing.name), theme: 'system' })}
-          >
-            Thema verwijderen
-          </button>
-        </div>
-      )}
 
       <h3>Accentkleur</h3>
       <ColorPicker value={s.accent} onChange={(accent) => set({ accent: accent || '#5b6cff' })} />
@@ -147,12 +94,6 @@ function LookTab(): JSX.Element {
       <label className="check-row">
         <input type="checkbox" checked={s.compact} onChange={(e) => set({ compact: e.target.checked })} /> Compacte modus (smallere kolommen, minder ruimte)
       </label>
-
-      <h3>Eigen CSS</h3>
-      <p className="muted small">
-        Voor de echte knutselaar: alles is aan te passen. Bijvoorbeeld <code>.card {'{'} border-radius: 0 {'}'}</code> of <code>:root {'{'} --col-width: 340px {'}'}</code>.
-      </p>
-      <textarea className="input mono" rows={6} value={s.customCss} onChange={(e) => set({ customCss: e.target.value })} spellCheck={false} />
     </div>
   )
 }
@@ -248,13 +189,13 @@ function GeneralTab(): JSX.Element {
         Nieuwe kaarten automatisch aan mij toewijzen{name.trim() ? ` (${name.trim()})` : ' (vul eerst je naam in)'}
       </label>
       <BackgroundPrefs />
-      <h3>Pomodoro</h3>
+      <h3>Focus</h3>
       <div className="row">
         <label className="inline">Focus (min)<input className="input tiny" type="number" min={1} max={180} value={s.pomodoroWork} onChange={(e) => set({ pomodoroWork: Math.max(1, Number(e.target.value) || 25) })} /></label>
         <label className="inline">Korte pauze<input className="input tiny" type="number" min={1} max={60} value={s.pomodoroBreak} onChange={(e) => set({ pomodoroBreak: Math.max(1, Number(e.target.value) || 5) })} /></label>
         <label className="inline">Lange pauze (na 4)<input className="input tiny" type="number" min={1} max={90} value={s.pomodoroLongBreak} onChange={(e) => set({ pomodoroLongBreak: Math.max(1, Number(e.target.value) || 15) })} /></label>
       </div>
-      <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een pomodoro of pauze</label>
+      <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een focusronde of pauze</label>
       <h3>Werkmap</h3>
       <div className="row">
         <code className="path">{ws.path}</code>

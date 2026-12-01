@@ -10,8 +10,7 @@ function ThemeToggle(): JSX.Element {
   const shortcut = settings?.shortcuts.toggleTheme
   const toggleTheme = useStore((s) => s.toggleTheme)
   const theme = settings?.theme ?? 'system'
-  const custom = settings?.customThemes.find((t) => t.name === theme)
-  const dark = custom ? custom.base === 'dark' : theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
+  const dark = theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
   return (
     <button
       className={`theme-toggle ${dark ? 'dark' : 'light'}`}

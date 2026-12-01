@@ -239,13 +239,21 @@ describe('WorkspaceStore (op schijf)', () => {
     expect(trash.filter((f) => f.includes(card.id))).toHaveLength(0)
   })
 
-  it('pomodoro- en organisatievelden blijven bewaard', async () => {
+  it('oude tijdregistratie blijft bewaard, een lopende timer niet; organisatievelden blijven bewaard', async () => {
     const { slug } = await store.createBoard('Pomo')
-    const card = await store.createCard(slug, { title: 'Focus', pomodoros: 3, timerStart: '2026-12-01T10:00:00.000Z', timerMode: 'pomodoro' })
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    await fs.writeFile(
+      path.join(cardsDir, 'oud.md'),
+      "---\nid: oud\ntitle: Oud\ncolumn: todo\npomodoros: 3\ntimerStart: '2026-12-01T10:00:00.000Z'\ntimerMode: pomodoro\ntimeLog:\n  - start: '2026-11-30T10:00:00.000Z'\n    end: '2026-11-30T11:00:00.000Z'\n---\n"
+    )
     const back = (await store.loadBoard(slug)).cards[0]
-    expect(back.pomodoros).toBe(3)
-    expect(back.timerMode).toBe('pomodoro')
-    expect(card.id).toBe(back.id)
+    expect(back.extra.pomodoros).toBe(3)
+    expect(back.extra.timeLog).toBeTruthy()
+    expect(back.extra.timerStart).toBeUndefined()
+    await store.saveCard(slug, back)
+    const text = await fs.readFile(path.join(cardsDir, 'oud.md'), 'utf8')
+    expect(text).toContain('pomodoros: 3')
+    expect(text).not.toContain('timerStart')
     const settings = await store.readSettings()
     await store.saveSettings({ ...settings, orgName: 'TU/e', orgColor: '#c72125', orgIcon: '🎓', pomodoroWork: 50 })
     const again = await store.readSettings()

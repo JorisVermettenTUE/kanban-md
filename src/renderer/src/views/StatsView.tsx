@@ -59,7 +59,6 @@ export function StatsView(): JSX.Element {
   }
   const maxWeek = Math.max(1, ...weeks.map((w) => w.n))
 
-  const totalTime = [...cards, ...board.archived].reduce((s, c) => s + c.timeLog.reduce((t, e) => t + Date.parse(e.end) - Date.parse(e.start), 0), 0)
   const activeSprint = meta.settings.sprintsEnabled ? board.sprints.find((s) => s.status === 'active') : undefined
 
   return (
@@ -70,7 +69,6 @@ export function StatsView(): JSX.Element {
         <Kpi label="Verlopen" value={overdue} danger={overdue > 0} />
         <Kpi label="Gem. doorlooptijd" value={avgCycle ? formatDuration(avgCycle).replace(/^(\d+)u.*/, (m, h) => (Number(h) > 48 ? `${Math.round(Number(h) / 24)} dagen` : m)) : '–'} />
         <Kpi label="Gearchiveerd" value={board.archived.length} />
-        <Kpi label="Geregistreerde tijd" value={totalTime ? formatDuration(totalTime) : '–'} />
       </div>
 
       {activeSprint && <Burndown board={board} sprint={activeSprint} doneCols={doneCols} />}

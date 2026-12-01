@@ -138,18 +138,6 @@ test('pijltjestoetsen selecteren en verplaatsen kaarten', async () => {
   await expect.poll(async () => (await readCard('mijn-eerste-bord', title)).includes('column: doing')).toBe(true)
 })
 
-test('pomodoro start, toont timer en stopt met registratie', async () => {
-  await page.keyboard.press('p')
-  await expect(page.locator('.timer-widget.pomo')).toBeVisible()
-  await expect(page.locator('.timer-widget .timer-time')).toContainText(/2[45]:/)
-  await page.screenshot({ path: 'test-results/pomodoro.png' })
-  await page.waitForTimeout(6500)
-  await page.locator('.timer-widget .btn.danger').click()
-  await expect(page.locator('.timer-widget')).toHaveCount(0)
-  const title = (await page.locator('.sortable-card.selected .card-title').textContent())!
-  await expect.poll(async () => (await readCard('mijn-eerste-bord', title)).includes('timeLog:')).toBe(true)
-})
-
 test('verwijderen en ongedaan maken herstelt bijlagen', async () => {
   const title = (await page.locator('.sortable-card.selected .card-title').textContent())!
   const card = await readCard('mijn-eerste-bord', title)
@@ -481,4 +469,24 @@ test('afspraak koppelen aan een contact vanuit de Team-tab', async () => {
   await page.locator('.view-tab', { hasText: 'Deadlines' }).click()
   await expect(page.locator('.dl-item', { hasText: 'Afspraak met Dr. de Vries' }).locator('.people-chip', { hasText: 'Sanne' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
+})
+
+test('filters als dropdowns', async () => {
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  await page.locator('.toolbar .btn', { hasText: 'Filter' }).click()
+  const prio = page.locator('.fdrop', { hasText: 'Prioriteit' })
+  await prio.locator('.fdrop-btn').click()
+  await prio.locator('.fdrop-item', { hasText: 'Urgent' }).locator('input').check()
+  // dropdown blijft open tijdens aanvinken, knop toont het aantal
+  await expect(prio.locator('.fdrop-menu')).toBeVisible()
+  await expect(prio.locator('.fdrop-btn')).toContainText('Prioriteit · 1')
+  await page.screenshot({ path: 'test-results/filters.png' })
+  await page.keyboard.press('Escape')
+  await expect(prio.locator('.fdrop-menu')).toHaveCount(0)
+  // alleen urgente kaarten zichtbaar
+  const cards = page.locator('.board .card')
+  const n = await cards.count()
+  for (let k = 0; k < n; k++) await expect(cards.nth(k)).toHaveClass(/prio-urgent/)
+  await page.locator('.filter-bar .btn', { hasText: 'Wissen' }).click()
+  await expect(prio.locator('.fdrop-btn')).not.toHaveClass(/on/)
 })

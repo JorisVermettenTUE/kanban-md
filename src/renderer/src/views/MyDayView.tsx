@@ -133,7 +133,6 @@ export function MyDayView(): JSX.Element {
         )}
         <div className="myday-main">
           <div className="myday-title">
-            {i.timerRunning && <span title="Timer loopt">⏱ </span>}
             {i.title}
           </div>
           <div className="dl-meta">

@@ -7,7 +7,6 @@ import {
   Card,
   Contact,
   Column,
-  CustomTheme,
   DEFAULT_SHORTCUTS,
   Label,
   Priority,
@@ -80,7 +79,7 @@ function pickExtra(data: Data, known: string[]): Data {
 
 const CARD_KEYS = [
   'id', 'title', 'column', 'order', 'labels', 'priority', 'due', 'assignee', 'sprint',
-  'parent', 'cover', 'attachments', 'timeLog', 'timerStart', 'timerMode', 'pomodoros', 'history', 'created',
+  'parent', 'cover', 'attachments', 'history', 'created',
   'updated', 'archived'
 ]
 
@@ -102,14 +101,6 @@ export function parseCard(text: string, file: string): Card {
     parent: str(data.parent),
     cover: str(data.cover),
     attachments: strArr(data.attachments),
-    timeLog: Array.isArray(data.timeLog)
-      ? (data.timeLog as Data[])
-          .filter(isPlainObject)
-          .map((e) => ({ start: String(e.start), end: String(e.end) }))
-      : [],
-    timerStart: str(data.timerStart),
-    timerMode: data.timerMode === 'pomodoro' ? 'pomodoro' : undefined,
-    pomodoros: num(data.pomodoros),
     history: Array.isArray(data.history)
       ? (data.history as Data[])
           .filter(isPlainObject)
@@ -119,7 +110,8 @@ export function parseCard(text: string, file: string): Card {
     updated: str(data.updated) ?? created,
     archived: data.archived === true || data.archived === 'true' ? true : undefined,
     body,
-    extra: pickExtra(data, CARD_KEYS)
+    // oude tijdregistratie (timeLog/pomodoros) blijft als onbekend veld bewaard; een lopende timer niet
+    extra: pickExtra(data, [...CARD_KEYS, 'timerStart', 'timerMode'])
   }
 }
 
@@ -142,10 +134,6 @@ export function serializeCard(card: Card): string {
     parent: card.parent,
     cover: card.cover,
     attachments: card.attachments,
-    timeLog: card.timeLog,
-    timerStart: card.timerStart,
-    timerMode: card.timerStart ? card.timerMode : undefined,
-    pomodoros: card.pomodoros || undefined,
     history: card.history,
     created: card.created,
     updated: card.updated,
@@ -170,7 +158,6 @@ export function newCard(partial: Partial<Card> & { column: string }): Card {
     order: 1000,
     labels: [],
     attachments: [],
-    timeLog: [],
     history: [{ column: partial.column, at: now }],
     created: now,
     updated: now,
@@ -379,7 +366,7 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
   const d = defaultWorkspaceSettings()
   const settings: WorkspaceSettings = {
     ...d,
-    theme: str(data.theme) ?? d.theme,
+    theme: ['light', 'dark', 'system'].includes(str(data.theme) ?? '') ? (str(data.theme) as string) : d.theme,
     accent: str(data.accent) ?? d.accent,
     fontSize: num(data.fontSize) ?? d.fontSize,
     compact: data.compact === true,
@@ -389,8 +376,6 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
       ...DEFAULT_SHORTCUTS,
       ...(isPlainObject(data.shortcuts) ? (data.shortcuts as Record<string, string>) : {})
     },
-    customThemes: Array.isArray(data.customThemes) ? (data.customThemes as CustomTheme[]) : [],
-    customCss: str(data.customCss) ?? '',
     gitAutoCommit: data.gitAutoCommit === true,
     orgName: str(data.orgName) ?? '',
     orgColor: str(data.orgColor) ?? d.orgColor,

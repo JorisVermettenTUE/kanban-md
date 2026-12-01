@@ -88,11 +88,6 @@ export interface BoardMeta {
   extra: Record<string, unknown>
 }
 
-export interface TimeEntry {
-  start: string
-  end: string
-}
-
 export interface ColumnVisit {
   column: string
   at: string
@@ -113,12 +108,6 @@ export interface Card {
   sprint?: string
   parent?: string
   attachments: string[]
-  timeLog: TimeEntry[]
-  timerStart?: string
-  /** 'pomodoro' als de lopende timer een pomodoro is */
-  timerMode?: 'pomodoro'
-  /** aantal afgeronde pomodoro's */
-  pomodoros?: number
   history: ColumnVisit[]
   created: string
   updated: string
@@ -141,14 +130,8 @@ export interface Sprint {
   extra: Record<string, unknown>
 }
 
-export interface CustomTheme {
-  name: string
-  base: 'light' | 'dark'
-  vars: Record<string, string>
-}
-
 export interface WorkspaceSettings {
-  theme: string // 'light' | 'dark' | 'system' | naam van custom thema
+  theme: string // 'light' | 'dark' | 'system'
   accent: string
   fontSize: number
   compact: boolean
@@ -156,8 +139,6 @@ export interface WorkspaceSettings {
   /** nieuwe kaarten automatisch aan userName toewijzen */
   autoAssignMe: boolean
   shortcuts: Record<string, string>
-  customThemes: CustomTheme[]
-  customCss: string
   gitAutoCommit: boolean
   language: 'nl'
   /** naam/kleur/icoon van deze werkruimte, bv. "TU/e" of "Persoonlijk" */
@@ -221,7 +202,6 @@ export interface MyDayItem {
   checklist?: { done: number; total: number }
   eventKind?: EventKind
   people?: string[]
-  timerRunning?: boolean
 }
 
 export interface MyDayResult {
@@ -303,8 +283,6 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   moveDown: 'Shift+ArrowDown',
   archiveCard: 'E',
   deleteCard: 'Delete',
-  toggleTimer: 'T',
-  pomodoro: 'P',
   switchOrg: 'Ctrl+O',
   focus: 'F',
   toggleTheme: 'Ctrl+Shift+L',
@@ -331,8 +309,6 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   moveDown: 'Kaart omlaag',
   archiveCard: 'Geselecteerde kaart archiveren',
   deleteCard: 'Geselecteerde kaart verwijderen',
-  toggleTimer: 'Timer starten/stoppen (geselecteerde kaart)',
-  pomodoro: 'Pomodoro starten (geselecteerde kaart)',
   switchOrg: 'Andere organisatie/werkruimte kiezen',
   focus: 'Focusmodus (geen afleiding)',
   toggleTheme: 'Licht/donker wisselen',
@@ -348,8 +324,6 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     userName: '',
     autoAssignMe: true,
     shortcuts: { ...DEFAULT_SHORTCUTS },
-    customThemes: [],
-    customCss: '',
     gitAutoCommit: false,
     language: 'nl',
     orgName: '',

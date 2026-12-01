@@ -52,14 +52,7 @@ export function CommandPalette(): JSX.Element {
         cmd('archive-done', `🗄 Alle ${doneCards.length} afgeronde kaarten archiveren`, () =>
           void s.updateCards(doneCards.map((c) => ({ ...c, archived: true })), 'afgeronde kaarten archiveren')
         )
-      cmd('auto-archive', auto ? `🗄 Auto-archiveren (nu ${auto} dagen) wijzigen` : '🗄 Auto-archiveren van afgeronde kaarten instellen', () => s.setModal('boardSettings', 'board'))
-      const sel = s.selectedCardId ?? s.openCardId
-      const selCard = sel ? board.cards.find((c) => c.id === sel) : undefined
-      if (selCard) {
-        cmd('pomo', `🍅 Pomodoro starten: ${selCard.title}`, () => void import('../timer').then((t) => t.startTimer(selCard.id, 'pomodoro')))
-        cmd('timer', `⏱ Timer ${selCard.timerStart ? 'stoppen' : 'starten'}: ${selCard.title}`, () => void import('../timer').then((t) => t.toggleTimer(selCard.id)))
-      }
-    }
+      cmd('auto-archive', auto ? `🗄 Auto-archiveren (nu ${auto} dagen) wijzigen` : '🗄 Auto-archiveren van afgeronde kaarten instellen', () => s.setModal('boardSettings', 'board'))    }
     cmd('theme', '🌓 Licht/donker wisselen', () => s.toggleTheme(), s.ws?.settings.shortcuts.toggleTheme)
     cmd('focus', '🎯 Focusmodus (geen afleiding)', () => s.openFocus(), s.ws?.settings.shortcuts.focus)
     cmd('reveal', '📂 Werkmap openen in Verkenner', () => void window.api.workspace.reveal())

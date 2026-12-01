@@ -5,7 +5,6 @@ import { useStore } from '../store'
 import { ContextMenu } from './ContextMenu'
 import { AssigneePicker } from './AssigneePicker'
 import { PRIORITY_META, textColorFor } from './ui'
-import { startTimer, stopTimer } from '../timer'
 import { addToGoogle, addToOutlook } from '../calendar'
 
 function plusDays(n: number): string {
@@ -173,14 +172,6 @@ export function CardMenu(): JSX.Element | null {
           )}
 
           <hr />
-          {card.timerStart ? (
-            <button onClick={run(() => void stopTimer(card.id))}>■ Timer stoppen</button>
-          ) : (
-            <>
-              <button onClick={run(() => void startTimer(card.id))}>▶ Timer starten</button>
-              <button onClick={run(() => void startTimer(card.id, 'pomodoro'))}>🍅 Pomodoro starten</button>
-            </>
-          )}
           <button
             onClick={run(async () => {
               const sub = await s.createCard({ title: 'Nieuwe subtaak', column: meta.columns[0]?.id, parent: card.id, sprint: card.sprint })

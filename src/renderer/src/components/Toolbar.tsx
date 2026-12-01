@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore, View } from '../store'
-import { InlineEdit, Menu, PRIORITY_META } from './ui'
+import { Avatar, InlineEdit, Menu, PRIORITY_META } from './ui'
 import { allAssignees, filterActive } from '../filter'
 import { CardFilter, PRIORITIES, Priority, SwimlaneMode } from '@shared/types'
 
@@ -126,95 +126,116 @@ export function Toolbar(): JSX.Element {
 
       {showFilter && (
         <div className="filter-bar">
-          <div className="filter-group">
-            <span className="muted small">Labels</span>
+          <FilterDropdown label="Labels" count={f.labels?.length}>
+            {meta.labels.length === 0 && <div className="muted small fdrop-empty">Geen labels</div>}
             {meta.labels.map((l) => (
-              <button
-                key={l.id}
-                className={`chip ${f.labels?.includes(l.id) ? 'on' : ''}`}
-                style={{ ['--chip' as string]: l.color }}
-                onClick={() => setF({ labels: toggleIn(f.labels, l.id) })}
-              >
-                {l.name}
-              </button>
+              <label key={l.id} className="fdrop-item">
+                <input type="checkbox" checked={!!f.labels?.includes(l.id)} onChange={() => setF({ labels: toggleIn(f.labels, l.id) })} />
+                <span className="dot" style={{ background: l.color }} /> {l.name}
+              </label>
             ))}
-          </div>
-          <div className="filter-group">
-            <span className="muted small">Prioriteit</span>
+          </FilterDropdown>
+          <FilterDropdown label="Prioriteit" count={f.priorities?.length}>
             {PRIORITIES.map((p) => (
-              <button
-                key={p}
-                className={`chip ${f.priorities?.includes(p) ? 'on' : ''}`}
-                style={{ ['--chip' as string]: PRIORITY_META[p].color }}
-                onClick={() => setF({ priorities: toggleIn<Priority>(f.priorities, p) })}
-              >
-                {PRIORITY_META[p].icon} {PRIORITY_META[p].label}
-              </button>
+              <label key={p} className="fdrop-item">
+                <input type="checkbox" checked={!!f.priorities?.includes(p)} onChange={() => setF({ priorities: toggleIn<Priority>(f.priorities, p) })} />
+                <span style={{ color: PRIORITY_META[p].color }}>{PRIORITY_META[p].icon}</span> {PRIORITY_META[p].label}
+              </label>
             ))}
-          </div>
-          {allAssignees(board).length > 0 && (
-            <div className="filter-group">
-              <span className="muted small">Persoon</span>
-              {allAssignees(board).map((a) => (
-                <button
-                  key={a}
-                  className={`chip ${f.assignees?.includes(a) ? 'on' : ''}`}
-                  onClick={() => setF({ assignees: toggleIn(f.assignees, a) })}
-                >
-                  @{a}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="filter-group">
-            <span className="muted small">Deadline</span>
-            {(
-              [
-                ['any', 'Alle'],
-                ['overdue', 'Verlopen'],
-                ['week', 'Binnen 7 dagen'],
-                ['none', 'Geen deadline']
-              ] as const
-            ).map(([v, l]) => (
-              <button key={v} className={`chip ${(f.due ?? 'any') === v ? 'on' : ''}`} onClick={() => setF({ due: v })}>
-                {l}
-              </button>
+          </FilterDropdown>
+          <FilterDropdown label="Persoon" count={f.assignees?.length}>
+            <label className="fdrop-item">
+              <input type="checkbox" checked={!!f.assignees?.includes('')} onChange={() => setF({ assignees: toggleIn(f.assignees, '') })} />
+              <span className="muted">Niet toegewezen</span>
+            </label>
+            {allAssignees(board).map((a) => (
+              <label key={a} className="fdrop-item">
+                <input type="checkbox" checked={!!f.assignees?.includes(a)} onChange={() => setF({ assignees: toggleIn(f.assignees, a) })} />
+                <Avatar name={a} size={18} /> {a}
+              </label>
             ))}
-          </div>
-          <div className="filter-group">
-            <span className="muted small">Swimlanes</span>
-            <select
-              className="select"
-              value={meta.settings.swimlanes}
-              onChange={(e) =>
-                void s.saveMeta({ ...meta, settings: { ...meta.settings, swimlanes: e.target.value as SwimlaneMode } })
-              }
-            >
-              <option value="none">Geen</option>
-              <option value="assignee">Per persoon</option>
-              <option value="priority">Per prioriteit</option>
-              <option value="label">Per label</option>
-            </select>
-          </div>
-          <div className="filter-group">
+          </FilterDropdown>
+          <FilterDropdown label="Deadline" count={f.due && f.due !== 'any' ? 1 : 0} valueLabel={DUE_LABELS[f.due ?? 'any']}>
+            {(Object.keys(DUE_LABELS) as (keyof typeof DUE_LABELS)[]).map((v) => (
+              <label key={v} className="fdrop-item">
+                <input type="radio" name="due" checked={(f.due ?? 'any') === v} onChange={() => setF({ due: v })} /> {DUE_LABELS[v]}
+              </label>
+            ))}
+          </FilterDropdown>
+          <FilterDropdown label="Indeling" count={meta.settings.swimlanes !== 'none' ? 1 : 0} valueLabel={LANE_LABELS[meta.settings.swimlanes]}>
+            {(Object.keys(LANE_LABELS) as SwimlaneMode[]).map((v) => (
+              <label key={v} className="fdrop-item">
+                <input
+                  type="radio"
+                  name="lanes"
+                  checked={meta.settings.swimlanes === v}
+                  onChange={() => void s.saveMeta({ ...meta, settings: { ...meta.settings, swimlanes: v } })}
+                />{' '}
+                {LANE_LABELS[v]}
+              </label>
+            ))}
+          </FilterDropdown>
+          <FilterDropdown label="★ Opgeslagen">
+            {meta.settings.savedFilters.length === 0 && <div className="muted small fdrop-empty">Nog geen opgeslagen filters</div>}
             {meta.settings.savedFilters.map((sf, i) => (
-              <button key={i} className="chip saved" onClick={() => s.setFilter(sf.filter)} title="Opgeslagen filter toepassen">
+              <button key={i} className="fdrop-item" onClick={() => s.setFilter(sf.filter)}>
                 ★ {sf.name}
               </button>
             ))}
             {filterActive(f) && (
               <>
-                <button className="btn small" onClick={saveFilter}>
-                  ★ Opslaan
-                </button>
-                <button className="btn small" onClick={() => s.setFilter({})}>
-                  Wissen
+                <hr />
+                <button className="fdrop-item" onClick={saveFilter}>
+                  ＋ Huidig filter opslaan
                 </button>
               </>
             )}
-          </div>
+          </FilterDropdown>
+          {filterActive(f) && (
+            <button className="btn small" onClick={() => s.setFilter({})}>
+              ✕ Wissen
+            </button>
+          )}
         </div>
       )}
+    </div>
+  )
+}
+
+const DUE_LABELS = { any: 'Alle', overdue: 'Verlopen', week: 'Binnen 7 dagen', none: 'Geen deadline' } as const
+const LANE_LABELS: Record<SwimlaneMode, string> = { none: 'Geen rijen', assignee: 'Rij per persoon', priority: 'Rij per prioriteit', label: 'Rij per label' }
+
+/** Knop met uitklaplijst; blijft open tijdens het aanvinken, sluit bij klik buiten of Esc. */
+function FilterDropdown(props: { label: string; count?: number; valueLabel?: string; children: React.ReactNode }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', down)
+    window.addEventListener('keydown', key, true)
+    return () => {
+      window.removeEventListener('mousedown', down)
+      window.removeEventListener('keydown', key, true)
+    }
+  }, [open])
+  const active = !!props.count
+  return (
+    <div className="fdrop" ref={ref}>
+      <button className={`fdrop-btn ${active ? 'on' : ''} ${open ? 'open' : ''}`} onClick={() => setOpen(!open)}>
+        {props.label}
+        {active && (props.valueLabel ? `: ${props.valueLabel}` : ` · ${props.count}`)}
+        <span className="fdrop-caret">▾</span>
+      </button>
+      {open && <div className="menu fdrop-menu">{props.children}</div>}
     </div>
   )
 }

@@ -2,7 +2,6 @@ import { memo } from 'react'
 import { useStore } from '../store'
 import type { BoardData, Card } from '@shared/types'
 import { checklistStats, splitBody } from '@shared/body'
-import { formatDuration } from '@shared/util'
 import { Avatar, formatDate, hueFor, isImage, PRIORITY_META, textColorFor } from './ui'
 
 /** Vaste kleur per "familie" (hoofdtaak + subtaken), zodat je ze over kolommen heen herkent. */
@@ -30,7 +29,6 @@ export const CardTile = memo(function CardTile(props: {
   const subtasks = board.cards.filter((c) => c.parent === card.id)
   const subDone = subtasks.filter((c) => meta.columns.find((x) => x.id === c.column)?.done).length
   const parent = card.parent ? board.cards.find((c) => c.id === card.parent) : undefined
-  const tracked = card.timeLog.reduce((sum, e) => sum + (Date.parse(e.end) - Date.parse(e.start)), 0)
   const sprint = card.sprint ? board.sprints.find((s) => s.slug === card.sprint) : undefined
   const familyId = parent ? parent.id : subtasks.length ? card.id : undefined
   const famColor = familyId ? familyColor(familyId) : undefined
@@ -131,12 +129,6 @@ export const CardTile = memo(function CardTile(props: {
         {d.comments && comments.length > 0 && (
           <span className="badge" title="Opmerkingen">
             💬 {comments.length}
-          </span>
-        )}
-        {card.timerStart && <span className="badge timer-on" title="Timer loopt">⏱</span>}
-        {!card.timerStart && tracked > 0 && (
-          <span className="badge" title="Geregistreerde tijd">
-            ⏱ {formatDuration(tracked)}
           </span>
         )}
         {sprint && board.meta.settings.sprintsEnabled && (

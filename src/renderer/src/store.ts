@@ -48,8 +48,6 @@ interface State {
   focusBreak: { until: number; minutes: number; long: boolean } | null
   /** "Mijn dag" open i.p.v. een bord */
   myDay: boolean
-  pomoBreak: { until: number; long: boolean; cardId: string; minutes: number } | null
-  pomoNext: string | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -97,8 +95,6 @@ interface State {
   setMyDay(on: boolean): void
   openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
-  setPomoBreak(b: State['pomoBreak']): void
-  setPomoNext(id: string | null): void
   toggleTheme(): void
   closeCardMenu(): void
   autoArchive(): Promise<void>
@@ -180,8 +176,6 @@ export const useStore = create<State>((set, get) => {
     focusSession: null,
     focusBreak: null,
     myDay: false,
-    pomoBreak: null,
-    pomoNext: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -475,7 +469,7 @@ export const useStore = create<State>((set, get) => {
     async duplicateCard(id) {
       const card = findCard(get().board, id)
       if (!card) return
-      const { id: _id, file: _f, created: _c, updated: _u, history: _h, timeLog: _t, timerStart: _ts, attachments: _a, cover: _cv, ...rest } = card
+      const { id: _id, file: _f, created: _c, updated: _u, history: _h, attachments: _a, cover: _cv, ...rest } = card
       const copy = await get().createCard({ ...rest, title: `${card.title} (kopie)`, order: card.order + 1, archived: undefined }, false)
       if (copy) set({ openCardId: copy.id })
     },
@@ -591,8 +585,6 @@ export const useStore = create<State>((set, get) => {
         set({ openCardId: item.id, selectedCardId: item.id })
       }
     },
-    setPomoBreak: (pomoBreak) => set(pomoBreak ? { pomoBreak, pomoNext: null } : { pomoBreak }),
-    setPomoNext: (pomoNext) => set({ pomoNext }),
     toggleTheme() {
       const ws = get().ws
       if (!ws) return
@@ -615,7 +607,7 @@ export const useStore = create<State>((set, get) => {
         for (let i = c.history.length - 1; i >= 0; i--) if (c.history[i].column === c.column) return Date.parse(c.history[i].at)
         return Date.parse(c.updated)
       }
-      const old = board.cards.filter((c) => doneCols.has(c.column) && !c.timerStart && lastEntered(c) < cutoff)
+      const old = board.cards.filter((c) => doneCols.has(c.column) && lastEntered(c) < cutoff)
       if (!old.length) return
       autoArchiving = true
       try {
