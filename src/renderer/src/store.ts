@@ -43,8 +43,8 @@ interface State {
   /** focusmodus open; cardId null = nog een kaart kiezen */
   /** focusscherm open */
   focusOpen: boolean
-  /** lopende focusronde; minutes 0 = zonder eindtijd */
-  focusSession: { start: number; minutes: number } | null
+  /** lopende focusronde; minutes 0 = timer zonder eindtijd; pausedAt gezet = gepauzeerd */
+  focusSession: { start: number; minutes: number; pausedAt?: number; pausedMs: number } | null
   focusBreak: { until: number; minutes: number; long: boolean } | null
   /** "Mijn dag" open i.p.v. een bord */
   myDay: boolean

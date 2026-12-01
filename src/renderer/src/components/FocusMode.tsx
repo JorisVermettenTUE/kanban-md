@@ -27,6 +27,23 @@ function addRound(): number {
   return n
 }
 
+type Session = { start: number; minutes: number; pausedAt?: number; pausedMs: number }
+
+/** Verstreken focustijd, zonder de gepauzeerde tijd. */
+export function focusElapsed(s: Session, now: number): number {
+  return Math.max(0, (s.pausedAt ?? now) - s.start - s.pausedMs)
+}
+
+export function pauseFocus(): void {
+  const s = useStore.getState().focusSession
+  if (s && !s.pausedAt) useStore.getState().setFocus({ focusSession: { ...s, pausedAt: Date.now() } })
+}
+
+export function resumeFocus(): void {
+  const s = useStore.getState().focusSession
+  if (s?.pausedAt) useStore.getState().setFocus({ focusSession: { ...s, pausedMs: s.pausedMs + (Date.now() - s.pausedAt), pausedAt: undefined } })
+}
+
 /** Houdt de focus-timer bij (ook als het scherm dicht is): einde van een ronde → pauze, einde pauze → melding. */
 export function useFocusEngine(): void {
   const session = useStore((s) => s.focusSession)
@@ -36,8 +53,8 @@ export function useFocusEngine(): void {
   const ending = useRef(false)
 
   useEffect(() => {
-    if (!session || !session.minutes || ending.current) return
-    if (now - session.start < session.minutes * 60000) return
+    if (!session || !session.minutes || session.pausedAt || ending.current) return
+    if (focusElapsed(session, now) < session.minutes * 60000) return
     ending.current = true
     const rounds = addRound()
     const long = rounds % 4 === 0
@@ -71,7 +88,7 @@ export function FocusMode(): JSX.Element {
   const now = useNow(true)
   const rounds = readRounds()
 
-  const start = (mins: number): void => setFocus({ focusSession: { start: Date.now(), minutes: mins }, focusBreak: null })
+  const start = (mins: number): void => setFocus({ focusSession: { start: Date.now(), minutes: mins, pausedMs: 0 }, focusBreak: null })
   const stop = (): void => setFocus({ focusSession: null })
 
   // schermvullend zolang de focusmodus open is
@@ -88,7 +105,9 @@ export function FocusMode(): JSX.Element {
       } else if (e.key === ' ') {
         e.preventDefault()
         const st = useStore.getState()
-        if (st.focusSession) stop()
+        if (st.focusSession?.pausedAt) resumeFocus()
+        else if (st.focusSession) pauseFocus()
+        else if (st.focusBreak) setFocus({ focusBreak: null })
         else start(minutes)
       }
     }
@@ -101,7 +120,7 @@ export function FocusMode(): JSX.Element {
   let caption: string
   let ring = 'var(--accent)'
   if (session) {
-    const elapsed = Math.max(0, now - session.start)
+    const elapsed = focusElapsed(session, now)
     if (session.minutes) {
       big = mmss(session.minutes * 60000 - elapsed)
       pct = Math.min(1, elapsed / (session.minutes * 60000))
@@ -109,7 +128,11 @@ export function FocusMode(): JSX.Element {
     } else {
       big = mmss(elapsed)
       pct = (elapsed % 3600000) / 3600000
-      caption = 'Focus · zonder eindtijd'
+      caption = 'Timer'
+    }
+    if (session.pausedAt) {
+      caption = 'Gepauzeerd'
+      ring = 'var(--warn)'
     }
   } else if (brk) {
     big = mmss(brk.until - now)
@@ -118,7 +141,7 @@ export function FocusMode(): JSX.Element {
     ring = 'var(--ok)'
   } else {
     big = mmss(minutes * 60000)
-    caption = rounds ? 'Klaar voor de volgende ronde?' : 'Klaar om te beginnen?'
+    caption = minutes ? (rounds ? 'Klaar voor de volgende ronde?' : 'Klaar om te beginnen?') : 'Timer telt op vanaf 0'
   }
 
   const R = 130
@@ -148,9 +171,20 @@ export function FocusMode(): JSX.Element {
         </div>
 
         {session ? (
-          <button className="btn big" onClick={stop}>
-            ■ Stoppen
-          </button>
+          <div className="focus-buttons">
+            {session.pausedAt ? (
+              <button className="btn big primary" onClick={resumeFocus}>
+                ▶ Hervatten
+              </button>
+            ) : (
+              <button className="btn big" onClick={pauseFocus}>
+                ⏸ Pauzeren
+              </button>
+            )}
+            <button className="btn big" onClick={stop}>
+              ■ Stoppen
+            </button>
+          </div>
         ) : brk ? (
           <button className="btn big" onClick={() => setFocus({ focusBreak: null })}>
             Pauze overslaan
@@ -163,16 +197,16 @@ export function FocusMode(): JSX.Element {
                   {m} min
                 </button>
               ))}
+              <button className={`chip ${minutes === 0 ? 'on' : ''}`} onClick={() => setMinutes(0)} title="Telt op vanaf 0, zonder eindtijd">
+                ⏱ Timer
+              </button>
             </div>
             <button className="btn big primary" onClick={() => start(minutes)}>
-              ▶ Start focus
-            </button>
-            <button className="link-btn" onClick={() => start(0)}>
-              of zonder eindtijd
+              ▶ {minutes ? 'Start focus' : 'Start timer'}
             </button>
           </>
         )}
-        <div className="muted small">Spatiebalk = start / stop · Esc = sluiten</div>
+        <div className="muted small">Spatiebalk = start / pauze / hervatten · Esc = sluiten</div>
       </div>
     </div>
   )
@@ -188,16 +222,22 @@ export function FocusMini(): JSX.Element | null {
   const { openFocus, setFocus } = useStore.getState()
   const text = session
     ? session.minutes
-      ? mmss(session.minutes * 60000 - (now - session.start))
-      : mmss(now - session.start)
+      ? mmss(session.minutes * 60000 - focusElapsed(session, now))
+      : mmss(focusElapsed(session, now))
     : mmss(brk!.until - now)
+  const paused = !!session?.pausedAt
   return (
-    <div className={`timer-widget focus-mini ${brk ? 'break' : ''}`}>
-      <span className="timer-icon">{brk ? '☕' : '🎯'}</span>
+    <div className={`timer-widget focus-mini ${brk ? 'break' : ''} ${paused ? 'paused' : ''}`}>
+      <span className="timer-icon">{brk ? '☕' : paused ? '⏸' : session?.minutes ? '🎯' : '⏱'}</span>
       <div className="timer-info" onClick={openFocus} title="Focusscherm openen">
-        <div className="timer-title">{brk ? 'Pauze' : 'Focus'}</div>
+        <div className="timer-title">{brk ? 'Pauze' : paused ? 'Gepauzeerd' : session?.minutes ? 'Focus' : 'Timer'}</div>
         <div className="timer-time mono">{text}</div>
       </div>
+      {session && (
+        <button className="btn small" onClick={paused ? resumeFocus : pauseFocus} title={paused ? 'Hervatten' : 'Pauzeren'}>
+          {paused ? '▶' : '⏸'}
+        </button>
+      )}
       <button className="btn small" onClick={openFocus} title="Focusscherm openen">
         ⛶
       </button>

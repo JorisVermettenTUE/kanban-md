@@ -3104,3 +3104,11 @@ body.capture-body {
 .focus-mini:has(~ .timer-widget) {
   bottom: 84px;
 }
+
+.focus-buttons {
+  display: flex;
+  gap: 10px;
+}
+.timer-widget.focus-mini.paused {
+  border-left-color: var(--warn);
+}

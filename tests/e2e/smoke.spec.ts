@@ -334,6 +334,14 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await overlay.locator('.btn.primary', { hasText: 'Start focus' }).click()
   await expect(overlay.locator('.focus-time')).toContainText(/1[45]:/)
   await expect(page.locator('.toasts .toast')).toHaveCount(0)
+  // pauzeren en hervatten
+  await overlay.locator('.btn', { hasText: 'Pauzeren' }).click()
+  await expect(overlay.locator('.focus-time')).toContainText('Gepauzeerd')
+  const frozen = await overlay.locator('.focus-time .mono').textContent()
+  await page.waitForTimeout(2200)
+  await expect(overlay.locator('.focus-time .mono')).toHaveText(frozen!)
+  await overlay.locator('.btn', { hasText: 'Hervatten' }).click()
+  await expect(overlay.locator('.focus-time')).toContainText('Focus')
   await page.screenshot({ path: 'test-results/focus.png' })
   // sluiten: timer loopt door als klein blokje
   await page.keyboard.press('Escape')
@@ -342,6 +350,15 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await expect(mini).toBeVisible()
   await mini.locator('.btn.danger').click()
   await expect(mini).toHaveCount(0)
+  // Timer-knop (telt op) naast de minuten
+  await page.keyboard.press('f')
+  await overlay.locator('.chip', { hasText: 'Timer' }).click()
+  await overlay.locator('.btn.primary', { hasText: 'Start timer' }).click()
+  await page.waitForTimeout(1500)
+  await expect(overlay.locator('.focus-time .mono')).toHaveText(/00:0[1-3]/)
+  await page.screenshot({ path: 'test-results/focus-timer.png' })
+  await overlay.locator('.btn', { hasText: 'Stoppen' }).click()
+  await page.keyboard.press('Escape')
 })
 
 test('Mijn dag: eigen kaarten met deadline over borden heen', async () => {
