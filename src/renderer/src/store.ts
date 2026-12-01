@@ -43,6 +43,8 @@ interface State {
   /** focusmodus open; cardId null = nog een kaart kiezen */
   /** focusscherm open */
   focusOpen: boolean
+  /** focus als klein zwevend venster */
+  focusCompact: boolean
   /** lopende focusronde; minutes 0 = timer zonder eindtijd; pausedAt gezet = gepauzeerd */
   focusSession: { start: number; minutes: number; pausedAt?: number; pausedMs: number } | null
   focusBreak: { until: number; minutes: number; long: boolean } | null
@@ -91,7 +93,7 @@ interface State {
   setHoverFamily(id: string | null): void
   openCardMenu(id: string, x: number, y: number): void
   openFocus(): void
-  setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak'>>): void
+  setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak' | 'focusCompact'>>): void
   setMyDay(on: boolean): void
   openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
@@ -173,6 +175,7 @@ export const useStore = create<State>((set, get) => {
     hoverFamily: null,
     cardMenu: null,
     focusOpen: false,
+    focusCompact: false,
     focusSession: null,
     focusBreak: null,
     myDay: false,
@@ -571,8 +574,8 @@ export const useStore = create<State>((set, get) => {
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
-    openFocus: () => set({ focusOpen: true, openCardId: null, cardMenu: null, modal: null }),
-    closeFocus: () => set({ focusOpen: false }),
+    openFocus: () => set({ focusOpen: true, focusCompact: false, openCardId: null, cardMenu: null, modal: null }),
+    closeFocus: () => set({ focusOpen: false, focusCompact: false }),
     setFocus: (p) => set(p),
     setMyDay: (myDay) => set({ myDay, openCardId: null }),
     async openItem(item) {

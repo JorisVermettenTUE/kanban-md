@@ -61,7 +61,7 @@ const api: Api = {
   app: {
     getPrefs: inv('app:getPrefs') as Api['app']['getPrefs'],
     setPrefs: inv('app:setPrefs') as Api['app']['setPrefs'],
-    setFullScreen: inv('app:setFullScreen') as Api['app']['setFullScreen']
+    focusWindow: inv('app:focusWindow') as Api['app']['focusWindow']
   },
   capture: {
     context: inv('capture:context') as Api['capture']['context'],

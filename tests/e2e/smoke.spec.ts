@@ -331,6 +331,17 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await overlay.locator('.btn', { hasText: 'Hervatten' }).click()
   await expect(overlay.locator('.focus-time')).toContainText('Focus')
   await page.screenshot({ path: 'test-results/focus.png' })
+  // klein zwevend venster met alleen de timer
+  await overlay.locator('.btn', { hasText: 'Klein venster' }).click()
+  const compact = page.locator('.focus-compact')
+  await expect(compact).toBeVisible()
+  await expect
+    .poll(() => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return w.getBounds().width < 400 && w.isAlwaysOnTop() }))
+    .toBe(true)
+  await page.screenshot({ path: 'test-results/focus-klein.png' })
+  await compact.locator('.icon-btn', { hasText: '⤢' }).click()
+  await expect(overlay).toBeVisible()
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isAlwaysOnTop())).toBe(false)
   // sluiten: timer loopt door als klein blokje
   await page.keyboard.press('Escape')
   await expect(overlay).toHaveCount(0)

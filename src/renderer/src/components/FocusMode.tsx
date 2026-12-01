@@ -83,6 +83,7 @@ export function FocusMode(): JSX.Element {
   const session = useStore((s) => s.focusSession)
   const brk = useStore((s) => s.focusBreak)
   const settings = useStore((s) => s.ws!.settings)
+  const compact = useStore((s) => s.focusCompact)
   const { closeFocus, setFocus } = useStore.getState()
   const [minutes, setMinutes] = useState(() => (DURATIONS.includes(settings.pomodoroWork) ? settings.pomodoroWork : 25))
   const now = useNow(true)
@@ -91,17 +92,18 @@ export function FocusMode(): JSX.Element {
   const start = (mins: number): void => setFocus({ focusSession: { start: Date.now(), minutes: mins, pausedMs: 0 }, focusBreak: null })
   const stop = (): void => setFocus({ focusSession: null })
 
-  // schermvullend zolang de focusmodus open is
+  // schermvullend, of klein zwevend venster; bij sluiten terug naar normaal
   useEffect(() => {
-    void window.api.app.setFullScreen(true)
-    return () => void window.api.app.setFullScreen(false)
-  }, [])
+    void window.api.app.focusWindow(compact ? 'compact' : 'full')
+  }, [compact])
+  useEffect(() => () => void window.api.app.focusWindow('normal'), [])
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        closeFocus()
+        if (useStore.getState().focusCompact) setFocus({ focusCompact: false })
+        else closeFocus()
       } else if (e.key === ' ') {
         e.preventDefault()
         const st = useStore.getState()
@@ -147,12 +149,57 @@ export function FocusMode(): JSX.Element {
   const R = 130
   const C = 2 * Math.PI * R
 
+  if (compact) {
+    return (
+      <div className="focus-compact" style={{ ['--ring' as string]: ring }}>
+        <div className="focus-compact-time mono">{big}</div>
+        <div className="focus-compact-bar">
+          <div style={{ transform: `scaleX(${pct})` }} />
+        </div>
+        <div className="focus-compact-row">
+          <span className="muted small">{caption}</span>
+          <span className="spacer" />
+          {session ? (
+            <>
+              {session.pausedAt ? (
+                <button className="icon-btn" onClick={resumeFocus} title="Hervatten">
+                  ▶
+                </button>
+              ) : (
+                <button className="icon-btn" onClick={pauseFocus} title="Pauzeren">
+                  ⏸
+                </button>
+              )}
+              <button className="icon-btn" onClick={stop} title="Stoppen">
+                ■
+              </button>
+            </>
+          ) : brk ? (
+            <button className="icon-btn" onClick={() => setFocus({ focusBreak: null })} title="Pauze overslaan">
+              ⏭
+            </button>
+          ) : (
+            <button className="icon-btn" onClick={() => start(minutes)} title={minutes ? `Start ${minutes} min focus` : 'Start timer'}>
+              ▶
+            </button>
+          )}
+          <button className="icon-btn" onClick={() => setFocus({ focusCompact: false })} title="Groot (Esc)">
+            ⤢
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="focus-overlay">
       <div className="focus-top">
         <span className="muted">🎯 Focus · meldingen staan uit</span>
         <span className="spacer" />
         {rounds > 0 && <span className="muted small">{rounds} ronde{rounds === 1 ? '' : 's'} vandaag</span>}
+        <button className="btn small" onClick={() => setFocus({ focusCompact: true })} title="Klein zwevend venster met alleen de timer">
+          ⤡ Klein venster
+        </button>
         <button className="btn small" onClick={closeFocus} title="Sluiten (Esc). Een lopende timer loopt door.">
           ✕ Sluiten
         </button>

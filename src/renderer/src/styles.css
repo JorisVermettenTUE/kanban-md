@@ -3175,3 +3175,47 @@ body.capture-body {
 .fdrop-empty {
   padding: 6px 10px;
 }
+
+/* ===== Focus als klein zwevend venster ===== */
+.focus-compact {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: var(--bg-elev);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 14px;
+  gap: 8px;
+  -webkit-app-region: drag;
+}
+.focus-compact button {
+  -webkit-app-region: no-drag;
+}
+.focus-compact-time {
+  font-size: 44px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1;
+}
+.focus-compact-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.focus-compact-bar > div {
+  height: 100%;
+  width: 100%;
+  background: var(--ring);
+  transform-origin: left center;
+}
+.focus-compact-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.focus-compact-row .icon-btn {
+  font-size: 16px;
+  padding: 4px 8px;
+}

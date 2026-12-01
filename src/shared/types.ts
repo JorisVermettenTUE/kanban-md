@@ -416,7 +416,8 @@ export interface Api {
   app: {
     getPrefs(): Promise<AppPrefs>
     setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>
-    setFullScreen(on: boolean): Promise<void>
+    /** vensterstand voor de focusmodus */
+    focusWindow(mode: 'normal' | 'full' | 'compact'): Promise<void>
   }
   capture: {
     context(): Promise<CaptureContext>

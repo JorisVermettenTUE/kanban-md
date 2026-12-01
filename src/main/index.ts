@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, screen, shell } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
@@ -72,6 +72,50 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
 function need(): WorkspaceStore {
   if (!store) throw new Error('Geen werkruimte geopend')
   return store
+}
+
+// ---------- vensterstand voor de focusmodus ----------
+type FocusWindowMode = 'normal' | 'full' | 'compact'
+let focusMode: FocusWindowMode = 'normal'
+let savedBounds: Electron.Rectangle | null = null
+let savedMaximized = false
+
+function leaveFullScreen(w: BrowserWindow): Promise<void> {
+  if (!w.isFullScreen()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = (): void => resolve()
+    w.once('leave-full-screen', done)
+    w.setFullScreen(false)
+    setTimeout(done, 600)
+  })
+}
+
+/** normal = gewoon venster, full = schermvullend, compact = klein zwevend venster rechtsonder */
+async function setFocusWindow(mode: FocusWindowMode): Promise<void> {
+  const w = win
+  if (!w || mode === focusMode) return
+  // uit de kleine stand: terug naar de oude grootte
+  if (focusMode === 'compact') {
+    w.setAlwaysOnTop(false)
+    w.setMinimumSize(720, 480)
+    if (savedBounds) w.setBounds(savedBounds)
+    if (savedMaximized) w.maximize()
+  }
+  if (mode === 'compact') {
+    await leaveFullScreen(w)
+    savedMaximized = w.isMaximized()
+    if (savedMaximized) w.unmaximize()
+    savedBounds = w.getNormalBounds()
+    const wa = screen.getDisplayMatching(w.getBounds()).workArea
+    w.setMinimumSize(240, 150)
+    w.setBounds({ width: 300, height: 190, x: wa.x + wa.width - 316, y: wa.y + wa.height - 206 })
+    w.setAlwaysOnTop(true, 'floating')
+  } else if (mode === 'full') {
+    w.setFullScreen(true)
+  } else {
+    await leaveFullScreen(w)
+  }
+  focusMode = mode
 }
 
 // ---------- IPC ----------
@@ -204,9 +248,7 @@ function registerIpc(): void {
   h('event:delete', (board: string, ev: BoardEvent) => need().deleteEvent(board, ev))
 
 
-  h('app:setFullScreen', (on: boolean) => {
-    win?.setFullScreen(!!on)
-  })
+  h('app:focusWindow', (mode: FocusWindowMode) => setFocusWindow(mode))
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })
@@ -241,7 +283,8 @@ async function createWindow(): Promise<void> {
   })
   win.on('close', (e) => {
     if (!win) return
-    const bounds = win.getNormalBounds()
+    // in de kleine focusstand de echte venstergrootte bewaren
+    const bounds = focusMode === 'compact' && savedBounds ? savedBounds : win.getNormalBounds()
     void updateConfig((c) => (c.bounds = { ...bounds, maximized: win?.isMaximized() }))
     // sluiten = naar het systeemvak, zodat de sneltoets voor Snel vastleggen blijft werken
     // (moet synchroon beslist worden, anders sluit Windows het venster al)
