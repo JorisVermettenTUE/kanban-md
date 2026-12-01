@@ -335,9 +335,14 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await overlay.locator('.btn', { hasText: 'Klein venster' }).click()
   const compact = page.locator('.focus-compact')
   await expect(compact).toBeVisible()
+  // Windows zet het venster soms vlak daarna weer groot: dat moet teruggezet worden naar klein
+  await page.waitForTimeout(300)
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 0, width: 1400, height: 800 }))
   await expect
     .poll(() => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return w.getBounds().width < 400 && w.isAlwaysOnTop() }))
     .toBe(true)
+  await page.waitForTimeout(800)
+  expect(await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; const b = w.getBounds(); return b.width < 400 && b.height < 300 && !w.isMaximized() && !w.isFullScreen() })).toBe(true)
   await page.screenshot({ path: 'test-results/focus-klein.png' })
   await compact.locator('.icon-btn', { hasText: '⤢' }).click()
   await expect(overlay).toBeVisible()
@@ -347,6 +352,10 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await expect(overlay).toHaveCount(0)
   const mini = page.locator('.focus-mini')
   await expect(mini).toBeVisible()
+  // na sluiten: niet schermvullend en niet meer bovenop
+  await expect
+    .poll(() => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return [w.isFullScreen(), w.isAlwaysOnTop()].join() }))
+    .toBe('false,false')
   await mini.locator('.btn.danger').click()
   await expect(mini).toHaveCount(0)
   // Timer-knop (telt op) naast de minuten

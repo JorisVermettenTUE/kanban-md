@@ -80,18 +80,65 @@ let focusMode: FocusWindowMode = 'normal'
 let savedBounds: Electron.Rectangle | null = null
 let savedMaximized = false
 
-function leaveFullScreen(w: BrowserWindow): Promise<void> {
-  if (!w.isFullScreen()) return Promise.resolve()
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/** Wacht op een venster-event, met een maximale wachttijd. */
+function waitFor(w: BrowserWindow, event: 'leave-full-screen' | 'unmaximize', act: () => void, ms = 700): Promise<void> {
   return new Promise((resolve) => {
-    const done = (): void => resolve()
-    w.once('leave-full-screen', done)
-    w.setFullScreen(false)
-    setTimeout(done, 600)
+    let done = false
+    const finish = (): void => {
+      if (done) return
+      done = true
+      resolve()
+    }
+    w.once(event as 'unmaximize', finish)
+    act()
+    setTimeout(finish, ms)
   })
 }
 
+async function leaveFullScreen(w: BrowserWindow): Promise<void> {
+  if (!w.isFullScreen()) return
+  await waitFor(w, 'leave-full-screen', () => w.setFullScreen(false))
+  // Windows zet een eerder gemaximaliseerd venster pas daarna terug: even laten bezinken
+  await wait(200)
+}
+
+const COMPACT = { width: 300, height: 190 }
+
+function compactBounds(w: BrowserWindow): Electron.Rectangle {
+  const wa = screen.getDisplayMatching(w.getBounds()).workArea
+  return { ...COMPACT, x: wa.x + wa.width - COMPACT.width - 16, y: wa.y + wa.height - COMPACT.height - 16 }
+}
+
+/**
+ * Windows zet na het verlaten van schermvullend (of bij een eerder gemaximaliseerd venster) soms
+ * met vertraging de oude grootte terug. Kort na het verkleinen houden we daarom het kleine formaat vast.
+ */
+function guardCompact(w: BrowserWindow): void {
+  const until = Date.now() + 1500
+  const enforce = (): void => {
+    if (w.isDestroyed() || focusMode === 'normal' || focusMode === 'full' || Date.now() > until) return cleanup()
+    const b = w.getBounds()
+    if (w.isMaximized() || w.isFullScreen() || b.width > COMPACT.width + 40 || b.height > COMPACT.height + 40) {
+      if (w.isFullScreen()) w.setFullScreen(false)
+      if (w.isMaximized()) w.unmaximize()
+      w.setBounds(compactBounds(w))
+    }
+  }
+  const timer = setInterval(enforce, 100)
+  const cleanup = (): void => {
+    clearInterval(timer)
+    w.removeListener('resize', enforce)
+    w.removeListener('maximize', enforce)
+  }
+  w.on('resize', enforce)
+  w.on('maximize', enforce)
+  setTimeout(cleanup, 1600)
+}
+
 /** normal = gewoon venster, full = schermvullend, compact = klein zwevend venster rechtsonder */
-async function setFocusWindow(mode: FocusWindowMode): Promise<void> {
+async function applyFocusWindow(mode: FocusWindowMode): Promise<void> {
   const w = win
   if (!w || mode === focusMode) return
   // uit de kleine stand: terug naar de oude grootte
@@ -104,18 +151,29 @@ async function setFocusWindow(mode: FocusWindowMode): Promise<void> {
   if (mode === 'compact') {
     await leaveFullScreen(w)
     savedMaximized = w.isMaximized()
-    if (savedMaximized) w.unmaximize()
+    if (savedMaximized) {
+      await waitFor(w, 'unmaximize', () => w.unmaximize())
+      await wait(50)
+    }
     savedBounds = w.getNormalBounds()
-    const wa = screen.getDisplayMatching(w.getBounds()).workArea
     w.setMinimumSize(240, 150)
-    w.setBounds({ width: 300, height: 190, x: wa.x + wa.width - 316, y: wa.y + wa.height - 206 })
+    w.setBounds(compactBounds(w))
     w.setAlwaysOnTop(true, 'floating')
+    focusMode = 'compact'
+    guardCompact(w)
   } else if (mode === 'full') {
     w.setFullScreen(true)
   } else {
     await leaveFullScreen(w)
   }
   focusMode = mode
+}
+
+// vensteracties na elkaar uitvoeren, zodat snelle wissels elkaar niet kruisen
+let focusQueue: Promise<void> = Promise.resolve()
+function setFocusWindow(mode: FocusWindowMode): Promise<void> {
+  focusQueue = focusQueue.then(() => applyFocusWindow(mode)).catch(() => undefined)
+  return focusQueue
 }
 
 // ---------- IPC ----------
