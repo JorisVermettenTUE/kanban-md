@@ -1,0 +1,104 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from '../store'
+import { Modal } from './ui'
+
+interface Item {
+  id: string
+  label: string
+  hint?: string
+  run(): void
+}
+
+export function CommandPalette(): JSX.Element {
+  const s = useStore()
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(0)
+  const listRef = useRef<HTMLDivElement>(null)
+  const close = (): void => s.setModal(null)
+
+  const items = useMemo<Item[]>(() => {
+    const out: Item[] = []
+    const board = s.board
+    const cmd = (id: string, label: string, run: () => void, hint?: string): void => {
+      out.push({ id, label, hint, run })
+    }
+    if (board) {
+      cmd('new', '＋ Nieuwe kaart', () => void s.createCard({ title: 'Nieuwe kaart' }, true))
+      for (const t of s.ws?.templates ?? [])
+        cmd(`tpl-${t.slug}`, `＋ Nieuwe kaart uit sjabloon: ${t.name}`, () => void s.createCard({ title: t.name, labels: t.labels, priority: t.priority, body: t.body }, true))
+      cmd('v-board', '▥ Bordweergave', () => s.setView('board'))
+      cmd('v-list', '☰ Lijstweergave', () => s.setView('list'))
+      cmd('v-cal', '📅 Kalender', () => s.setView('calendar'))
+      if (board.meta.settings.sprintsEnabled) cmd('v-backlog', '🏃 Backlog & sprints', () => s.setView('backlog'))
+      cmd('v-stats', '📈 Statistieken', () => s.setView('stats'))
+      cmd('archive', '🗄 Archief bekijken', () => s.setModal('archive'))
+      cmd('bset', '⚙ Bordinstellingen', () => s.setModal('boardSettings', 'board'))
+      cmd('sprints', board.meta.settings.sprintsEnabled ? '🏃 Sprints uitzetten voor dit bord' : '🏃 Sprints aanzetten voor dit bord', () =>
+        void s.saveMeta({ ...board.meta, settings: { ...board.meta.settings, sprintsEnabled: !board.meta.settings.sprintsEnabled } })
+      )
+      cmd('filter-clear', '⏷ Filters wissen', () => s.setFilter({}))
+      cmd('undo', '↶ Ongedaan maken', () => void s.undo())
+      cmd('export', '⤓ Bord exporteren naar Markdown', () => void window.api.boards.exportMarkdown(board.meta.slug))
+    }
+    cmd('settings', '⚙ Instellingen', () => s.setModal('settings', 'look'))
+    cmd('theme', '🌓 Licht/donker wisselen', () => {
+      const ws = s.ws!
+      const cur = document.documentElement.dataset.theme
+      void s.saveSettings({ ...ws.settings, theme: cur === 'dark' ? 'light' : 'dark' })
+    })
+    cmd('reveal', '📂 Werkmap openen in Verkenner', () => void window.api.workspace.reveal())
+    for (const b of s.ws?.boards ?? []) if (b.slug !== s.boardSlug) cmd(`b-${b.slug}`, `${b.icon ?? '▤'} Ga naar bord: ${b.title}`, () => void s.selectBoard(b.slug))
+    if (board)
+      for (const c of [...board.cards, ...board.archived]) {
+        const col = board.meta.columns.find((x) => x.id === c.column)
+        out.push({ id: `c-${c.id}`, label: c.title, hint: c.archived ? 'archief' : col?.name, run: () => s.openCard(c.id) })
+      }
+    return out
+  }, [s])
+
+  const filtered = useMemo(() => {
+    const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return items.filter((i) => terms.every((t) => `${i.label} ${i.hint ?? ''}`.toLowerCase().includes(t))).slice(0, 60)
+  }, [items, q])
+
+  useEffect(() => setSel(0), [q])
+  useEffect(() => {
+    listRef.current?.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
+  }, [sel])
+
+  const exec = (i: Item | undefined): void => {
+    if (!i) return
+    close()
+    i.run()
+  }
+
+  return (
+    <Modal onClose={close} className="palette">
+      <input
+        className="palette-input"
+        autoFocus
+        placeholder="Typ een commando of zoek een kaart…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            setSel(Math.min(sel + 1, filtered.length - 1))
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            setSel(Math.max(sel - 1, 0))
+          } else if (e.key === 'Enter') exec(filtered[sel])
+        }}
+      />
+      <div className="palette-list" ref={listRef}>
+        {filtered.map((i, idx) => (
+          <div key={i.id} className={`palette-item ${idx === sel ? 'selected' : ''}`} onMouseEnter={() => setSel(idx)} onClick={() => exec(i)}>
+            <span>{i.label}</span>
+            {i.hint && <span className="muted small">{i.hint}</span>}
+          </div>
+        ))}
+        {filtered.length === 0 && <div className="muted palette-item">Niets gevonden</div>}
+      </div>
+    </Modal>
+  )
+}

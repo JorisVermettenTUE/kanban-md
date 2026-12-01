@@ -1,0 +1,241 @@
+import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useStore } from '../store'
+
+export function Modal(props: {
+  onClose(): void
+  children: ReactNode
+  wide?: boolean
+  className?: string
+  title?: ReactNode
+}): JSX.Element {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        props.onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [props.onClose])
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
+      <div className={`modal ${props.wide ? 'modal-wide' : ''} ${props.className ?? ''}`} role="dialog">
+        {props.title !== undefined && (
+          <div className="modal-head">
+            <h2>{props.title}</h2>
+            <button className="icon-btn" onClick={props.onClose} title="Sluiten (Esc)">
+              ✕
+            </button>
+          </div>
+        )}
+        {props.children}
+      </div>
+    </div>
+  )
+}
+
+export function Toasts(): JSX.Element {
+  const toasts = useStore((s) => s.toasts)
+  const dismiss = useStore((s) => s.dismissToast)
+  return (
+    <div className="toasts">
+      {toasts.map((t) => (
+        <div key={t.id} className="toast">
+          <span>{t.text}</span>
+          {t.action && (
+            <button
+              className="link-btn"
+              onClick={() => {
+                t.action!.run()
+                dismiss(t.id)
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
+          <button className="icon-btn small" onClick={() => dismiss(t.id)}>
+            ✕
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Tekst die je kunt aanklikken om inline te bewerken. */
+export function InlineEdit(props: {
+  value: string
+  onSave(v: string): void
+  className?: string
+  placeholder?: string
+  autoEdit?: boolean
+  multiline?: boolean
+}): JSX.Element {
+  const [editing, setEditing] = useState(!!props.autoEdit)
+  const [draft, setDraft] = useState(props.value)
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  useEffect(() => setDraft(props.value), [props.value])
+  useEffect(() => {
+    if (editing) {
+      ref.current?.focus()
+      ref.current?.select()
+    }
+  }, [editing])
+  const commit = (): void => {
+    setEditing(false)
+    const v = draft.trim()
+    if (v && v !== props.value) props.onSave(v)
+    else setDraft(props.value)
+  }
+  if (!editing)
+    return (
+      <span className={`inline-edit ${props.className ?? ''}`} onClick={() => setEditing(true)} title="Klik om te bewerken">
+        {props.value || <span className="muted">{props.placeholder}</span>}
+      </span>
+    )
+  const common = {
+    ref,
+    className: `inline-input ${props.className ?? ''}`,
+    value: draft,
+    onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
+    onBlur: commit,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        commit()
+      }
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setDraft(props.value)
+        setEditing(false)
+      }
+    }
+  }
+  return props.multiline ? <textarea rows={2} {...common} /> : <input {...common} />
+}
+
+export const SWATCHES = [
+  '#f31260', '#ff4ecd', '#a66cff', '#5b6cff', '#006fee', '#0ec5e8', '#17c964', '#9be15d',
+  '#f5d524', '#f5a524', '#ff7a45', '#8b93a7', '#7e868c', '#333333'
+]
+
+export function ColorPicker(props: { value?: string; onChange(v: string): void; allowNone?: boolean }): JSX.Element {
+  return (
+    <div className="swatches">
+      {props.allowNone && (
+        <button className={`swatch none ${!props.value ? 'active' : ''}`} onClick={() => props.onChange('')} title="Geen">
+          ⊘
+        </button>
+      )}
+      {SWATCHES.map((c) => (
+        <button
+          key={c}
+          className={`swatch ${props.value === c ? 'active' : ''}`}
+          style={{ background: c }}
+          onClick={() => props.onChange(c)}
+          title={c}
+        />
+      ))}
+      <label className="swatch custom" title="Eigen kleur">
+        <input type="color" value={props.value || '#888888'} onChange={(e) => props.onChange(e.target.value)} />
+        +
+      </label>
+    </div>
+  )
+}
+
+/** Klein uitklapmenu. */
+export function Menu(props: { button: ReactNode; children: ReactNode; className?: string; title?: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [open])
+  return (
+    <div className={`menu-wrap ${props.className ?? ''}`} ref={ref}>
+      <button className="icon-btn" onClick={() => setOpen(!open)} title={props.title}>
+        {props.button}
+      </button>
+      {open && (
+        <div className="menu" onClick={() => setOpen(false)}>
+          {props.children}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function textColorFor(bg: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(bg)
+  if (!m) return '#fff'
+  const n = parseInt(m[1], 16)
+  const r = (n >> 16) & 255
+  const g = (n >> 8) & 255
+  const b = n & 255
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1a1a1a' : '#ffffff'
+}
+
+export function initials(name: string): string {
+  return name
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('')
+}
+
+export function hueFor(name: string): number {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return h
+}
+
+export function Avatar(props: { name: string; size?: number }): JSX.Element {
+  const size = props.size ?? 22
+  return (
+    <span
+      className="avatar"
+      title={props.name}
+      style={{ width: size, height: size, fontSize: size * 0.45, background: `hsl(${hueFor(props.name)} 55% 45%)` }}
+    >
+      {initials(props.name)}
+    </span>
+  )
+}
+
+export const PRIORITY_META: Record<string, { label: string; icon: string; color: string }> = {
+  low: { label: 'Laag', icon: '▽', color: '#8b93a7' },
+  medium: { label: 'Normaal', icon: '◇', color: '#006fee' },
+  high: { label: 'Hoog', icon: '▲', color: '#f5a524' },
+  urgent: { label: 'Urgent', icon: '⚠', color: '#f31260' }
+}
+
+export function formatDate(iso: string | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso)
+  if (isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })
+}
+
+export function isImage(name: string): boolean {
+  return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(name)
+}
+
+export function fileIcon(name: string): string {
+  if (isImage(name)) return '🖼'
+  if (/\.pdf$/i.test(name)) return '📕'
+  if (/\.(docx?|odt|rtf)$/i.test(name)) return '📝'
+  if (/\.(xlsx?|ods|csv)$/i.test(name)) return '📊'
+  if (/\.(pptx?|odp)$/i.test(name)) return '📽'
+  if (/\.(zip|rar|7z|tar|gz)$/i.test(name)) return '🗜'
+  if (/\.(mp4|mov|avi|mkv|webm)$/i.test(name)) return '🎞'
+  if (/\.(mp3|wav|ogg|flac|m4a)$/i.test(name)) return '🎵'
+  if (/\.(md|txt|json|ya?ml|ts|js|py|cs|html|css)$/i.test(name)) return '📄'
+  return '📎'
+}

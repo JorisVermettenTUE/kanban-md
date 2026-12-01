@@ -1,0 +1,297 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { promises as fs } from 'fs'
+import path from 'path'
+import { pathToFileURL } from 'url'
+import { BoardMeta, Card, Sprint, Template, WorkspaceInfo, WorkspaceSettings } from '@shared/types'
+import { WorkspaceStore } from './storage/workspace'
+import { WorkspaceWatcher } from './storage/watcher'
+import { boardToMarkdown, trelloToBoard } from './storage/exchange'
+import { GitAutoCommit } from './git'
+
+// aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
+if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'kanban', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
+
+let win: BrowserWindow | null = null
+let store: WorkspaceStore | null = null
+let watcher: WorkspaceWatcher | null = null
+let gitSync: GitAutoCommit | null = null
+
+// ---------- app-config (recente werkruimtes) ----------
+const configPath = (): string => path.join(app.getPath('userData'), 'config.json')
+
+interface AppConfig {
+  recent: string[]
+  last?: string
+  bounds?: { width: number; height: number; x?: number; y?: number; maximized?: boolean }
+}
+
+async function readConfig(): Promise<AppConfig> {
+  try {
+    return { recent: [], ...JSON.parse(await fs.readFile(configPath(), 'utf8')) }
+  } catch {
+    return { recent: [] }
+  }
+}
+
+async function writeConfig(cfg: AppConfig): Promise<void> {
+  await fs.mkdir(path.dirname(configPath()), { recursive: true })
+  await fs.writeFile(configPath(), JSON.stringify(cfg, null, 2))
+}
+
+// ---------- werkruimte openen ----------
+async function openWorkspace(root: string): Promise<WorkspaceInfo> {
+  await watcher?.stop()
+  await gitSync?.flush()
+  const abs = path.resolve(root)
+  const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
+  const g = new GitAutoCommit(abs)
+  const s = new WorkspaceStore(abs, (p) => {
+    w.markWritten(p)
+    g.schedule()
+  })
+  await s.init()
+  const info = await s.info()
+  g.enabled = info.settings.gitAutoCommit
+  w.start()
+  store = s
+  watcher = w
+  gitSync = g
+  const cfg = await readConfig()
+  cfg.recent = [abs, ...cfg.recent.filter((r) => r !== abs)].slice(0, 8)
+  cfg.last = abs
+  await writeConfig(cfg)
+  win?.setTitle(`Kanban MD — ${path.basename(abs)}`)
+  return info
+}
+
+function need(): WorkspaceStore {
+  if (!store) throw new Error('Geen werkruimte geopend')
+  return store
+}
+
+// ---------- IPC ----------
+function registerIpc(): void {
+  const h = <A extends unknown[], R>(channel: string, fn: (...args: A) => Promise<R> | R): void => {
+    ipcMain.handle(channel, (_e, ...args) => fn(...(args as A)))
+  }
+
+  h('ws:current', async () => (store ? store.info() : null))
+  h('ws:pick', async () => {
+    const res = await dialog.showOpenDialog(win!, {
+      title: 'Kies of maak een map voor je Kanban-werkruimte',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (res.canceled || !res.filePaths[0]) return null
+    return openWorkspace(res.filePaths[0])
+  })
+  h('ws:open', (p: string) => openWorkspace(p))
+  h('ws:close', async () => {
+    await watcher?.stop()
+    await gitSync?.flush()
+    store = null
+    watcher = null
+    const cfg = await readConfig()
+    cfg.last = undefined
+    await writeConfig(cfg)
+    win?.setTitle('Kanban MD')
+  })
+  h('ws:recent', async () => {
+    const cfg = await readConfig()
+    const out: string[] = []
+    for (const r of cfg.recent) {
+      try {
+        await fs.access(r)
+        out.push(r)
+      } catch {
+        /* weg */
+      }
+    }
+    return out
+  })
+  h('ws:saveSettings', async (s: WorkspaceSettings) => {
+    await need().saveSettings(s)
+    if (gitSync) {
+      gitSync.enabled = s.gitAutoCommit
+      if (s.gitAutoCommit) gitSync.schedule()
+    }
+  })
+  h('ws:reveal', async () => {
+    await shell.openPath(need().root)
+  })
+
+  h('board:create', (title: string) => need().createBoard(title))
+  h('board:load', (slug: string) => need().loadBoard(slug))
+  h('board:saveMeta', (meta: BoardMeta) => need().saveBoardMeta(meta))
+  h('board:delete', (slug: string) => need().deleteBoard(slug))
+  h('board:export', async (slug: string) => {
+    const data = await need().loadBoard(slug)
+    const res = await dialog.showSaveDialog(win!, {
+      title: 'Bord exporteren',
+      defaultPath: `${slug}.md`,
+      filters: [{ name: 'Markdown', extensions: ['md'] }]
+    })
+    if (res.canceled || !res.filePath) return null
+    await fs.writeFile(res.filePath, boardToMarkdown(data))
+    return res.filePath
+  })
+  h('board:importTrello', async () => {
+    const res = await dialog.showOpenDialog(win!, {
+      title: 'Trello-export (JSON) importeren',
+      filters: [{ name: 'Trello JSON', extensions: ['json'] }],
+      properties: ['openFile']
+    })
+    if (res.canceled || !res.filePaths[0]) return null
+    const json = JSON.parse(await fs.readFile(res.filePaths[0], 'utf8'))
+    const { meta, cards } = trelloToBoard(json)
+    const s = need()
+    const summary = await s.createBoard(meta.title, meta)
+    await s.saveCards(summary.slug, cards)
+    return { ...summary, cardCount: cards.length }
+  })
+
+  h('card:create', (board: string, card: Partial<Card>) => need().createCard(board, card))
+  h('card:save', (board: string, card: Card) => need().saveCard(board, card))
+  h('card:saveMany', (board: string, cards: Card[]) => need().saveCards(board, cards))
+  h('card:delete', (board: string, id: string) => need().deleteCard(board, id))
+  h('card:archive', (board: string, id: string) => need().setArchived(board, id, true))
+  h('card:restore', (board: string, id: string) => need().setArchived(board, id, false))
+  h('card:reveal', (board: string, card: Card) => {
+    shell.showItemInFolder(need().cardPath(board, card))
+  })
+
+  h('att:add', (board: string, cardId: string, paths: string[]) => need().addAttachments(board, cardId, paths))
+  h('att:addData', (board: string, cardId: string, name: string, data: ArrayBuffer) =>
+    need().addAttachmentData(board, cardId, name, new Uint8Array(data))
+  )
+  h('att:open', async (board: string, cardId: string, name: string) => {
+    const err = await shell.openPath(need().attachmentPath(board, cardId, name))
+    if (err) throw new Error(err)
+  })
+  h('att:reveal', (board: string, cardId: string, name: string) => {
+    shell.showItemInFolder(need().attachmentPath(board, cardId, name))
+  })
+  h('att:remove', (board: string, cardId: string, name: string) => need().removeAttachment(board, cardId, name))
+
+  h('sprint:save', (board: string, sprint: Sprint) => need().saveSprint(board, sprint))
+  h('sprint:delete', (board: string, slug: string) => need().deleteSprint(board, slug))
+
+  h('tpl:save', (t: Template) => need().saveTemplate(t))
+  h('tpl:delete', (slug: string) => need().deleteTemplate(slug))
+
+  h('shell:openExternal', async (url: string) => {
+    if (/^(https?|mailto):/i.test(url)) await shell.openExternal(url)
+  })
+}
+
+// ---------- venster ----------
+async function createWindow(): Promise<void> {
+  const cfg = await readConfig()
+  const b = cfg.bounds
+  win = new BrowserWindow({
+    width: b?.width ?? 1400,
+    height: b?.height ?? 900,
+    x: b?.x,
+    y: b?.y,
+    minWidth: 720,
+    minHeight: 480,
+    show: false,
+    title: 'Kanban MD',
+    backgroundColor: '#16181d',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, '../../resources/icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  if (b?.maximized) win.maximize()
+  win.on('ready-to-show', () => win?.show())
+  win.on('close', () => {
+    if (!win) return
+    const bounds = win.getNormalBounds()
+    void readConfig().then((c) => writeConfig({ ...c, bounds: { ...bounds, maximized: win?.isMaximized() } }))
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('http://localhost') && !url.startsWith('file:')) {
+      e.preventDefault()
+      if (/^https?:/i.test(url)) void shell.openExternal(url)
+    }
+  })
+
+  if (process.env['ELECTRON_RENDERER_URL']) await win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  else await win.loadFile(path.join(__dirname, '../renderer/index.html'))
+}
+
+function buildMenu(): void {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: 'Bestand',
+        submenu: [{ role: 'reload', label: 'Herladen' }, { role: 'toggleDevTools', label: 'Ontwikkelaarstools' }, { type: 'separator' }, { role: 'quit', label: 'Afsluiten' }]
+      },
+      {
+        label: 'Bewerken',
+        submenu: [
+          { role: 'cut', label: 'Knippen' },
+          { role: 'copy', label: 'Kopiëren' },
+          { role: 'paste', label: 'Plakken' },
+          { role: 'selectAll', label: 'Alles selecteren' }
+        ]
+      },
+      {
+        label: 'Beeld',
+        submenu: [
+          { role: 'zoomIn', label: 'Inzoomen' },
+          { role: 'zoomOut', label: 'Uitzoomen' },
+          { role: 'resetZoom', label: 'Zoom herstellen' },
+          { role: 'togglefullscreen', label: 'Volledig scherm' }
+        ]
+      }
+    ])
+  )
+}
+
+app.whenReady().then(async () => {
+  protocol.handle('kanban', async (req) => {
+    // kanban://ws/<relatief pad binnen werkruimte>
+    const url = new URL(req.url)
+    if (!store || url.host !== 'ws') return new Response('Niet gevonden', { status: 404 })
+    const rel = decodeURIComponent(url.pathname.replace(/^\//, ''))
+    const abs = store.resolveInside(rel)
+    if (!abs) return new Response('Verboden', { status: 403 })
+    return net.fetch(pathToFileURL(abs).toString())
+  })
+  registerIpc()
+  buildMenu()
+
+  const fromEnv = process.env['KANBAN_WORKSPACE']
+  if (fromEnv) await openWorkspace(fromEnv)
+  else {
+    const cfg = await readConfig()
+    if (cfg.last) {
+      try {
+        await fs.access(cfg.last)
+        await openWorkspace(cfg.last)
+      } catch {
+        /* laatste werkruimte bestaat niet meer */
+      }
+    }
+  }
+  await createWindow()
+})
+
+app.on('window-all-closed', async () => {
+  await gitSync?.flush()
+  await watcher?.stop()
+  app.quit()
+})

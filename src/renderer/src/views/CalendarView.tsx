@@ -1,0 +1,107 @@
+import { useMemo, useState } from 'react'
+import type { Card } from '@shared/types'
+import { pad, todayIso } from '@shared/util'
+import { useStore } from '../store'
+import { visibleCards } from '../filter'
+import { PRIORITY_META } from '../components/ui'
+
+const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
+
+function iso(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export function CalendarView(): JSX.Element {
+  const board = useStore((s) => s.board)!
+  const filter = useStore((s) => s.filter)
+  const sprintFilter = useStore((s) => s.sprintFilter)
+  const { openCard, updateCard, createCard } = useStore.getState()
+  const [month, setMonth] = useState(() => {
+    const d = new Date()
+    return new Date(d.getFullYear(), d.getMonth(), 1)
+  })
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [overDay, setOverDay] = useState<string | null>(null)
+
+  const cards = useMemo(() => visibleCards(board, filter, sprintFilter), [board, filter, sprintFilter])
+  const byDay = useMemo(() => {
+    const m = new Map<string, Card[]>()
+    for (const c of cards) if (c.due) m.set(c.due, [...(m.get(c.due) ?? []), c])
+    return m
+  }, [cards])
+  const unscheduled = cards.filter((c) => !c.due)
+  const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
+
+  const start = new Date(month)
+  start.setDate(1 - ((month.getDay() + 6) % 7))
+  const days: Date[] = []
+  for (let i = 0; i < 42; i++) days.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
+  const today = todayIso()
+
+  const drop = (day: string | undefined): void => {
+    const c = cards.find((x) => x.id === dragId)
+    setDragId(null)
+    setOverDay(null)
+    if (c && c.due !== day) void updateCard({ ...c, due: day }, 'deadline')
+  }
+
+  const chip = (c: Card): JSX.Element => (
+    <div
+      key={c.id}
+      className={`cal-card ${doneCols.has(c.column) ? 'done' : ''}`}
+      draggable
+      onDragStart={() => setDragId(c.id)}
+      onDragEnd={() => setDragId(null)}
+      onClick={() => openCard(c.id)}
+      style={{ borderLeftColor: board.meta.labels.find((l) => l.id === c.labels[0])?.color ?? (c.priority ? PRIORITY_META[c.priority].color : 'var(--border)') }}
+      title={c.title}
+    >
+      {c.title}
+    </div>
+  )
+
+  return (
+    <div className="calendar-view">
+      <div className="calendar">
+        <div className="cal-head">
+          <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+          <h2>{month.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}</h2>
+          <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+          <button className="btn small" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Vandaag</button>
+        </div>
+        <div className="cal-grid">
+          {DAYS.map((d) => (
+            <div key={d} className="cal-dow">{d}</div>
+          ))}
+          {days.map((d) => {
+            const key = iso(d)
+            const list = byDay.get(key) ?? []
+            return (
+              <div
+                key={key}
+                className={`cal-day ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${key === today ? 'today' : ''} ${overDay === key ? 'over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setOverDay(key)
+                }}
+                onDragLeave={() => setOverDay(null)}
+                onDrop={() => drop(key)}
+                onDoubleClick={() => void createCard({ title: 'Nieuwe kaart', due: key }, true)}
+                title="Dubbelklik voor een nieuwe kaart op deze dag"
+              >
+                <div className="cal-num">{d.getDate()}</div>
+                {list.slice(0, 4).map(chip)}
+                {list.length > 4 && <div className="muted small">+{list.length - 4} meer</div>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <aside className="cal-side" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(undefined)}>
+        <h3>Zonder deadline ({unscheduled.length})</h3>
+        <p className="muted small">Sleep een kaart naar een dag om een deadline te zetten, of hierheen om hem te wissen.</p>
+        {unscheduled.map(chip)}
+      </aside>
+    </div>
+  )
+}

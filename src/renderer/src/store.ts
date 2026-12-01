@@ -1,0 +1,455 @@
+import { create } from 'zustand'
+import type {
+  BoardData,
+  BoardMeta,
+  Card,
+  CardFilter,
+  Sprint,
+  Template,
+  WorkspaceInfo,
+  WorkspaceSettings
+} from '@shared/types'
+import { nowIso } from '@shared/util'
+
+export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats'
+export type Modal = 'settings' | 'boardSettings' | 'palette' | 'templates' | 'archive' | null
+
+interface UndoEntry {
+  label: string
+  /** kaarten zoals ze vóór de actie waren; `null` betekent: kaart bestond niet (verwijderen bij undo) */
+  before: { id: string; card: Card | null }[]
+}
+
+interface Toast {
+  id: number
+  text: string
+  action?: { label: string; run: () => void }
+}
+
+interface State {
+  ws: WorkspaceInfo | null
+  loading: boolean
+  boardSlug: string | null
+  board: BoardData | null
+  view: View
+  filter: CardFilter
+  sprintFilter: string // 'active' | 'all' | 'backlog' | sprint-slug
+  openCardId: string | null
+  modal: Modal
+  settingsTab: string
+  undoStack: UndoEntry[]
+  toasts: Toast[]
+
+  init(): Promise<void>
+  pickWorkspace(): Promise<void>
+  openWorkspace(path: string): Promise<void>
+  closeWorkspace(): Promise<void>
+  refreshWorkspace(): Promise<void>
+  saveSettings(s: WorkspaceSettings): Promise<void>
+
+  selectBoard(slug: string | null): Promise<void>
+  reloadBoard(): Promise<void>
+  createBoard(title: string): Promise<void>
+  deleteBoard(slug: string): Promise<void>
+  saveMeta(meta: BoardMeta): Promise<void>
+
+  createCard(partial: Partial<Card>, open?: boolean): Promise<Card | null>
+  updateCard(card: Card, label?: string): Promise<void>
+  updateCards(cards: Card[], label?: string): Promise<void>
+  deleteCard(id: string): Promise<void>
+  archiveCard(id: string): Promise<void>
+  restoreCard(id: string): Promise<void>
+  duplicateCard(id: string): Promise<void>
+  undo(): Promise<void>
+
+  saveSprint(s: Sprint): Promise<Sprint | null>
+  deleteSprint(slug: string): Promise<void>
+  saveTemplate(t: Template): Promise<void>
+  deleteTemplate(slug: string): Promise<void>
+
+  setView(v: View): void
+  setFilter(f: CardFilter): void
+  setSprintFilter(s: string): void
+  openCard(id: string | null): void
+  setModal(m: Modal, tab?: string): void
+  toast(text: string, action?: Toast['action']): void
+  dismissToast(id: number): void
+}
+
+const api = window.api
+let toastSeq = 0
+let unsubscribe: (() => void) | null = null
+
+const lastBoardKey = (ws: string): string => `lastBoard:${ws}`
+const safeLS = {
+  get(k: string): string | null {
+    try {
+      return localStorage.getItem(k)
+    } catch {
+      return null
+    }
+  },
+  set(k: string, v: string): void {
+    try {
+      localStorage.setItem(k, v)
+    } catch {
+      /* negeren */
+    }
+  }
+}
+
+function replaceCard(data: BoardData, card: Card): BoardData {
+  const cards = data.cards.filter((c) => c.id !== card.id)
+  const archived = data.archived.filter((c) => c.id !== card.id)
+  if (card.archived) archived.push(card)
+  else cards.push(card)
+  return { ...data, cards: cards.sort((a, b) => a.order - b.order), archived }
+}
+
+function removeCard(data: BoardData, id: string): BoardData {
+  return { ...data, cards: data.cards.filter((c) => c.id !== id), archived: data.archived.filter((c) => c.id !== id) }
+}
+
+function findCard(data: BoardData | null, id: string): Card | undefined {
+  return data?.cards.find((c) => c.id === id) ?? data?.archived.find((c) => c.id === id)
+}
+
+export const useStore = create<State>((set, get) => {
+  const fail = (e: unknown): void => {
+    console.error(e)
+    get().toast(`Fout: ${e instanceof Error ? e.message : String(e)}`)
+  }
+
+  const pushUndo = (entry: UndoEntry): void => {
+    set((s) => ({ undoStack: [...s.undoStack.slice(-49), entry] }))
+  }
+
+  const afterOpen = async (ws: WorkspaceInfo | null): Promise<void> => {
+    set({ ws, board: null, boardSlug: null, openCardId: null, undoStack: [], filter: {} })
+    if (!ws) return
+    const remembered = safeLS.get(lastBoardKey(ws.path))
+    const slug = ws.boards.find((b) => b.slug === remembered)?.slug ?? ws.boards[0]?.slug ?? null
+    await get().selectBoard(slug)
+  }
+
+  return {
+    ws: null,
+    loading: true,
+    boardSlug: null,
+    board: null,
+    view: 'board',
+    filter: {},
+    sprintFilter: 'active',
+    openCardId: null,
+    modal: null,
+    settingsTab: 'look',
+    undoStack: [],
+    toasts: [],
+
+    async init() {
+      unsubscribe?.()
+      unsubscribe = api.onChange((e) => {
+        if (e.kind === 'workspace') void get().refreshWorkspace()
+        else if (e.board && e.board === get().boardSlug) void get().reloadBoard()
+        else void get().refreshWorkspace()
+      })
+      try {
+        await afterOpen(await api.workspace.current())
+      } catch (e) {
+        fail(e)
+      }
+      set({ loading: false })
+    },
+
+    async pickWorkspace() {
+      try {
+        const ws = await api.workspace.pick()
+        if (ws) await afterOpen(ws)
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async openWorkspace(path) {
+      try {
+        await afterOpen(await api.workspace.open(path))
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async closeWorkspace() {
+      await api.workspace.close()
+      set({ ws: null, board: null, boardSlug: null })
+    },
+
+    async refreshWorkspace() {
+      const ws = await api.workspace.current()
+      set({ ws })
+      const slug = get().boardSlug
+      if (ws && slug && !ws.boards.some((b) => b.slug === slug)) await get().selectBoard(ws.boards[0]?.slug ?? null)
+      else if (slug) await get().reloadBoard()
+    },
+
+    async saveSettings(settings) {
+      const ws = get().ws
+      if (!ws) return
+      set({ ws: { ...ws, settings } })
+      try {
+        await api.workspace.saveSettings(settings)
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async selectBoard(slug) {
+      const ws = get().ws
+      set({ boardSlug: slug, openCardId: null, filter: {}, undoStack: [] })
+      if (!slug) {
+        set({ board: null })
+        return
+      }
+      if (ws) safeLS.set(lastBoardKey(ws.path), slug)
+      try {
+        const board = await api.boards.load(slug)
+        if (get().boardSlug !== slug) return
+        const view = get().view
+        set({
+          board,
+          sprintFilter: board.meta.settings.sprintsEnabled && board.sprints.some((s) => s.status === 'active') ? 'active' : 'all',
+          view: view === 'backlog' && !board.meta.settings.sprintsEnabled ? 'board' : view
+        })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async reloadBoard() {
+      const slug = get().boardSlug
+      if (!slug) return
+      try {
+        const board = await api.boards.load(slug)
+        if (get().boardSlug === slug) set({ board })
+      } catch {
+        await get().refreshWorkspace()
+      }
+    },
+
+    async createBoard(title) {
+      try {
+        const summary = await api.boards.create(title)
+        await get().refreshWorkspace()
+        await get().selectBoard(summary.slug)
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async deleteBoard(slug) {
+      try {
+        await api.boards.delete(slug)
+        await get().refreshWorkspace()
+        const ws = get().ws
+        await get().selectBoard(ws?.boards[0]?.slug ?? null)
+        get().toast('Bord verplaatst naar .trash in je werkmap')
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async saveMeta(meta) {
+      const board = get().board
+      if (!board) return
+      set({ board: { ...board, meta } })
+      try {
+        await api.boards.saveMeta(meta)
+        const ws = get().ws
+        if (ws)
+          set({
+            ws: { ...ws, boards: ws.boards.map((b) => (b.slug === meta.slug ? { ...b, title: meta.title, icon: meta.icon } : b)) }
+          })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async createCard(partial, open = false) {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug) return null
+      const column = partial.column ?? board.meta.columns[0]?.id
+      const inCol = board.cards.filter((c) => c.column === column)
+      const order = partial.order ?? (inCol.length ? Math.max(...inCol.map((c) => c.order)) + 1000 : 1000)
+      // in actieve sprint aanmaken als daarop gefilterd wordt
+      let sprint = partial.sprint
+      if (sprint === undefined && board.meta.settings.sprintsEnabled) {
+        const sf = get().sprintFilter
+        if (sf === 'active') sprint = board.sprints.find((s) => s.status === 'active')?.slug
+        else if (sf !== 'all' && sf !== 'backlog') sprint = sf
+      }
+      try {
+        const card = await api.cards.create(boardSlug, { ...partial, column, order, sprint })
+        set((s) => ({ board: s.board ? replaceCard(s.board, card) : s.board }))
+        pushUndo({ label: 'kaart aanmaken', before: [{ id: card.id, card: null }] })
+        if (open) set({ openCardId: card.id })
+        return card
+      } catch (e) {
+        fail(e)
+        return null
+      }
+    },
+
+    async updateCard(card, label = 'wijziging') {
+      await get().updateCards([card], label)
+    },
+
+    async updateCards(cards, label = 'wijziging') {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug || cards.length === 0) return
+      const before = cards.map((c) => ({ id: c.id, card: findCard(board, c.id) ?? null }))
+      // kolomgeschiedenis bijhouden
+      const stamped = cards.map((c) => {
+        const prev = findCard(board, c.id)
+        if (prev && prev.column !== c.column) return { ...c, history: [...c.history, { column: c.column, at: nowIso() }] }
+        return c
+      })
+      let next = board
+      for (const c of stamped) next = replaceCard(next, c)
+      set({ board: next })
+      pushUndo({ label, before })
+      try {
+        const saved = await api.cards.saveMany(boardSlug, stamped)
+        set((s) => {
+          if (!s.board || s.boardSlug !== boardSlug) return {}
+          let b = s.board
+          for (const c of saved) b = replaceCard(b, c)
+          return { board: b }
+        })
+      } catch (e) {
+        fail(e)
+        await get().reloadBoard()
+      }
+    },
+
+    async deleteCard(id) {
+      const { board, boardSlug } = get()
+      const card = findCard(board, id)
+      if (!board || !boardSlug || !card) return
+      set({ board: removeCard(board, id), openCardId: get().openCardId === id ? null : get().openCardId })
+      pushUndo({ label: 'kaart verwijderen', before: [{ id, card }] })
+      try {
+        await api.cards.delete(boardSlug, id)
+        get().toast(`"${card.title}" verwijderd`, { label: 'Ongedaan maken', run: () => void get().undo() })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async archiveCard(id) {
+      const card = findCard(get().board, id)
+      if (!card) return
+      await get().updateCard({ ...card, archived: true }, 'archiveren')
+      set({ openCardId: null })
+      get().toast(`"${card.title}" gearchiveerd`, { label: 'Ongedaan maken', run: () => void get().undo() })
+    },
+
+    async restoreCard(id) {
+      const card = findCard(get().board, id)
+      if (!card) return
+      await get().updateCard({ ...card, archived: undefined }, 'herstellen')
+    },
+
+    async duplicateCard(id) {
+      const card = findCard(get().board, id)
+      if (!card) return
+      const { id: _id, file: _f, created: _c, updated: _u, history: _h, timeLog: _t, timerStart: _ts, attachments: _a, cover: _cv, ...rest } = card
+      const copy = await get().createCard({ ...rest, title: `${card.title} (kopie)`, order: card.order + 1, archived: undefined }, false)
+      if (copy) set({ openCardId: copy.id })
+    },
+
+    async undo() {
+      const { undoStack, boardSlug, board } = get()
+      const entry = undoStack[undoStack.length - 1]
+      if (!entry || !boardSlug || !board) {
+        get().toast('Niets om ongedaan te maken')
+        return
+      }
+      set({ undoStack: undoStack.slice(0, -1) })
+      try {
+        let next = board
+        const toSave: Card[] = []
+        for (const { id, card } of entry.before) {
+          if (card === null) {
+            await api.cards.delete(boardSlug, id)
+            next = removeCard(next, id)
+          } else {
+            toSave.push(card)
+            next = replaceCard(next, card)
+          }
+        }
+        set({ board: next })
+        if (toSave.length) await api.cards.saveMany(boardSlug, toSave)
+        get().toast(`Ongedaan: ${entry.label}`)
+      } catch (e) {
+        fail(e)
+        await get().reloadBoard()
+      }
+    },
+
+    async saveSprint(sprint) {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug) return null
+      try {
+        const saved = await api.sprints.save(boardSlug, sprint)
+        set((s) =>
+          s.board
+            ? { board: { ...s.board, sprints: [...s.board.sprints.filter((x) => x.slug !== saved.slug), saved] } }
+            : {}
+        )
+        return saved
+      } catch (e) {
+        fail(e)
+        return null
+      }
+    },
+
+    async deleteSprint(slug) {
+      const { board, boardSlug } = get()
+      if (!board || !boardSlug) return
+      const affected = board.cards.filter((c) => c.sprint === slug).map((c) => ({ ...c, sprint: undefined }))
+      await get().updateCards(affected, 'sprint verwijderen')
+      await api.sprints.delete(boardSlug, slug)
+      set((s) => (s.board ? { board: { ...s.board, sprints: s.board.sprints.filter((x) => x.slug !== slug) } } : {}))
+    },
+
+    async saveTemplate(t) {
+      try {
+        await api.templates.save(t)
+        await get().refreshWorkspace()
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async deleteTemplate(slug) {
+      await api.templates.delete(slug)
+      await get().refreshWorkspace()
+    },
+
+    setView: (view) => set({ view }),
+    setFilter: (filter) => set({ filter }),
+    setSprintFilter: (sprintFilter) => set({ sprintFilter }),
+    openCard: (openCardId) => set({ openCardId }),
+    setModal: (modal, tab) => set({ modal, settingsTab: tab ?? get().settingsTab }),
+
+    toast(text, action) {
+      const id = ++toastSeq
+      set((s) => ({ toasts: [...s.toasts, { id, text, action }] }))
+      setTimeout(() => get().dismissToast(id), action ? 6000 : 3500)
+    },
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+  }
+})
+
+export function useBoard(): BoardData | null {
+  return useStore((s) => s.board)
+}

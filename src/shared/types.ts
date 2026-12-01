@@ -1,0 +1,302 @@
+// Gedeelde types tussen main-proces en renderer.
+
+export type FieldType = 'text' | 'number' | 'date' | 'select' | 'checkbox' | 'url'
+
+export interface FieldDef {
+  id: string
+  name: string
+  type: FieldType
+  options?: string[]
+  showOnCard?: boolean
+}
+
+export interface Column {
+  id: string
+  name: string
+  color?: string
+  wipLimit?: number
+  collapsed?: boolean
+  /** kaarten in deze kolom gelden als "af" (voor sprints/statistieken) */
+  done?: boolean
+}
+
+export interface Label {
+  id: string
+  name: string
+  color: string
+}
+
+export type Priority = 'low' | 'medium' | 'high' | 'urgent'
+export const PRIORITIES: Priority[] = ['low', 'medium', 'high', 'urgent']
+
+export interface CardDisplay {
+  labels: boolean
+  priority: boolean
+  due: boolean
+  assignee: boolean
+  checklist: boolean
+  attachments: boolean
+  comments: boolean
+  points: boolean
+  cover: boolean
+  description: boolean
+}
+
+export type SwimlaneMode = 'none' | 'assignee' | 'priority' | 'label'
+
+export interface CardFilter {
+  text?: string
+  labels?: string[]
+  priorities?: Priority[]
+  assignees?: string[]
+  due?: 'any' | 'overdue' | 'week' | 'none'
+}
+
+export interface SavedFilter {
+  name: string
+  filter: CardFilter
+}
+
+export interface BoardSettings {
+  sprintsEnabled: boolean
+  storyPoints: boolean
+  background?: string
+  backgroundImage?: string
+  swimlanes: SwimlaneMode
+  cardDisplay: CardDisplay
+  savedFilters: SavedFilter[]
+}
+
+export interface BoardMeta {
+  slug: string
+  title: string
+  icon?: string
+  columns: Column[]
+  labels: Label[]
+  fields: FieldDef[]
+  settings: BoardSettings
+  notes: string
+  created?: string
+  /** onbekende frontmatter-velden blijven behouden */
+  extra: Record<string, unknown>
+}
+
+export interface TimeEntry {
+  start: string
+  end: string
+}
+
+export interface ColumnVisit {
+  column: string
+  at: string
+}
+
+export interface Card {
+  id: string
+  /** bestandsnaam binnen cards/ of archive/ */
+  file: string
+  title: string
+  column: string
+  order: number
+  labels: string[]
+  priority?: Priority
+  due?: string
+  assignee?: string
+  cover?: string
+  sprint?: string
+  points?: number
+  parent?: string
+  fields: Record<string, unknown>
+  attachments: string[]
+  timeLog: TimeEntry[]
+  timerStart?: string
+  history: ColumnVisit[]
+  created: string
+  updated: string
+  archived?: boolean
+  body: string
+  extra: Record<string, unknown>
+}
+
+export type SprintStatus = 'planned' | 'active' | 'completed'
+
+export interface Sprint {
+  slug: string
+  name: string
+  start?: string
+  end?: string
+  goal?: string
+  status: SprintStatus
+  completedAt?: string
+  body: string
+  extra: Record<string, unknown>
+}
+
+export interface Template {
+  slug: string
+  name: string
+  labels: string[]
+  priority?: Priority
+  body: string
+}
+
+export interface CustomTheme {
+  name: string
+  base: 'light' | 'dark'
+  vars: Record<string, string>
+}
+
+export interface WorkspaceSettings {
+  theme: string // 'light' | 'dark' | 'system' | naam van custom thema
+  accent: string
+  fontSize: number
+  compact: boolean
+  userName: string
+  shortcuts: Record<string, string>
+  customThemes: CustomTheme[]
+  customCss: string
+  gitAutoCommit: boolean
+  language: 'nl'
+}
+
+export interface BoardSummary {
+  slug: string
+  title: string
+  icon?: string
+  cardCount: number
+}
+
+export interface WorkspaceInfo {
+  path: string
+  settings: WorkspaceSettings
+  boards: BoardSummary[]
+  templates: Template[]
+}
+
+export interface BoardData {
+  meta: BoardMeta
+  cards: Card[]
+  archived: Card[]
+  sprints: Sprint[]
+}
+
+export interface ChangeEvent {
+  kind: 'board' | 'workspace'
+  board?: string
+}
+
+export const DEFAULT_SHORTCUTS: Record<string, string> = {
+  palette: 'Ctrl+K',
+  newCard: 'N',
+  search: '/',
+  undo: 'Ctrl+Z',
+  viewBoard: '1',
+  viewList: '2',
+  viewCalendar: '3',
+  viewBacklog: '4',
+  viewStats: '5',
+  settings: 'Ctrl+,'
+}
+
+export const SHORTCUT_LABELS: Record<string, string> = {
+  palette: 'Command palette openen',
+  newCard: 'Nieuwe kaart (eerste kolom)',
+  search: 'Zoeken',
+  undo: 'Ongedaan maken',
+  viewBoard: 'Bordweergave',
+  viewList: 'Lijstweergave',
+  viewCalendar: 'Kalenderweergave',
+  viewBacklog: 'Backlog / sprints',
+  viewStats: 'Statistieken',
+  settings: 'Instellingen'
+}
+
+export function defaultWorkspaceSettings(): WorkspaceSettings {
+  return {
+    theme: 'system',
+    accent: '#5b6cff',
+    fontSize: 14,
+    compact: false,
+    userName: '',
+    shortcuts: { ...DEFAULT_SHORTCUTS },
+    customThemes: [],
+    customCss: '',
+    gitAutoCommit: false,
+    language: 'nl'
+  }
+}
+
+export function defaultCardDisplay(): CardDisplay {
+  return {
+    labels: true,
+    priority: true,
+    due: true,
+    assignee: true,
+    checklist: true,
+    attachments: true,
+    comments: true,
+    points: true,
+    cover: true,
+    description: false
+  }
+}
+
+export function defaultBoardSettings(): BoardSettings {
+  return {
+    sprintsEnabled: false,
+    storyPoints: false,
+    swimlanes: 'none',
+    cardDisplay: defaultCardDisplay(),
+    savedFilters: []
+  }
+}
+
+export interface Api {
+  workspace: {
+    current(): Promise<WorkspaceInfo | null>
+    pick(): Promise<WorkspaceInfo | null>
+    open(path: string): Promise<WorkspaceInfo>
+    close(): Promise<void>
+    recent(): Promise<string[]>
+    saveSettings(settings: WorkspaceSettings): Promise<void>
+    reveal(): Promise<void>
+  }
+  boards: {
+    create(title: string): Promise<BoardSummary>
+    load(slug: string): Promise<BoardData>
+    saveMeta(meta: BoardMeta): Promise<void>
+    delete(slug: string): Promise<void>
+    exportMarkdown(slug: string): Promise<string | null>
+    importTrello(): Promise<BoardSummary | null>
+  }
+  cards: {
+    create(board: string, card: Partial<Card>): Promise<Card>
+    save(board: string, card: Card): Promise<Card>
+    saveMany(board: string, cards: Card[]): Promise<Card[]>
+    delete(board: string, id: string): Promise<void>
+    archive(board: string, id: string): Promise<Card>
+    restore(board: string, id: string): Promise<Card>
+    reveal(board: string, card: Card): Promise<void>
+  }
+  attachments: {
+    add(board: string, cardId: string, paths: string[]): Promise<string[]>
+    addData(board: string, cardId: string, name: string, data: ArrayBuffer): Promise<string>
+    open(board: string, cardId: string, name: string): Promise<void>
+    reveal(board: string, cardId: string, name: string): Promise<void>
+    remove(board: string, cardId: string, name: string): Promise<void>
+    url(board: string, cardId: string, name: string): string
+    pathForFile(file: File): string
+  }
+  sprints: {
+    save(board: string, sprint: Sprint): Promise<Sprint>
+    delete(board: string, slug: string): Promise<void>
+  }
+  templates: {
+    save(template: Template): Promise<Template>
+    delete(slug: string): Promise<void>
+  }
+  shell: {
+    openExternal(url: string): Promise<void>
+  }
+  onChange(cb: (e: ChangeEvent) => void): () => void
+}

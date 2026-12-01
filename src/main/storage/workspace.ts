@@ -1,0 +1,404 @@
+// Alle bestands-I/O van een werkruimte (map met Markdown-bestanden).
+import { promises as fs } from 'fs'
+import path from 'path'
+import {
+  BoardData,
+  BoardMeta,
+  BoardSummary,
+  Card,
+  Sprint,
+  Template,
+  WorkspaceInfo,
+  WorkspaceSettings
+} from '@shared/types'
+import { newId, nowIso, slugify } from '@shared/util'
+import {
+  WORKSPACE_README,
+  defaultTemplates,
+  newBoardMeta,
+  newCard,
+  parseBoard,
+  parseCard,
+  parseSprint,
+  parseTemplate,
+  parseWorkspace,
+  serializeBoard,
+  serializeCard,
+  serializeSprint,
+  serializeTemplate,
+  serializeWorkspace
+} from './markdown'
+
+export type WriteListener = (absPath: string) => void
+
+async function exists(p: string): Promise<boolean> {
+  try {
+    await fs.access(p)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function listMd(dir: string): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true })
+    return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md')).map((e) => e.name)
+  } catch {
+    return []
+  }
+}
+
+/** Unieke bestandsnaam binnen een map: "foto.png" → "foto (1).png". */
+export async function uniqueName(dir: string, name: string): Promise<string> {
+  const safe = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'bestand'
+  const ext = path.extname(safe)
+  const base = safe.slice(0, safe.length - ext.length)
+  let candidate = safe
+  let i = 1
+  while (await exists(path.join(dir, candidate))) candidate = `${base} (${i++})${ext}`
+  return candidate
+}
+
+export class WorkspaceStore {
+  private wsBody = WORKSPACE_README
+
+  constructor(
+    public readonly root: string,
+    private readonly onWrite: WriteListener = () => {}
+  ) {}
+
+  // ----- paden -----
+  boardDir(slug: string): string {
+    return path.join(this.root, 'boards', slug)
+  }
+  private cardsDir(board: string, archived = false): string {
+    return path.join(this.boardDir(board), archived ? 'archive' : 'cards')
+  }
+  attachmentDir(board: string, cardId: string): string {
+    return path.join(this.boardDir(board), 'attachments', cardId)
+  }
+  private sprintsDir(board: string): string {
+    return path.join(this.boardDir(board), 'sprints')
+  }
+  private templatesDir(): string {
+    return path.join(this.root, 'templates')
+  }
+
+  /** Veilig pad binnen de werkruimte (voorkomt ../-trucs). */
+  resolveInside(rel: string): string | null {
+    const abs = path.resolve(this.root, rel)
+    const rootWithSep = path.resolve(this.root) + path.sep
+    return abs.startsWith(rootWithSep) ? abs : null
+  }
+
+  // ----- schrijven -----
+  async writeFile(abs: string, content: string | Buffer): Promise<void> {
+    await fs.mkdir(path.dirname(abs), { recursive: true })
+    const tmp = `${abs}.${process.pid}.${Date.now()}.tmp`
+    this.onWrite(abs)
+    await fs.writeFile(tmp, content)
+    await fs.rename(tmp, abs)
+    this.onWrite(abs)
+  }
+
+  private async moveToTrash(abs: string): Promise<void> {
+    if (!(await exists(abs))) return
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const rel = path.relative(this.root, abs).replace(/[\\/]/g, '__')
+    const target = path.join(this.root, '.trash', `${stamp}__${rel}`)
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    this.onWrite(abs)
+    await fs.rename(abs, target)
+  }
+
+  // ----- werkruimte -----
+  async init(): Promise<void> {
+    await fs.mkdir(this.root, { recursive: true })
+    const wsFile = path.join(this.root, 'workspace.md')
+    const isNew = !(await exists(wsFile))
+    if (isNew) {
+      const { settings } = parseWorkspace('')
+      await this.writeFile(wsFile, serializeWorkspace(settings, WORKSPACE_README))
+    }
+    if (!(await exists(this.templatesDir()))) {
+      for (const t of defaultTemplates()) await this.saveTemplate(t)
+    }
+    const boards = await this.listBoards()
+    if (boards.length === 0) await this.createSampleBoard()
+  }
+
+  async readSettings(): Promise<WorkspaceSettings> {
+    try {
+      const text = await fs.readFile(path.join(this.root, 'workspace.md'), 'utf8')
+      const parsed = parseWorkspace(text)
+      this.wsBody = parsed.body || WORKSPACE_README
+      return parsed.settings
+    } catch {
+      return parseWorkspace('').settings
+    }
+  }
+
+  async saveSettings(settings: WorkspaceSettings): Promise<void> {
+    await this.writeFile(path.join(this.root, 'workspace.md'), serializeWorkspace(settings, this.wsBody))
+  }
+
+  async info(): Promise<WorkspaceInfo> {
+    return {
+      path: this.root,
+      settings: await this.readSettings(),
+      boards: await this.listBoards(),
+      templates: await this.listTemplates()
+    }
+  }
+
+  // ----- borden -----
+  async listBoards(): Promise<BoardSummary[]> {
+    const dir = path.join(this.root, 'boards')
+    let entries: string[] = []
+    try {
+      entries = (await fs.readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name)
+    } catch {
+      return []
+    }
+    const out: BoardSummary[] = []
+    for (const slug of entries) {
+      const meta = await this.readBoardMeta(slug)
+      if (!meta) continue
+      out.push({
+        slug,
+        title: meta.title,
+        icon: meta.icon,
+        cardCount: (await listMd(this.cardsDir(slug))).length
+      })
+    }
+    return out.sort((a, b) => a.title.localeCompare(b.title, 'nl'))
+  }
+
+  async readBoardMeta(slug: string): Promise<BoardMeta | null> {
+    try {
+      const text = await fs.readFile(path.join(this.boardDir(slug), 'board.md'), 'utf8')
+      return parseBoard(text, slug)
+    } catch {
+      return null
+    }
+  }
+
+  async createBoard(title: string, meta?: BoardMeta): Promise<BoardSummary> {
+    let slug = slugify(title, 'bord')
+    let i = 2
+    while (await exists(this.boardDir(slug))) slug = `${slugify(title, 'bord')}-${i++}`
+    const m = meta ? { ...meta, slug } : newBoardMeta(slug, title)
+    await this.saveBoardMeta(m)
+    await fs.mkdir(this.cardsDir(slug), { recursive: true })
+    return { slug, title: m.title, icon: m.icon, cardCount: 0 }
+  }
+
+  async saveBoardMeta(meta: BoardMeta): Promise<void> {
+    await this.writeFile(path.join(this.boardDir(meta.slug), 'board.md'), serializeBoard(meta))
+  }
+
+  async deleteBoard(slug: string): Promise<void> {
+    await this.moveToTrash(this.boardDir(slug))
+  }
+
+  async loadBoard(slug: string): Promise<BoardData> {
+    const meta = await this.readBoardMeta(slug)
+    if (!meta) throw new Error(`Bord "${slug}" niet gevonden`)
+    const cards = await this.readCards(slug, false)
+    const archived = await this.readCards(slug, true)
+    // kaarten in onbekende kolom → eerste kolom
+    const colIds = new Set(meta.columns.map((c) => c.id))
+    for (const c of cards) if (!colIds.has(c.column) && meta.columns[0]) c.column = meta.columns[0].id
+    const sprints: Sprint[] = []
+    for (const f of await listMd(this.sprintsDir(slug))) {
+      const text = await fs.readFile(path.join(this.sprintsDir(slug), f), 'utf8')
+      sprints.push(parseSprint(text, f.replace(/\.md$/i, '')))
+    }
+    sprints.sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999') || a.name.localeCompare(b.name))
+    return { meta, cards, archived, sprints }
+  }
+
+  private async readCards(board: string, archived: boolean): Promise<Card[]> {
+    const dir = this.cardsDir(board, archived)
+    const out: Card[] = []
+    for (const f of await listMd(dir)) {
+      try {
+        const text = await fs.readFile(path.join(dir, f), 'utf8')
+        const card = parseCard(text, f)
+        card.archived = archived ? true : undefined
+        out.push(card)
+      } catch {
+        /* onleesbaar bestand overslaan */
+      }
+    }
+    return out.sort((a, b) => a.order - b.order)
+  }
+
+  // ----- kaarten -----
+  async createCard(board: string, partial: Partial<Card>): Promise<Card> {
+    const meta = await this.readBoardMeta(board)
+    const column = partial.column ?? meta?.columns[0]?.id ?? 'todo'
+    const card = newCard({ ...partial, column, id: newId(), file: '' })
+    return this.saveCard(board, card)
+  }
+
+  async saveCard(board: string, card: Card): Promise<Card> {
+    const c: Card = { ...card, updated: nowIso() }
+    if (!c.file) c.file = `${c.id}-${slugify(c.title, 'kaart')}.md`
+    const target = path.join(this.cardsDir(board, !!c.archived), c.file)
+    const other = path.join(this.cardsDir(board, !c.archived), c.file)
+    await this.writeFile(target, serializeCard(c))
+    if (await exists(other)) {
+      this.onWrite(other)
+      await fs.unlink(other)
+    }
+    return c
+  }
+
+  async saveCards(board: string, cards: Card[]): Promise<Card[]> {
+    const out: Card[] = []
+    for (const c of cards) out.push(await this.saveCard(board, c))
+    return out
+  }
+
+  async findCard(board: string, id: string): Promise<{ card: Card; abs: string } | null> {
+    for (const archived of [false, true]) {
+      const dir = this.cardsDir(board, archived)
+      const files = await listMd(dir)
+      const quick = files.filter((f) => f === `${id}.md` || f.startsWith(`${id}-`))
+      for (const f of [...quick, ...files.filter((f) => !quick.includes(f))]) {
+        const abs = path.join(dir, f)
+        const card = parseCard(await fs.readFile(abs, 'utf8'), f)
+        if (card.id === id) {
+          card.archived = archived ? true : undefined
+          return { card, abs }
+        }
+      }
+    }
+    return null
+  }
+
+  async deleteCard(board: string, id: string): Promise<void> {
+    const found = await this.findCard(board, id)
+    if (!found) return
+    await this.moveToTrash(found.abs)
+    await this.moveToTrash(this.attachmentDir(board, id))
+  }
+
+  async setArchived(board: string, id: string, archived: boolean): Promise<Card> {
+    const found = await this.findCard(board, id)
+    if (!found) throw new Error('Kaart niet gevonden')
+    return this.saveCard(board, { ...found.card, archived: archived ? true : undefined })
+  }
+
+  cardPath(board: string, card: Card): string {
+    return path.join(this.cardsDir(board, !!card.archived), card.file)
+  }
+
+  // ----- bijlagen -----
+  async addAttachments(board: string, cardId: string, files: string[]): Promise<string[]> {
+    const dir = this.attachmentDir(board, cardId)
+    await fs.mkdir(dir, { recursive: true })
+    const names: string[] = []
+    for (const src of files) {
+      const stat = await fs.stat(src)
+      if (!stat.isFile()) continue
+      const name = await uniqueName(dir, path.basename(src))
+      const dest = path.join(dir, name)
+      this.onWrite(dest)
+      await fs.copyFile(src, dest)
+      names.push(name)
+    }
+    return names
+  }
+
+  async addAttachmentData(board: string, cardId: string, name: string, data: Uint8Array): Promise<string> {
+    const dir = this.attachmentDir(board, cardId)
+    await fs.mkdir(dir, { recursive: true })
+    const unique = await uniqueName(dir, name)
+    await this.writeFile(path.join(dir, unique), Buffer.from(data))
+    return unique
+  }
+
+  attachmentPath(board: string, cardId: string, name: string): string {
+    const p = path.join(this.attachmentDir(board, cardId), path.basename(name))
+    return p
+  }
+
+  async removeAttachment(board: string, cardId: string, name: string): Promise<void> {
+    await this.moveToTrash(this.attachmentPath(board, cardId, name))
+  }
+
+  // ----- sprints -----
+  async saveSprint(board: string, sprint: Sprint): Promise<Sprint> {
+    const s = { ...sprint }
+    if (!s.slug) {
+      let slug = slugify(s.name, 'sprint')
+      let i = 2
+      while (await exists(path.join(this.sprintsDir(board), `${slug}.md`))) slug = `${slugify(s.name, 'sprint')}-${i++}`
+      s.slug = slug
+    }
+    await this.writeFile(path.join(this.sprintsDir(board), `${s.slug}.md`), serializeSprint(s))
+    return s
+  }
+
+  async deleteSprint(board: string, slug: string): Promise<void> {
+    await this.moveToTrash(path.join(this.sprintsDir(board), `${slug}.md`))
+  }
+
+  // ----- sjablonen -----
+  async listTemplates(): Promise<Template[]> {
+    const out: Template[] = []
+    for (const f of await listMd(this.templatesDir())) {
+      const text = await fs.readFile(path.join(this.templatesDir(), f), 'utf8')
+      out.push(parseTemplate(text, f.replace(/\.md$/i, '')))
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'nl'))
+  }
+
+  async saveTemplate(t: Template): Promise<Template> {
+    const tpl = { ...t, slug: t.slug || slugify(t.name, 'sjabloon') }
+    await this.writeFile(path.join(this.templatesDir(), `${tpl.slug}.md`), serializeTemplate(tpl))
+    return tpl
+  }
+
+  async deleteTemplate(slug: string): Promise<void> {
+    await this.moveToTrash(path.join(this.templatesDir(), `${slug}.md`))
+  }
+
+  // ----- voorbeeldbord -----
+  private async createSampleBoard(): Promise<void> {
+    const { slug } = await this.createBoard('Mijn eerste bord')
+    const samples: Partial<Card>[] = [
+      {
+        title: 'Welkom bij Kanban MD 👋',
+        column: 'todo',
+        labels: ['docs'],
+        body:
+          'Elke kaart is een **Markdown-bestand** in `boards/mijn-eerste-bord/cards/`.\n\n' +
+          '- [x] App geopend\n- [ ] Een kaart naar een andere kolom slepen\n- [ ] Een bestand op deze kaart slepen\n- [ ] Instellingen bekijken (Ctrl+,)\n- [ ] Command palette proberen (Ctrl+K)\n'
+      },
+      {
+        title: 'Labels, prioriteit en deadline',
+        column: 'todo',
+        labels: ['feature'],
+        priority: 'high',
+        due: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10),
+        body: 'Open een kaart om labels, prioriteit, deadline, eigen velden en bijlagen in te stellen.\n\nLinks naar andere kaarten: [[Welkom bij Kanban MD 👋]]\n'
+      },
+      {
+        title: 'Bewerk me ook buiten de app',
+        column: 'doing',
+        labels: ['verbetering'],
+        body: 'Open dit bestand in je favoriete editor; het bord werkt **live** bij.\n'
+      },
+      { title: 'Werkmap gekozen', column: 'done', body: '' }
+    ]
+    let order = 1000
+    for (const s of samples) {
+      await this.createCard(slug, { ...s, order })
+      order += 1000
+    }
+  }
+}

@@ -1,0 +1,25 @@
+appId: nl.kanbanmd.app
+productName: Kanban MD
+copyright: Kanban MD
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - resources/**
+  - package.json
+asarUnpack:
+  - resources/**
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Kanban MD
+  artifactName: Kanban-MD-Setup-${version}.${ext}
