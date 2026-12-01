@@ -17,7 +17,9 @@ export function Markdown(props: {
   const board = useStore((s) => s.board)
   const boardSlug = useStore((s) => s.boardSlug)
   const openCard = useStore((s) => s.openCard)
-  const src = props.source.replace(/\[\[([^\]]+)\]\]/g, (_m, t: string) => `[${t}](wiki:${encodeURIComponent(t.trim())})`)
+  const src = props.source
+    .replace(/^(\s*[-*+]\s+\[[ xX]\])[ \t]*$/gm, '$1 \u200b')
+    .replace(/\[\[([^\]]+)\]\]/g, (_m, t: string) => `[${t}](wiki:${encodeURIComponent(t.trim())})`)
   let checkbox = 0
 
   const resolveAtt = (url: string): string => {

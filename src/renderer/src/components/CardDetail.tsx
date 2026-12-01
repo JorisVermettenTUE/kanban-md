@@ -191,6 +191,9 @@ export function CardDetail(): JSX.Element | null {
             rows={1}
             defaultValue={card.title}
             key={card.title}
+            // net aangemaakte kaart: titel meteen geselecteerd om te overschrijven
+            autoFocus={card.title === 'Nieuwe kaart' || card.title === 'Nieuwe subtaak'}
+            onFocus={(e) => (card.title === 'Nieuwe kaart' || card.title === 'Nieuwe subtaak') && e.currentTarget.select()}
             onBlur={(e) => {
               const v = e.target.value.replace(/\s+/g, ' ').trim()
               if (v && v !== card.title) patch({ title: v }, 'titel')
@@ -513,9 +516,10 @@ export function CardDetail(): JSX.Element | null {
             </Prop>
 
             <Prop label="Prioriteit">
-              <div className="seg wrap">
-                <button className={!card.priority ? 'on' : ''} onClick={() => patch({ priority: undefined }, 'prioriteit')}>
-                  —
+              <div className="seg-grid cols-5">
+                <button className={!card.priority ? 'on' : ''} onClick={() => patch({ priority: undefined }, 'prioriteit')} title="Geen prioriteit">
+                  <span className="seg-icon">—</span>
+                  <span className="seg-label">Geen</span>
                 </button>
                 {PRIORITIES.map((p) => (
                   <button
@@ -525,7 +529,8 @@ export function CardDetail(): JSX.Element | null {
                     onClick={() => patch({ priority: p as Priority }, 'prioriteit')}
                     title={PRIORITY_META[p].label}
                   >
-                    {PRIORITY_META[p].icon} {PRIORITY_META[p].label}
+                    <span className="seg-icon">{PRIORITY_META[p].icon}</span>
+                    <span className="seg-label">{PRIORITY_META[p].label}</span>
                   </button>
                 ))}
               </div>
@@ -566,7 +571,7 @@ export function CardDetail(): JSX.Element | null {
 
             {meta.settings.storyPoints && (
               <Prop label="Story points">
-                <div className="seg wrap">
+                <div className="seg-grid cols-8">
                   {[0, 1, 2, 3, 5, 8, 13, 21].map((p) => (
                     <button key={p} className={card.points === p ? 'on' : ''} onClick={() => patch({ points: card.points === p ? undefined : p }, 'punten')}>
                       {p}

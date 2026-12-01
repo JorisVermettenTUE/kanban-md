@@ -159,6 +159,8 @@ export interface WorkspaceSettings {
   fontSize: number
   compact: boolean
   userName: string
+  /** nieuwe kaarten automatisch aan userName toewijzen */
+  autoAssignMe: boolean
   shortcuts: Record<string, string>
   customThemes: CustomTheme[]
   customCss: string
@@ -265,6 +267,7 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     fontSize: 14,
     compact: false,
     userName: '',
+    autoAssignMe: true,
     shortcuts: { ...DEFAULT_SHORTCUTS },
     customThemes: [],
     customCss: '',

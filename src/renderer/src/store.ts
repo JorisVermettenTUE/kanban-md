@@ -313,8 +313,12 @@ export const useStore = create<State>((set, get) => {
         if (sf === 'active') sprint = board.sprints.find((s) => s.status === 'active')?.slug
         else if (sf !== 'all' && sf !== 'backlog') sprint = sf
       }
+      // standaard aan jezelf toewijzen (Instellingen → Algemeen)
+      const settings = get().ws?.settings
+      const assignee =
+        partial.assignee !== undefined || !settings?.autoAssignMe || !settings.userName ? partial.assignee : settings.userName
       try {
-        const card = await api.cards.create(boardSlug, { ...partial, column, order, sprint })
+        const card = await api.cards.create(boardSlug, { ...partial, column, order, sprint, assignee })
         set((s) => ({ board: s.board ? replaceCard(s.board, card) : s.board }))
         pushUndo({ label: 'kaart aanmaken', before: [{ id: card.id, card: null }] })
         if (open) set({ openCardId: card.id })

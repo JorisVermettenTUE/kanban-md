@@ -106,6 +106,12 @@ describe('body-helpers', () => {
     expect(checklistStats(md)).toEqual({ done: 2, total: 2 })
     md = addChecklistItem(md, 'c')
     expect(checklistStats(md)).toEqual({ done: 2, total: 3 })
+    // leeg item (uit sjabloon) telt mee en is aan te vinken
+    let empty = '- [ ]\n- [ ] \n- [ ] echt'
+    expect(checklistStats(empty)).toEqual({ done: 0, total: 3 })
+    empty = toggleChecklistItem(empty, 1)
+    expect(checklistStats(empty)).toEqual({ done: 1, total: 3 })
+    expect(empty.split('\n')[1].startsWith('- [x]')).toBe(true)
   })
   it('opmerkingen toevoegen en terugparsen', () => {
     let md = 'Beschrijving'

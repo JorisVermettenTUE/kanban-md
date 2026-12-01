@@ -49,7 +49,12 @@ test('kaart toevoegen schrijft een Markdown-bestand', async () => {
   await first.locator('.quick-add-btn').click()
   await first.locator('.quick-add textarea').fill('E2E kaart')
   await first.locator('.quick-add textarea').press('Enter')
-  await first.locator('.quick-add textarea').press('Escape')
+  // één nieuwe kaart opent meteen het kaartscherm
+  await expect(page.locator('.card-detail')).toBeVisible()
+  await expect(page.locator('.title-input')).toHaveValue('E2E kaart')
+  await page.screenshot({ path: 'test-results/nieuw.png' })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.card-detail')).toHaveCount(0)
   await expect(page.locator('.card', { hasText: 'E2E kaart' })).toBeVisible()
   await expect.poll(async () => (await readCard('mijn-eerste-bord', 'E2E kaart')).includes('column: todo')).toBe(true)
 })

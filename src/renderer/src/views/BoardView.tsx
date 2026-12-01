@@ -441,6 +441,9 @@ function QuickAdd(props: { column: string; lane?: { mode: SwimlaneMode; key: str
     setText('')
     if (!keepOpen) setOpen(false)
     const t = templates.find((x) => x.slug === tpl)
+    // één kaart: direct openen zodat je hem meteen kunt invullen; meerdere regels = snel een lijst aanmaken
+    const openAfter = lines.length === 1
+    if (openAfter) setOpen(false)
     for (const title of lines) {
       let partial: Partial<Card> = { title, column: props.column }
       if (t) partial = { ...partial, labels: t.labels, priority: t.priority, body: t.body }
@@ -448,7 +451,7 @@ function QuickAdd(props: { column: string; lane?: { mode: SwimlaneMode; key: str
         const base = { labels: partial.labels ?? [] } as Card
         partial = { ...partial, ...applyLane({ ...base, ...partial } as Card, props.lane.mode, props.lane.key, '') }
       }
-      await createCard(partial)
+      await createCard(partial, openAfter)
     }
   }
   if (!open)

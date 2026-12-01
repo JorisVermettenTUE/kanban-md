@@ -13,7 +13,8 @@ export interface ChecklistStats {
   total: number
 }
 
-const TASK_RE = /^(\s*[-*+]\s+\[)( |x|X)(\]\s+)(.*)$/
+// "- [ ] tekst", en ook een leeg "- [ ]" (telt mee, net als in de voorbeeldweergave)
+const TASK_RE = /^(\s*[-*+]\s+\[)( |x|X)(\](?:[ \t]+|$))(.*)$/
 
 export function checklistStats(markdown: string): ChecklistStats {
   let done = 0

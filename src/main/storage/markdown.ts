@@ -349,7 +349,7 @@ export function defaultTemplates(): Template[] {
       name: 'Nieuwe feature',
       labels: ['feature'],
       body:
-        '## Doel\n\n\n## Acceptatiecriteria\n\n- [ ] \n\n## Notities\n\n'
+        '## Doel\n\n\n## Acceptatiecriteria\n\n- [ ] Criterium 1\n- [ ] Criterium 2\n\n## Notities\n\n'
     }
   ]
 }
@@ -366,6 +366,7 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
     fontSize: num(data.fontSize) ?? d.fontSize,
     compact: data.compact === true,
     userName: str(data.userName) ?? '',
+    autoAssignMe: data.autoAssignMe !== false,
     shortcuts: {
       ...DEFAULT_SHORTCUTS,
       ...(isPlainObject(data.shortcuts) ? (data.shortcuts as Record<string, string>) : {})
@@ -391,7 +392,8 @@ export function serializeWorkspace(settings: WorkspaceSettings, body: string): s
       ...rest,
       compact: settings.compact || undefined,
       gitAutoCommit: settings.gitAutoCommit || undefined,
-      pomodoroSound: settings.pomodoroSound ? undefined : false
+      pomodoroSound: settings.pomodoroSound ? undefined : false,
+      autoAssignMe: settings.autoAssignMe ? undefined : false
     },
     body
   )

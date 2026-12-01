@@ -247,6 +247,10 @@ function GeneralTab(): JSX.Element {
         Jouw naam (voor opmerkingen en "aan mij toewijzen")
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => set({ userName: name.trim() })} />
       </label>
+      <label className="check-row">
+        <input type="checkbox" checked={s.autoAssignMe} onChange={(e) => set({ autoAssignMe: e.target.checked })} />
+        Nieuwe kaarten automatisch aan mij toewijzen{name.trim() ? ` (${name.trim()})` : ' (vul eerst je naam in)'}
+      </label>
       <h3>Pomodoro</h3>
       <div className="row">
         <label className="inline">Focus (min)<input className="input tiny" type="number" min={1} max={180} value={s.pomodoroWork} onChange={(e) => set({ pomodoroWork: Math.max(1, Number(e.target.value) || 25) })} /></label>
