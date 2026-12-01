@@ -12,6 +12,22 @@ import { GitAutoCommit } from './git'
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
 
+// Zelfde ID als de snelkoppelingen (electron-builder appId). Zonder dit ziet Windows het vastgemaakte
+// taakbalkicoon en het draaiende venster als twee apps: klikken minimaliseert dan niet maar start opnieuw.
+app.setAppUserModelId('nl.kanbanmd.app')
+
+// Maar één exemplaar: een tweede start (bv. via de snelkoppeling) haalt het bestaande venster naar voren.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+  process.exit(0)
+}
+app.on('second-instance', () => {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'kanban', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ])
