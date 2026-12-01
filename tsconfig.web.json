@@ -10,5 +10,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": { "@shared/*": ["./src/shared/*"], "@renderer/*": ["./src/renderer/src/*"] }
   },
-  "include": ["./src/renderer/src/**/*", "src/shared/**/*", "src/preload/*.d.ts"]
+  "include": ["./src/renderer/src/**/*", "src/shared/**/*", "src/preload/api.d.ts"]
 }
