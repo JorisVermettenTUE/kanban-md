@@ -60,8 +60,8 @@ export function DeadlinesView(): JSX.Element {
   const board = useStore((s) => s.board)!
   const { saveEvent, openCard } = useStore.getState()
   const [editing, setEditing] = useState<BoardEvent | null>(null)
-  const [showCards, setShowCards] = useState(() => pref.get('dl:cards', true))
-  const [showDone, setShowDone] = useState(() => pref.get('dl:done', false))
+  const [showCards, setShowCards] = useState(() => pref.get('dl:showCards', false))
+  const [showDone, setShowDone] = useState(() => pref.get('dl:showDone', true))
   const doneCols = useMemo(() => new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id)), [board.meta.columns])
   const cardById = useMemo(() => new Map([...board.cards, ...board.archived].map((c) => [c.id, c])), [board.cards, board.archived])
 
@@ -197,7 +197,7 @@ export function DeadlinesView(): JSX.Element {
             checked={showCards}
             onChange={(e) => {
               setShowCards(e.target.checked)
-              pref.set('dl:cards', e.target.checked)
+              pref.set('dl:showCards', e.target.checked)
             }}
           />
           Kaartdeadlines tonen
@@ -208,7 +208,7 @@ export function DeadlinesView(): JSX.Element {
             checked={showDone}
             onChange={(e) => {
               setShowDone(e.target.checked)
-              pref.set('dl:done', e.target.checked)
+              pref.set('dl:showDone', e.target.checked)
             }}
           />
           Afgeronde tonen
@@ -242,7 +242,7 @@ export function DeadlinesView(): JSX.Element {
           </section>
         ))}
       {!showDone && g.done.length > 0 && (
-        <button className="link-btn" onClick={() => { setShowDone(true); pref.set('dl:done', true) }}>
+        <button className="link-btn" onClick={() => { setShowDone(true); pref.set('dl:showDone', true) }}>
           {g.done.length} afgeronde tonen
         </button>
       )}

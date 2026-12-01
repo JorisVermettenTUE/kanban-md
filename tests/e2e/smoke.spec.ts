@@ -267,8 +267,10 @@ test('deadlines-tab: deadline aanmaken, kaart koppelen, in kalender', async () =
     })
     .toBe(true)
   // afvinken
+  // standaard: kaartdeadlines uit, afgeronde zichtbaar
+  await expect(page.locator('.dl-item.is-card')).toHaveCount(0)
   await item.locator('.dl-check').click()
-  await expect(item).toHaveCount(0)
+  await expect(page.locator('.dl-group.done .dl-item', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Kalender' }).click()
   await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
