@@ -3048,3 +3048,91 @@ body.capture-body {
 .drop-placeholder.over {
   color: var(--accent);
 }
+
+/* ===== Team & contacten ===== */
+.people-section {
+  margin-top: 18px;
+}
+.people-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.people-head h3 {
+  margin: 0;
+  font-size: 1.05em;
+}
+.people-section .team-grid {
+  margin-top: 4px;
+}
+.person-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.person-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.person-line a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person-icon {
+  width: 16px;
+  color: var(--muted);
+  text-align: center;
+  flex-shrink: 0;
+}
+.person-line .icon-btn {
+  opacity: 0;
+}
+.person-line:hover .icon-btn {
+  opacity: 1;
+}
+.person-notes {
+  font-size: 0.85em;
+  color: var(--muted);
+  white-space: pre-wrap;
+  border-left: 2px solid var(--border);
+  padding-left: 8px;
+  margin-top: 2px;
+}
+.member-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.contact-list {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.contact-row {
+  display: grid;
+  grid-template-columns: 32px minmax(140px, 220px) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.contact-row:last-child {
+  border-bottom: none;
+}
+.contact-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.avatar.contact-avatar {
+  background: var(--hover);
+  color: var(--text);
+}
+.small-empty {
+  padding: 18px;
+}

@@ -207,7 +207,7 @@ function registerIpc(): void {
   h('tpl:delete', (slug: string) => need().deleteTemplate(slug))
 
   h('shell:openExternal', async (url: string) => {
-    if (/^(https?|mailto):/i.test(url)) await shell.openExternal(url)
+    if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })
 }
 

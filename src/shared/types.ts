@@ -58,14 +58,18 @@ export interface BoardSettings {
   autoArchiveDays?: number
 }
 
-/** Teamlid van een bord (opgeslagen onder `team:` in board.md) */
-export interface TeamMember {
+/** Contactgegevens van een persoon */
+export interface Contact {
   name: string
   role?: string
-  color?: string
   email?: string
-  /** max. aantal kaarten tegelijk open (persoonlijke WIP-limiet) */
-  wipLimit?: number
+  phone?: string
+  notes?: string
+}
+
+/** Teamlid van een bord (opgeslagen onder `team:` in board.md); kaarten kun je aan teamleden toewijzen */
+export interface TeamMember extends Contact {
+  color?: string
 }
 
 export interface BoardMeta {
@@ -75,6 +79,8 @@ export interface BoardMeta {
   columns: Column[]
   labels: Label[]
   team: TeamMember[]
+  /** andere contacten (begeleider, opdrachtgever, …): niet toewijsbaar */
+  contacts: Contact[]
   settings: BoardSettings
   notes: string
   created?: string

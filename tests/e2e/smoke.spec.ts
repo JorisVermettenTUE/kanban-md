@@ -420,3 +420,29 @@ test('Sprints-tab: overzicht ingeklapt, plannen door te slepen', async () => {
   await page.screenshot({ path: 'test-results/sprints-overzicht.png' })
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
 })
+
+test('team-tab: andere contacten met telefoon, niet toewijsbaar', async () => {
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  await page.locator('button', { hasText: '＋ Contact' }).click()
+  await page.locator('.modal input').first().fill('Dr. de Vries')
+  await page.locator('.modal input[list="roles"]').fill('Begeleider')
+  await page.locator('.modal input[type="tel"]').fill('040 247 1234')
+  await page.locator('.modal textarea').fill('Spreekuur op donderdag')
+  await page.locator('.modal .btn.primary', { hasText: 'Toevoegen' }).click()
+  const row = page.locator('.contact-row', { hasText: 'Dr. de Vries' })
+  await expect(row).toContainText('040 247 1234')
+  await expect(row).toContainText('Spreekuur op donderdag')
+  await page.screenshot({ path: 'test-results/team-contacten.png' })
+  await expect
+    .poll(async () => {
+      const t = await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'board.md'), 'utf8')
+      return t.includes('contacts:') && t.includes('phone: 040 247 1234')
+    })
+    .toBe(true)
+  // contact verschijnt niet bij toewijzen
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  await page.locator('.card .card-title').first().click()
+  await expect(page.locator('.detail-side .assignee-opt', { hasText: 'Sanne' })).toBeVisible()
+  await expect(page.locator('.detail-side .assignee-opt', { hasText: 'de Vries' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+})

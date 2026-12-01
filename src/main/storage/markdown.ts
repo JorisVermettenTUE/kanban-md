@@ -5,6 +5,7 @@ import {
   BoardEvent,
   BoardMeta,
   Card,
+  Contact,
   Column,
   CustomTheme,
   DEFAULT_SHORTCUTS,
@@ -182,7 +183,7 @@ export function newCard(partial: Partial<Card> & { column: string }): Card {
 
 // ---------- Borden ----------
 
-const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'team', 'settings', 'created']
+const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'team', 'contacts', 'settings', 'created']
 
 export function defaultColumns(): Column[] {
   return [
@@ -242,22 +243,23 @@ export function parseBoard(text: string, slug: string): BoardMeta {
         ? (settingsIn.savedFilters as BoardMeta['settings']['savedFilters'])
         : []
     } as BoardMeta['settings'],
-    team: Array.isArray(data.team)
-      ? (data.team as Data[])
-          .filter(isPlainObject)
-          .map((m) => ({
-            name: str(m.name) ?? '',
-            role: str(m.role),
-            color: str(m.color),
-            email: str(m.email),
-            wipLimit: num(m.wipLimit)
-          }))
-          .filter((m) => m.name)
-      : [],
+    team: parsePeople(data.team).map((m) => ({ ...m.contact, color: str(m.raw.color) })),
+    contacts: parsePeople(data.contacts).map((m) => m.contact),
     notes: body.replace(/\s+$/, ''),
     created: str(data.created),
     extra: pickExtra(data, BOARD_KEYS)
   }
+}
+
+function parsePeople(v: unknown): { contact: Contact; raw: Data }[] {
+  if (!Array.isArray(v)) return []
+  return (v as Data[])
+    .filter(isPlainObject)
+    .map((m) => ({
+      raw: m,
+      contact: { name: str(m.name) ?? '', role: str(m.role), email: str(m.email), phone: str(m.phone), notes: str(m.notes) }
+    }))
+    .filter((m) => m.contact.name)
 }
 
 export function serializeBoard(meta: BoardMeta): string {
@@ -268,6 +270,7 @@ export function serializeBoard(meta: BoardMeta): string {
     columns: meta.columns.map((c) => stripEmpty({ ...c })),
     labels: meta.labels,
     team: meta.team.map((m) => stripEmpty({ ...m })),
+    contacts: meta.contacts.map((m) => stripEmpty({ ...m })),
     settings: meta.settings,
     ...meta.extra
   }
@@ -281,6 +284,7 @@ export function newBoardMeta(slug: string, title: string): BoardMeta {
     columns: defaultColumns(),
     labels: defaultLabels(),
     team: [],
+    contacts: [],
     settings: defaultBoardSettings(),
     notes: '',
     created: nowIso(),

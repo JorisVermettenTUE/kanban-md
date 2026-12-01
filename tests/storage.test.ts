@@ -89,15 +89,23 @@ describe('borden en sprints', () => {
     const back = parseBoard(serializeBoard(meta), 'test')
     expect(back).toEqual(meta)
   })
-  it('team in board.md blijft bewaard', () => {
+  it('team en contacten in board.md blijven bewaard', () => {
     const meta = newBoardMeta('t', 'Team')
     meta.team = [
-      { name: 'Joris', role: 'Projectleider', color: '#5b6cff', wipLimit: 3 },
-      { name: 'Sanne', email: 'sanne@example.com' }
+      { name: 'Joris', role: 'Projectleider', color: '#5b6cff', phone: '06 12345678' },
+      { name: 'Sanne', email: 'sanne@example.com', notes: 'Werkt ma–wo' }
     ]
+    meta.contacts = [{ name: 'Dr. de Vries', role: 'Begeleider', email: 'begeleider@example.com', phone: '040 247 0000' }]
     const text = serializeBoard(meta)
     expect(text).toContain('team:')
-    expect(parseBoard(text, 't').team).toEqual(meta.team)
+    expect(text).toContain('contacts:')
+    const back = parseBoard(text, 't')
+    expect(back.team).toEqual(meta.team)
+    expect(back.contacts).toEqual(meta.contacts)
+  })
+  it('oude persoonlijke WIP-limiet in team wordt genegeerd', () => {
+    const back = parseBoard('---\ntitle: X\nteam:\n  - name: Joris\n    wipLimit: 3\n---\n', 'x')
+    expect(back.team).toEqual([{ name: 'Joris' }])
   })
   it('sprints staan standaard uit', () => {
     expect(parseBoard('---\ntitle: X\n---\n', 'x').settings.sprintsEnabled).toBe(false)
