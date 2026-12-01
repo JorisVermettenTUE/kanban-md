@@ -75,12 +75,12 @@ export function CommandPalette(): JSX.Element {
     return out
   }, [s])
 
-  const filtered = useMemo(() => {
-    const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const filterItems = (query: string): Item[] => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
     return items.filter((i) => terms.every((t) => `${i.label} ${i.hint ?? ''}`.toLowerCase().includes(t))).slice(0, 60)
-  }, [items, q])
-
-  useEffect(() => setSel(0), [q])
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filtered = useMemo(() => filterItems(q), [items, q])
   useEffect(() => {
     listRef.current?.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
   }, [sel])
@@ -98,7 +98,10 @@ export function CommandPalette(): JSX.Element {
         autoFocus
         placeholder="Typ een commando of zoek een kaart…"
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          setQ(e.target.value)
+          setSel(0)
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault()
@@ -106,7 +109,11 @@ export function CommandPalette(): JSX.Element {
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
             setSel(Math.max(sel - 1, 0))
-          } else if (e.key === 'Enter') exec(filtered[sel])
+          } else if (e.key === 'Enter') {
+            // altijd filteren op wat nu in het veld staat (geen verouderde lijst na snel typen)
+            const value = e.currentTarget.value
+            exec(value === q ? filtered[sel] : filterItems(value)[0])
+          }
         }}
       />
       <div className="palette-list" ref={listRef}>

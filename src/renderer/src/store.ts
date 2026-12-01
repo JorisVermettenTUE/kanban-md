@@ -37,6 +37,7 @@ interface State {
   sprintFilter: string // 'active' | 'all' | 'backlog' | sprint-slug
   openCardId: string | null
   selectedCardId: string | null
+  hoverFamily: string | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -75,6 +76,7 @@ interface State {
   setSprintFilter(s: string): void
   openCard(id: string | null): void
   selectCard(id: string | null): void
+  setHoverFamily(id: string | null): void
   autoArchive(): Promise<void>
   setModal(m: Modal, tab?: string): void
   toast(text: string, action?: Toast['action']): void
@@ -148,6 +150,7 @@ export const useStore = create<State>((set, get) => {
     sprintFilter: 'active',
     openCardId: null,
     selectedCardId: null,
+    hoverFamily: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -340,6 +343,25 @@ export const useStore = create<State>((set, get) => {
       for (const c of stamped) next = replaceCard(next, c)
       set({ board: next })
       pushUndo({ label, before })
+      // hoofdtaak naar andere kolom: aanbieden om subtaken mee te nemen
+      const movedIds = new Set(stamped.map((c) => c.id))
+      for (const c of stamped) {
+        const prev = findCard(board, c.id)
+        if (!prev || prev.column === c.column || c.archived) continue
+        const kids = next.cards.filter((k) => k.parent === c.id && k.column !== c.column && !movedIds.has(k.id))
+        if (!kids.length) continue
+        const colName = next.meta.columns.find((x) => x.id === c.column)?.name ?? c.column
+        const word = kids.length === 1 ? 'subtaak' : 'subtaken'
+        get().toast(`"${c.title}" heeft ${kids.length} ${word} in een andere kolom`, {
+          label: `Ook naar "${colName}"`,
+          run: () => {
+            const cur = get().board
+            if (!cur) return
+            const fresh = cur.cards.filter((k) => kids.some((x) => x.id === k.id))
+            void get().updateCards(fresh.map((k) => ({ ...k, column: c.column })), 'subtaken meeverplaatsen')
+          }
+        })
+      }
       try {
         const saved = await api.cards.saveMany(boardSlug, stamped)
         set((s) => {
@@ -472,6 +494,9 @@ export const useStore = create<State>((set, get) => {
     setSprintFilter: (sprintFilter) => set({ sprintFilter }),
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
+    setHoverFamily: (hoverFamily) => {
+      if (get().hoverFamily !== hoverFamily) set({ hoverFamily })
+    },
 
     async autoArchive() {
       const { board, boardSlug } = get()

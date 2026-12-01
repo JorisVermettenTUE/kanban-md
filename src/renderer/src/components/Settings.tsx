@@ -552,6 +552,7 @@ const DISPLAY: [keyof CardDisplay, string][] = [
   ['cover', 'Cover (kleur/afbeelding)'],
   ['labels', 'Labels'],
   ['description', 'Stukje beschrijving'],
+  ['subtasks', 'Subtakenlijst op hoofdtaak'],
   ['priority', 'Prioriteit'],
   ['due', 'Deadline'],
   ['checklist', 'Checklist-voortgang'],

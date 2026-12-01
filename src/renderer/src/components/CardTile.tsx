@@ -1,8 +1,14 @@
 import { memo } from 'react'
+import { useStore } from '../store'
 import type { BoardData, Card } from '@shared/types'
 import { checklistStats, splitBody } from '@shared/body'
 import { formatDuration } from '@shared/util'
-import { Avatar, formatDate, isImage, PRIORITY_META, textColorFor } from './ui'
+import { Avatar, formatDate, hueFor, isImage, PRIORITY_META, textColorFor } from './ui'
+
+/** Vaste kleur per "familie" (hoofdtaak + subtaken), zodat je ze over kolommen heen herkent. */
+export function familyColor(familyId: string): string {
+  return `hsl(${hueFor(familyId)} 70% 50%)`
+}
 import { dueState } from '../filter'
 
 export const CardTile = memo(function CardTile(props: {
@@ -27,11 +33,23 @@ export const CardTile = memo(function CardTile(props: {
   const tracked = card.timeLog.reduce((sum, e) => sum + (Date.parse(e.end) - Date.parse(e.start)), 0)
   const sprint = card.sprint ? board.sprints.find((s) => s.slug === card.sprint) : undefined
   const cardFields = meta.fields.filter((f) => f.showOnCard && card.fields[f.id] !== undefined && card.fields[f.id] !== '')
+  const familyId = parent ? parent.id : subtasks.length ? card.id : undefined
+  const famColor = familyId ? familyColor(familyId) : undefined
+  const highlighted = useStore((s) => !!familyId && s.hoverFamily === familyId)
+  const parentCol = parent ? meta.columns.find((c) => c.id === parent.column) : undefined
+  const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
+  const open = (id: string) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    useStore.getState().openCard(id)
+  }
 
   return (
     <div
-      className={`card ${props.dragging ? 'dragging' : ''} ${isDone ? 'is-done' : ''} prio-${card.priority ?? 'none'}`}
+      className={`card ${props.dragging ? 'dragging' : ''} ${isDone ? 'is-done' : ''} prio-${card.priority ?? 'none'} ${famColor ? 'in-family' : ''} ${highlighted ? 'family-hl' : ''}`}
+      style={famColor ? { ['--family' as string]: famColor } : undefined}
       onClick={props.onOpen}
+      onMouseEnter={familyId ? () => useStore.getState().setHoverFamily(familyId) : undefined}
+      onMouseLeave={familyId ? () => useStore.getState().setHoverFamily(null) : undefined}
       data-card-id={card.id}
     >
       {d.cover && card.cover && (
@@ -54,9 +72,37 @@ export const CardTile = memo(function CardTile(props: {
           })}
         </div>
       )}
-      {parent && <div className="card-parent muted small">↳ {parent.title}</div>}
+      {parent && (
+        <button className="parent-chip" onClick={open(parent.id)} onPointerDown={stop} title="Hoofdtaak openen">
+          <span className="parent-chip-kind">Subtaak van</span>
+          <span className="parent-chip-title">{parent.title}</span>
+          {parentCol && parentCol.id !== card.column && (
+            <span className="parent-chip-col" style={{ ['--col' as string]: parentCol.color ?? 'var(--muted)' }}>
+              {parentCol.name}
+            </span>
+          )}
+        </button>
+      )}
+      {!parent && card.parent && <div className="parent-chip missing">Subtaak van een verwijderde of gearchiveerde kaart</div>}
       <div className="card-title">{card.title}</div>
       {d.description && description && <div className="card-desc muted small">{description.replace(/[#*_`>\-[\]]/g, '').slice(0, 140)}</div>}
+      {d.subtasks && subtasks.length > 0 && (
+        <div className="subtask-list" onPointerDown={stop}>
+          {subtasks.slice(0, 5).map((s) => {
+            const sc = meta.columns.find((x) => x.id === s.column)
+            return (
+              <button key={s.id} className={`subtask-row ${sc?.done ? 'done' : ''}`} onClick={open(s.id)} title={`${s.title} — ${sc?.name ?? ''}`}>
+                <span className="subtask-check">{sc?.done ? '✓' : ''}</span>
+                <span className="subtask-title">{s.title}</span>
+                <span className="subtask-col" style={{ ['--col' as string]: sc?.color ?? 'var(--muted)' }}>
+                  {sc?.name}
+                </span>
+              </button>
+            )
+          })}
+          {subtasks.length > 5 && <div className="muted small">+{subtasks.length - 5} meer</div>}
+        </div>
+      )}
       {cardFields.length > 0 && (
         <div className="card-fields">
           {cardFields.map((f) => (
@@ -82,7 +128,7 @@ export const CardTile = memo(function CardTile(props: {
             ☑ {cl.done}/{cl.total}
           </span>
         )}
-        {subtasks.length > 0 && (
+        {!d.subtasks && subtasks.length > 0 && (
           <span className={`badge ${subDone === subtasks.length ? 'complete' : ''}`} title="Subtaken">
             ⑂ {subDone}/{subtasks.length}
           </span>

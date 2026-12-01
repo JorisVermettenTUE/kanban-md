@@ -40,6 +40,7 @@ export interface CardDisplay {
   points: boolean
   cover: boolean
   description: boolean
+  subtasks: boolean
 }
 
 export type SwimlaneMode = 'none' | 'assignee' | 'priority' | 'label'
@@ -290,7 +291,8 @@ export function defaultCardDisplay(): CardDisplay {
     comments: true,
     points: true,
     cover: true,
-    description: false
+    description: false,
+    subtasks: true
   }
 }
 

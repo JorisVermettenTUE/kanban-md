@@ -179,3 +179,23 @@ test('organisatie: naam en kleur instellen', async () => {
   await page.screenshot({ path: 'test-results/org.png' })
   await page.keyboard.press('Escape')
 })
+
+test('subtaken: duidelijk label en meeverplaatsen met hoofdtaak', async () => {
+  const dir = path.join(ws, 'boards', 'mijn-eerste-bord', 'cards')
+  await fs.writeFile(path.join(dir, 'ouder.md'), '---\nid: ouder1\ntitle: Hoofdtaak X\ncolumn: todo\norder: 1\n---\n')
+  await fs.writeFile(path.join(dir, 'kind.md'), '---\nid: kind1\ntitle: Subtaak Y\ncolumn: todo\norder: 2\nparent: ouder1\n---\n')
+  const parentCard = page.locator('.card', { hasText: 'Hoofdtaak X' }).first()
+  await expect(parentCard.locator('.subtask-row', { hasText: 'Subtaak Y' })).toBeVisible({ timeout: 10_000 })
+  const child = page.locator('.card[data-card-id="kind1"]')
+  await expect(child.locator('.parent-chip')).toContainText('Hoofdtaak X')
+  // hoofdtaak selecteren en naar volgende kolom
+  await page.keyboard.press('Escape')
+  await parentCard.locator('.card-title').click()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(child.locator('.parent-chip-col')).toHaveText('Bezig')
+  await page.screenshot({ path: 'test-results/subtaken.png' })
+  await page.locator('.toast button', { hasText: 'Ook naar "Bezig"' }).click()
+  await expect.poll(async () => (await fs.readFile(path.join(dir, 'kind.md'), 'utf8')).includes('column: doing')).toBe(true)
+  await expect(child.locator('.parent-chip-col')).toHaveCount(0)
+})

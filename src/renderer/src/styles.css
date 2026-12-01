@@ -1939,3 +1939,104 @@ td.due.overdue {
 .timer-widget .progress {
   margin-top: 4px;
 }
+
+/* ===== Subtaken / families ===== */
+.card.in-family {
+  border-left: 4px solid var(--family);
+}
+.card.family-hl {
+  box-shadow: 0 0 0 2px var(--family), var(--shadow);
+}
+.parent-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: color-mix(in srgb, var(--family, var(--accent)) 14%, transparent);
+  border-radius: 5px;
+  padding: 3px 7px;
+  margin-bottom: 6px;
+  font-size: 0.78em;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.parent-chip:hover {
+  background: color-mix(in srgb, var(--family, var(--accent)) 26%, transparent);
+}
+.parent-chip.missing {
+  color: var(--muted);
+  font-style: italic;
+  cursor: default;
+}
+.parent-chip-kind {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.parent-chip-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.parent-chip-col,
+.subtask-col {
+  white-space: nowrap;
+  font-size: 0.9em;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--col);
+  color: var(--text);
+}
+.subtask-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+.subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.82em;
+  text-align: left;
+  min-width: 0;
+}
+.subtask-row:hover {
+  background: var(--hover);
+}
+.subtask-check {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--family, var(--muted));
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  color: #fff;
+}
+.subtask-row.done .subtask-check {
+  background: var(--family, var(--ok));
+}
+.subtask-row.done .subtask-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.subtask-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
