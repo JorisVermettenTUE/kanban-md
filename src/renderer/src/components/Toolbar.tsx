@@ -10,7 +10,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'calendar', label: 'Kalender', icon: '📅' },
   { id: 'deadlines', label: 'Deadlines', icon: '⏰' },
   { id: 'team', label: 'Team', icon: '👥' },
-  { id: 'backlog', label: 'Backlog', icon: '🏃' },
+  { id: 'backlog', label: 'Sprints', icon: '🏃' },
   { id: 'stats', label: 'Statistiek', icon: '📈' }
 ]
 
@@ -62,7 +62,7 @@ export function Toolbar(): JSX.Element {
           <select className="select" value={s.sprintFilter} onChange={(e) => s.setSprintFilter(e.target.value)} title="Sprint">
             <option value="active">{activeSprint ? `▶ ${activeSprint.name} (actief)` : 'Actieve sprint (geen)'}</option>
             <option value="all">Alle kaarten</option>
-            <option value="backlog">Alleen backlog</option>
+            <option value="backlog">Alleen niet-ingeplande kaarten</option>
             {board.sprints
               .filter((x) => x.status !== 'active')
               .map((x) => (
@@ -95,7 +95,7 @@ export function Toolbar(): JSX.Element {
               const on = !meta.settings.sprintsEnabled
               void s.saveMeta({ ...meta, settings: { ...meta.settings, sprintsEnabled: on } })
               if (on) s.setView('backlog')
-              s.toast(on ? 'Sprints aangezet: plan je werk in de Backlog-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
+              s.toast(on ? 'Sprints aangezet: plan je werk in de Sprints-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
             }}
           >
             🏃 {meta.settings.sprintsEnabled ? 'Sprints uitzetten' : 'Sprints aanzetten'}

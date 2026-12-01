@@ -102,7 +102,7 @@ export function BoardMenu(props: { board: BoardSummary; x: number; y: number; on
               if (useStore.getState().boardSlug !== board.slug) await s.selectBoard(board.slug)
               else await s.reloadBoard()
               if (on) s.setView('backlog')
-              s.toast(on ? 'Sprints aangezet: plan je werk in de Backlog-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
+              s.toast(on ? 'Sprints aangezet: plan je werk in de Sprints-tab' : 'Sprints uitgezet (je sprints blijven bewaard)')
             })}
           >
             🏃 Sprints aan/uit

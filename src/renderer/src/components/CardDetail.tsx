@@ -522,7 +522,7 @@ export function CardDetail(): JSX.Element | null {
             {meta.settings.sprintsEnabled && (
               <Prop label="Sprint">
                 <select className="select" value={card.sprint ?? ''} onChange={(e) => patch({ sprint: e.target.value || undefined }, 'sprint')}>
-                  <option value="">Backlog (geen sprint)</option>
+                  <option value="">Nog niet ingepland (geen sprint)</option>
                   {board.sprints
                     .filter((s) => s.status !== 'completed' || s.slug === card.sprint)
                     .map((s) => (

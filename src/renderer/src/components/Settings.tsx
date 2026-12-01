@@ -351,7 +351,7 @@ function BoardTab(): JSX.Element {
       <h3>Sprints</h3>
       <label className="check-row">
         <input type="checkbox" checked={st.sprintsEnabled} onChange={(e) => save({ ...meta, settings: { ...st, sprintsEnabled: e.target.checked } })} />
-        Sprints gebruiken op dit bord (backlog, sprintplanning, burndown)
+        Sprints gebruiken op dit bord (Sprints-tab met planning, burndown)
       </label>
       <label className="check-row">
         <input type="checkbox" checked={st.storyPoints} onChange={(e) => save({ ...meta, settings: { ...st, storyPoints: e.target.checked } })} />

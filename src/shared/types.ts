@@ -284,7 +284,7 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   viewBoard: 'Bordweergave',
   viewList: 'Lijstweergave',
   viewCalendar: 'Kalenderweergave',
-  viewBacklog: 'Backlog / sprints',
+  viewBacklog: 'Sprints',
   viewStats: 'Statistieken',
   viewDeadlines: 'Deadlines',
   viewTeam: 'Team',

@@ -147,7 +147,7 @@ export function CardMenu(): JSX.Element | null {
               <div className="menu-section">Sprint</div>
               <div className="menu-chips">
                 <button className={`menu-chip ${!card.sprint ? 'on' : ''}`} onClick={run(() => patch({ sprint: undefined }, 'sprint'))}>
-                  Backlog
+                  Niet ingepland
                 </button>
                 {board.sprints
                   .filter((x) => x.status !== 'completed')

@@ -104,7 +104,7 @@ export function BacklogView(): JSX.Element {
   return (
     <div className="backlog-view">
       <div className="backlog-top">
-        <p className="muted">Sleep kaarten tussen de backlog en sprints om te plannen.</p>
+        <p className="muted">Sleep kaarten naar een sprint om ze in te plannen, of terug naar "Nog niet ingepland".</p>
         <button className="btn primary" onClick={() => void newSprint()}>＋ Nieuwe sprint</button>
       </div>
 
@@ -145,12 +145,12 @@ export function BacklogView(): JSX.Element {
 
       <section className="sprint backlog">
         <div className="sprint-head">
-          <h3>📥 Backlog</h3>
+          <h3>📥 Nog niet ingepland</h3>
           <span className="muted small">{backlog.length} kaarten{meta.settings.storyPoints && ` · ${pts(backlog)} punten`}</span>
           <span className="spacer" />
           <button className="btn small" onClick={() => void createCard({ title: 'Nieuwe kaart', sprint: undefined }, true)}>＋ Kaart</button>
         </div>
-        {zone('__backlog', undefined, backlog.length ? backlog.map(row) : <div className="muted small drop-placeholder">Backlog is leeg</div>)}
+        {zone('__backlog', undefined, backlog.length ? backlog.map(row) : <div className="muted small drop-placeholder">Alle kaarten zijn ingepland</div>)}
       </section>
 
       {completed.length > 0 && (
@@ -193,7 +193,7 @@ export function BacklogView(): JSX.Element {
           onClose={() => setEditing(null)}
           onSave={(s) => void saveSprint(s)}
           onDelete={() => {
-            if (confirm(`Sprint "${editing.name}" verwijderen? Kaarten gaan terug naar de backlog.`)) {
+            if (confirm(`Sprint "${editing.name}" verwijderen? Kaarten gaan terug naar "Nog niet ingepland".`)) {
               void deleteSprint(editing.slug)
               setEditing(null)
             }
@@ -221,7 +221,7 @@ function CompleteSprint(props: { sprint: Sprint; onClose(): void; onDone(target:
           <>
             <p>Waar moeten de {unfinished.length} onafgemaakte kaarten heen?</p>
             <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Backlog</option>
+              <option value="">Nog niet ingepland</option>
               {next.map((s) => (
                 <option key={s.slug} value={s.slug}>{s.name}</option>
               ))}

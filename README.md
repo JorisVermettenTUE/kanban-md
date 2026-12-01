@@ -42,8 +42,8 @@ buiten de app, dan werkt het bord live bij.
 
 **Sprints (optioneel per bord, standaard uit)**
 - Zet ze aan in Bordinstellingen of via Ctrl+K → "Sprints aanzetten"
-- Backlog-weergave: sleep kaarten naar een sprint om te plannen
-- Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar de backlog
+- Sprints-tab: sleep kaarten van "Nog niet ingepland" naar een sprint om te plannen
+- Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar "Nog niet ingepland"
 - Story points (optioneel), sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
 
 **Aanpasbaarheid**

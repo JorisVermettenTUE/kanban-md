@@ -107,12 +107,12 @@ test('externe wijziging verschijnt live', async () => {
   await expect(page.locator('.card', { hasText: 'Van buitenaf' })).toBeVisible({ timeout: 10_000 })
 })
 
-test('sprints aanzetten toont backlog', async () => {
+test('sprints aanzetten toont Sprints-tab', async () => {
   await page.keyboard.press('Control+k')
   await page.locator('.palette-input').fill('sprints aanzetten')
   await page.keyboard.press('Enter')
-  await expect(page.locator('.view-tab', { hasText: 'Backlog' })).toBeVisible()
-  await page.locator('.view-tab', { hasText: 'Backlog' }).click()
+  await expect(page.locator('.view-tab', { hasText: 'Sprints' })).toBeVisible()
+  await page.locator('.view-tab', { hasText: 'Sprints' }).click()
   await page.locator('button', { hasText: 'Nieuwe sprint' }).click()
   await expect(page.locator('.modal-head', { hasText: 'Sprint' })).toBeVisible()
   await page.keyboard.press('Escape')
