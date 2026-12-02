@@ -161,3 +161,5 @@ Projectstructuur:
 | Snel vastleggen (overal in Windows) | Ctrl+Alt+K |
 
 Alle sneltoetsen zijn aan te passen onder Instellingen → Sneltoetsen.
+
+**Zoeken en filters per tab:** Bord, Lijst, Kalender en Sprints hebben zoeken en filters (Indeling alleen op het bord). Deadlines en Team hebben alleen zoeken: daar zoek je in deadlines/afspraken en in personen. Statistiek heeft geen van beide. Wissel je tussen kaarten, deadlines en personen, dan wordt de zoektekst leeggemaakt.

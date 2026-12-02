@@ -28,15 +28,20 @@ export function Toolbar(): JSX.Element {
   const overdueEvents = openEvents.filter((e) => (e.endDate ?? e.date) < today).length
   const soon = openEvents.filter((e) => e.date <= weekAhead).length
 
+  // per tab: wat valt er te zoeken/filteren? (simpel houden)
+  const canSearch = s.view !== 'stats'
+  const canFilter = s.view === 'board' || s.view === 'list' || s.view === 'calendar' || s.view === 'backlog'
+  const searchHint = s.view === 'team' ? 'Zoek persoon' : s.view === 'deadlines' ? 'Zoek deadline' : 'Zoeken'
+
   const toggleIn = <T,>(arr: T[] | undefined, v: T): T[] =>
     arr?.includes(v) ? arr.filter((x) => x !== v) : [...(arr ?? []), v]
   const setF = (patch: Partial<CardFilter>): void => s.setFilter({ ...f, ...patch })
 
   // alles terug naar standaard: filters, zoektekst en indeling
-  const anyActive = filterActive(f) || meta.settings.swimlanes !== 'none'
+  const anyActive = filterActive(f) || (s.view === 'board' && meta.settings.swimlanes !== 'none')
   const clearAll = (): void => {
     s.setFilter({})
-    if (meta.settings.swimlanes !== 'none') void s.saveMeta({ ...meta, settings: { ...meta.settings, swimlanes: 'none' } })
+    if (s.view === 'board' && meta.settings.swimlanes !== 'none') void s.saveMeta({ ...meta, settings: { ...meta.settings, swimlanes: 'none' } })
   }
 
   return (
@@ -59,7 +64,7 @@ export function Toolbar(): JSX.Element {
           ))}
         </div>
         <div className="spacer" />
-        {sprintsOn && s.view !== 'backlog' && (
+        {sprintsOn && canFilter && s.view !== 'backlog' && (
           <select className="select" value={s.sprintFilter} onChange={(e) => s.setSprintFilter(e.target.value)} title="Sprint">
             <option value="active">{activeSprint ? `▶ ${activeSprint.name} (actief)` : 'Actieve sprint (geen)'}</option>
             <option value="all">Alle kaarten</option>
@@ -74,17 +79,21 @@ export function Toolbar(): JSX.Element {
               ))}
           </select>
         )}
-        <input
-          id="search-input"
-          className="search"
-          placeholder={`Zoeken… (${s.ws?.settings.shortcuts.search ?? '/'})`}
-          value={f.text ?? ''}
-          onChange={(e) => setF({ text: e.target.value })}
-          onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.blur(), setF({ text: '' }))}
-        />
-        <button className={`btn ${anyActive ? 'accent' : ''}`} onClick={() => setShowFilter(!showFilter)}>
-          ⏷ Filter{anyActive ? ' •' : ''}
-        </button>
+        {canSearch && (
+          <input
+            id="search-input"
+            className="search"
+            placeholder={`${searchHint}… (${s.ws?.settings.shortcuts.search ?? '/'})`}
+            value={f.text ?? ''}
+            onChange={(e) => setF({ text: e.target.value })}
+            onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.blur(), setF({ text: '' }))}
+          />
+        )}
+        {canFilter && (
+          <button className={`btn ${anyActive ? 'accent' : ''}`} onClick={() => setShowFilter(!showFilter)}>
+            ⏷ Filter{anyActive ? ' •' : ''}
+          </button>
+        )}
         <Menu button="⋯" title="Bordmenu">
           <button onClick={() => s.setModal('boardSettings', 'board')}>⚙ Bordinstellingen</button>
           <button onClick={() => s.setModal('boardSettings', 'columns')}>▥ Kolommen beheren</button>
@@ -125,7 +134,7 @@ export function Toolbar(): JSX.Element {
         </Menu>
       </div>
 
-      {showFilter && (
+      {showFilter && canFilter && (
         <div className="filter-bar">
           <FilterDropdown label="Labels" count={f.labels?.length}>
             {meta.labels.length === 0 && <div className="muted small fdrop-empty">Geen labels</div>}
@@ -163,6 +172,7 @@ export function Toolbar(): JSX.Element {
               </label>
             ))}
           </FilterDropdown>
+          {s.view === 'board' && (
           <FilterDropdown label="Indeling" count={meta.settings.swimlanes !== 'none' ? 1 : 0} valueLabel={LANE_LABELS[meta.settings.swimlanes]}>
             {(Object.keys(LANE_LABELS) as SwimlaneMode[]).map((v) => (
               <label key={v} className="fdrop-item">
@@ -176,6 +186,7 @@ export function Toolbar(): JSX.Element {
               </label>
             ))}
           </FilterDropdown>
+          )}
           <button className="btn small fclear" disabled={!anyActive} onClick={clearAll} title="Alle filters, de zoektekst en de indeling wissen">
             ✕ Alles wissen
           </button>

@@ -63,15 +63,18 @@ export function DeadlinesView(): JSX.Element {
   const [showDone, setShowDone] = useState(() => pref.get('dl:showDone', true))
   const doneCols = useMemo(() => new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id)), [board.meta.columns])
 
+  // zoekbalk bovenin: op titel, plaats, personen of notities
+  const q = useStore((s) => s.filter.text ?? '').trim().toLowerCase()
   const entries = useMemo(() => {
+    const has = (...v: (string | undefined)[]): boolean => !q || v.some((x) => x?.toLowerCase().includes(q))
     const list: Entry[] = board.events
-      .filter((ev) => ev.date)
+      .filter((ev) => ev.date && has(ev.title, ev.location, ev.body, ...ev.people))
       .map((ev) => ({ kind: 'event' as const, ev, date: ev.date, end: ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date, done: !!ev.done }))
     if (showCards)
       for (const c of board.cards)
-        if (c.due) list.push({ kind: 'card', card: c, date: c.due, end: c.due, done: doneCols.has(c.column) })
+        if (c.due && has(c.title, c.assignee)) list.push({ kind: 'card', card: c, date: c.due, end: c.due, done: doneCols.has(c.column) })
     return list.sort((a, b) => a.date.localeCompare(b.date) || (a.kind === 'event' ? -1 : 1))
-  }, [board.events, board.cards, showCards, doneCols])
+  }, [board.events, board.cards, showCards, doneCols, q])
 
   const today = todayIso()
   const plus = (n: number): string => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)

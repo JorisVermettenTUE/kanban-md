@@ -22,6 +22,10 @@ export function TeamView(): JSX.Element {
   const { saveMeta, updateCards, setFilter, setView, toast } = useStore.getState()
   const meta = board.meta
   const team = meta.team
+  // zoekbalk bovenin: op naam, rol, e-mail, telefoon of notities
+  const q = useStore((s) => s.filter.text ?? '').trim().toLowerCase()
+  const hit = (p: { name: string; role?: string; email?: string; phone?: string; notes?: string }): boolean =>
+    !q || [p.name, p.role, p.email, p.phone, p.notes].some((v) => v?.toLowerCase().includes(q))
   const contacts = meta.contacts
   const [editing, setEditing] = useState<Editing | null>(null)
   const [newEvent, setNewEvent] = useState<BoardEvent | null>(null)
@@ -174,6 +178,7 @@ export function TeamView(): JSX.Element {
         ) : (
           <div className="team-grid">
             {team.map((m, i) => {
+              if (!hit(m)) return null
               const n = openCount(m.name)
               return (
                 <div key={m.name} className="member-card" style={{ ['--member' as string]: m.color ?? defaultColor(m.name) }}>
@@ -222,7 +227,7 @@ export function TeamView(): JSX.Element {
           <p className="muted small">Nog geen contacten.</p>
         ) : (
           <div className="contact-list">
-            {contacts.map((c, i) => (
+            {contacts.map((c, i) => !hit(c) ? null : (
               <div key={c.name + i} className="contact-row">
                 <span className="avatar contact-avatar" style={{ width: 32, height: 32, fontSize: 13 }}>
                   {initials(c.name)}

@@ -583,7 +583,13 @@ export const useStore = create<State>((set, get) => {
     },
 
 
-    setView: (view) => set({ view }),
+    setView: (view) => {
+      // zoektekst hoort bij het soort tab (kaarten / deadlines / personen): bij wisselen leegmaken
+      const kind = (v: View): string => (v === 'team' || v === 'deadlines' || v === 'stats' ? v : 'cards')
+      const f = get().filter
+      if (f.text && kind(view) !== kind(get().view)) set({ view, filter: { ...f, text: '' } })
+      else set({ view })
+    },
     setFilter: (filter) => set({ filter }),
     setSprintFilter: (sprintFilter) => set({ sprintFilter }),
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
