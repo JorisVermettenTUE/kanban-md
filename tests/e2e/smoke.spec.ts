@@ -259,6 +259,17 @@ test('deadlines-tab: deadline aanmaken, afvinken, in kalender', async () => {
   await expect(page.locator('.dl-group.done .dl-item', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Kalender' }).click()
   await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
+  // beide soorten aan/uit te zetten
+  await page.locator('.cal-toggle', { hasText: 'Deadlines' }).click()
+  await expect(page.locator('.cal-event')).toHaveCount(0)
+  await page.locator('.cal-toggle', { hasText: 'Kaarten' }).click()
+  await expect(page.locator('.cal-card')).toHaveCount(0)
+  await expect(page.locator('.cal-side')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/kalender-uit.png' })
+  await page.locator('.cal-toggle', { hasText: 'Deadlines' }).click()
+  await page.locator('.cal-toggle', { hasText: 'Kaarten' }).click()
+  await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
+  await expect(page.locator('.cal-side')).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Bord' }).click()
 })
 

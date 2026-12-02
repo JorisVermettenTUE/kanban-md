@@ -8,6 +8,22 @@ import { PRIORITY_META } from '../components/ui'
 
 const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
+// aan/uit-keuze per soort, onthouden per computer
+function readPref(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== '0'
+  } catch {
+    return true
+  }
+}
+function writePref(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0')
+  } catch {
+    /* negeren */
+  }
+}
+
 function iso(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
@@ -23,6 +39,16 @@ export function CalendarView(): JSX.Element {
   })
   const [dragId, setDragId] = useState<string | null>(null)
   const [overDay, setOverDay] = useState<string | null>(null)
+  const [showCards, setShowCards] = useState(() => readPref('cal:cards'))
+  const [showEvents, setShowEvents] = useState(() => readPref('cal:events'))
+  const toggleCards = (): void => {
+    writePref('cal:cards', !showCards)
+    setShowCards(!showCards)
+  }
+  const toggleEvents = (): void => {
+    writePref('cal:events', !showEvents)
+    setShowEvents(!showEvents)
+  }
 
   const cards = useMemo(() => visibleCards(board, filter, sprintFilter), [board, filter, sprintFilter])
   const byDay = useMemo(() => {
@@ -79,6 +105,14 @@ export function CalendarView(): JSX.Element {
           <h2>{month.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}</h2>
           <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
           <button className="btn small" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Vandaag</button>
+          <span className="spacer" />
+          <span className="muted small">Tonen:</span>
+          <button className={`chip cal-toggle ${showCards ? 'on' : ''}`} onClick={toggleCards} title="Kaarten met een deadline tonen of verbergen">
+            🃏 Kaarten
+          </button>
+          <button className={`chip cal-toggle ${showEvents ? 'on' : ''}`} onClick={toggleEvents} title="Deadlines en events uit de Deadlines-tab tonen of verbergen">
+            ⏰ Deadlines &amp; events
+          </button>
         </div>
         <div className="cal-grid">
           {DAYS.map((d) => (
@@ -101,7 +135,7 @@ export function CalendarView(): JSX.Element {
                 title="Dubbelklik voor een nieuwe kaart op deze dag"
               >
                 <div className="cal-num">{d.getDate()}</div>
-                {(eventsByDay.get(key) ?? []).map((ev) => (
+                {(showEvents ? eventsByDay.get(key) ?? [] : []).map((ev) => (
                   <div
                     key={ev.id}
                     className={`cal-event ${ev.done ? 'done' : ''}`}
@@ -113,18 +147,20 @@ export function CalendarView(): JSX.Element {
                     {ev.title}
                   </div>
                 ))}
-                {list.slice(0, 4).map(chip)}
-                {list.length > 4 && <div className="muted small">+{list.length - 4} meer</div>}
+                {showCards && list.slice(0, 4).map(chip)}
+                {showCards && list.length > 4 && <div className="muted small">+{list.length - 4} meer</div>}
               </div>
             )
           })}
         </div>
       </div>
-      <aside className="cal-side" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(undefined)}>
-        <h3>Zonder deadline ({unscheduled.length})</h3>
-        <p className="muted small">Sleep een kaart naar een dag om een deadline te zetten, of hierheen om hem te wissen.</p>
-        {unscheduled.map(chip)}
-      </aside>
+      {showCards && (
+        <aside className="cal-side" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(undefined)}>
+          <h3>Zonder deadline ({unscheduled.length})</h3>
+          <p className="muted small">Sleep een kaart naar een dag om een deadline te zetten, of hierheen om hem te wissen.</p>
+          {unscheduled.map(chip)}
+        </aside>
+      )}
     </div>
   )
 }

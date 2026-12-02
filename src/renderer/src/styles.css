@@ -3223,3 +3223,12 @@ body.capture-body {
 .btn.fclear:disabled {
   opacity: 0.45;
 }
+
+/* kalender: aan/uit per soort */
+.cal-head .chip.cal-toggle {
+  padding: 3px 10px;
+}
+.cal-head .chip.cal-toggle:not(.on) {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
