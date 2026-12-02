@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, screen, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, Notification, protocol, screen, shell } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
@@ -41,6 +41,11 @@ function showMain(): void {
   win.focus()
 }
 
+/** Windows-titelbalk (en systeemmenu's) laten meekleuren met licht/donker in de app. */
+function applyTitleBarTheme(theme: string): void {
+  nativeTheme.themeSource = theme === 'light' || theme === 'dark' ? theme : 'system'
+}
+
 // ---------- werkruimte openen ----------
 async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   await watcher?.stop()
@@ -49,6 +54,7 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   const s = new WorkspaceStore(abs, (p) => w.markWritten(p))
   await s.init()
   const info = await s.info()
+  applyTitleBarTheme(info.settings.theme)
   w.start()
   store = s
   watcher = w
@@ -279,6 +285,7 @@ function registerIpc(): void {
 
 
   h('app:focusWindow', (mode: FocusWindowMode) => setFocusWindow(mode))
+  h('app:theme', (theme: string) => applyTitleBarTheme(theme))
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })

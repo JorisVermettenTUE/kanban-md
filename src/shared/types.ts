@@ -407,6 +407,8 @@ export interface Api {
     setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>
     /** vensterstand voor de focusmodus */
     focusWindow(mode: 'normal' | 'full' | 'compact'): Promise<void>
+    /** titelbalk van het venster licht/donker laten meekleuren */
+    theme(theme: string): Promise<void>
   }
   capture: {
     context(): Promise<CaptureContext>

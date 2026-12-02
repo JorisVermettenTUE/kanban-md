@@ -333,8 +333,12 @@ test('licht/donker-schakelaar', async () => {
   await page.locator('.theme-toggle').click()
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
   await expect.poll(async () => (await fs.readFile(path.join(ws, 'workspace.md'), 'utf8')).includes(`theme: ${before === 'dark' ? 'light' : 'dark'}`)).toBe(true)
+  // Windows-titelbalk kleurt mee
+  const other = before === 'dark' ? 'light' : 'dark'
+  await expect.poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe(other)
   await page.keyboard.press('Control+Shift+L')
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(before)
+  await expect.poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe(before)
 })
 
 test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {

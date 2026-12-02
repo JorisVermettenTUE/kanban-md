@@ -409,7 +409,7 @@ export function serializeWorkspace(settings: WorkspaceSettings, body: string): s
 export const WORKSPACE_README =
   '# Kanban-werkruimte\n\nDeze map wordt beheerd door **Kanban MD**. Alles is gewone Markdown:\n\n' +
   '- `workspace.md` — app-instellingen (thema, sneltoetsen, …)\n' +
-  '- `boards/<bord>/board.md` — kolommen, labels, velden en bordnotities\n' +
+  '- `boards/<bord>/board.md` — kolommen, labels, team, contacten en bordnotities\n' +
   '- `boards/<bord>/cards/*.md` — één bestand per kaart\n' +
   '- `boards/<bord>/attachments/<kaart-id>/` — bijlagen\n' +
   '- `boards/<bord>/archive/` — gearchiveerde kaarten\n' +

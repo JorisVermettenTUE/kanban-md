@@ -30,6 +30,7 @@ function useTheme(settings: WorkspaceSettings | undefined): void {
       const theme = s?.theme ?? 'system'
       const base = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme
       root.dataset.theme = base
+      void window.api.app.theme(theme).catch(() => undefined)
       root.style.cssText = ''
       root.style.setProperty('--accent', s?.accent ?? '#5b6cff')
       root.style.setProperty('--font-size', `${s?.fontSize ?? 14}px`)
