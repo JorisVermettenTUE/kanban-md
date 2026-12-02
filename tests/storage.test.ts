@@ -10,10 +10,11 @@ import {
   serializeCard,
   serializeSprint,
   splitFrontmatter,
-  newBoardMeta
+  newBoardMeta,
+  parseWorkspace
 } from '../src/main/storage/markdown'
 import { WorkspaceStore, uniqueName } from '../src/main/storage/workspace'
-import { boardToMarkdown, trelloToBoard } from '../src/main/storage/exchange'
+import { boardToMarkdown } from '../src/main/storage/exchange'
 import { addChecklistItem, addComment, checklistStats, splitBody, toggleChecklistItem } from '../src/shared/body'
 import { orderBetween, slugify } from '../src/shared/util'
 
@@ -255,10 +256,21 @@ describe('WorkspaceStore (op schijf)', () => {
     expect(text).toContain('pomodoros: 3')
     expect(text).not.toContain('timerStart')
     const settings = await store.readSettings()
-    await store.saveSettings({ ...settings, orgName: 'TU/e', orgColor: '#c72125', orgIcon: '🎓', pomodoroWork: 50 })
+    await store.saveSettings({ ...settings, orgName: 'TU/e', orgColor: '#c72125', orgIcon: '🎓', pomodoroSound: false })
     const again = await store.readSettings()
-    expect([again.orgName, again.orgColor, again.orgIcon, again.pomodoroWork]).toEqual(['TU/e', '#c72125', '🎓', 50])
+    expect([again.orgName, again.orgColor, again.orgIcon, again.pomodoroSound]).toEqual(['TU/e', '#c72125', '🎓', false])
     expect(again.shortcuts.moveLeft).toBe('Shift+ArrowLeft')
+  })
+
+  it('oude instellingen (git, compact, pomodoro-duur, Statistiek-sneltoets) verdwijnen netjes', () => {
+    const { settings } = parseWorkspace(
+      "---\ncompact: true\ngitAutoCommit: true\npomodoroWork: 50\nshortcuts:\n  viewStats: '5'\n  viewDeadlines: '6'\n  viewTeam: '7'\n  search: F3\n---\n"
+    )
+    expect(settings).not.toHaveProperty('compact')
+    expect(settings).not.toHaveProperty('gitAutoCommit')
+    expect(settings).not.toHaveProperty('pomodoroWork')
+    expect(settings.shortcuts).not.toHaveProperty('viewStats')
+    expect([settings.shortcuts.viewDeadlines, settings.shortcuts.viewTeam, settings.shortcuts.search]).toEqual(['5', '6', 'F3'])
   })
 
   it('handmatig geschreven kaart zonder frontmatter wordt ingelezen', async () => {
@@ -317,25 +329,6 @@ describe('WorkspaceStore (op schijf)', () => {
 })
 
 describe('export/import', () => {
-  it('Trello-import zet lijsten, labels, checklists en opmerkingen om', () => {
-    const { meta, cards } = trelloToBoard({
-      name: 'Trello bord',
-      lists: [
-        { id: 'l1', name: 'To Do', pos: 1 },
-        { id: 'l2', name: 'Done', pos: 2 }
-      ],
-      labels: [{ id: 'lab1', name: 'Urgent', color: 'red' }],
-      cards: [{ id: 'c1', name: 'Kaart', idList: 'l1', idLabels: ['lab1'], desc: 'Omschrijving', due: '2026-12-05T12:00:00.000Z' }],
-      checklists: [{ id: 'cl', idCard: 'c1', name: 'Taken', checkItems: [{ name: 'A', state: 'complete' }, { name: 'B', state: 'incomplete' }] }],
-      actions: [{ type: 'commentCard', date: '2026-11-01T09:30:00.000Z', data: { text: 'Hoi', card: { id: 'c1' } }, memberCreator: { fullName: 'Piet' } }]
-    })
-    expect(meta.columns.map((c) => c.name)).toEqual(['To Do', 'Done'])
-    expect(meta.columns[1].done).toBe(true)
-    expect(cards[0].labels).toHaveLength(1)
-    expect(cards[0].due).toBe('2026-12-05')
-    expect(checklistStats(cards[0].body)).toEqual({ done: 1, total: 2 })
-    expect(splitBody(cards[0].body).comments[0].author).toBe('Piet')
-  })
   it('export bevat kolommen en kaarten', () => {
     const meta = newBoardMeta('b', 'Bord')
     const card = parseCard('---\nid: x\ntitle: Taak\ncolumn: todo\n---\n- [ ] a\n', 'x.md')

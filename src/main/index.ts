@@ -6,8 +6,7 @@ import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, WorkspaceInfo, Worksp
 import { parseWorkspace } from './storage/markdown'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
-import { boardToMarkdown, trelloToBoard } from './storage/exchange'
-import { GitAutoCommit } from './git'
+import { boardToMarkdown } from './storage/exchange'
 import { readConfig, readPrefs, updateConfig, writeConfig } from './config'
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc } from './background'
 
@@ -32,7 +31,6 @@ protocol.registerSchemesAsPrivileged([
 let win: BrowserWindow | null = null
 let store: WorkspaceStore | null = null
 let watcher: WorkspaceWatcher | null = null
-let gitSync: GitAutoCommit | null = null
 let quitting = false
 const startHidden = process.argv.includes('--hidden')
 
@@ -46,21 +44,14 @@ function showMain(): void {
 // ---------- werkruimte openen ----------
 async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   await watcher?.stop()
-  await gitSync?.flush()
   const abs = path.resolve(root)
   const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
-  const g = new GitAutoCommit(abs)
-  const s = new WorkspaceStore(abs, (p) => {
-    w.markWritten(p)
-    g.schedule()
-  })
+  const s = new WorkspaceStore(abs, (p) => w.markWritten(p))
   await s.init()
   const info = await s.info()
-  g.enabled = info.settings.gitAutoCommit
   w.start()
   store = s
   watcher = w
-  gitSync = g
   const cfg = await readConfig()
   cfg.recent = [abs, ...cfg.recent.filter((r) => r !== abs)].slice(0, 8)
   cfg.last = abs
@@ -194,7 +185,6 @@ function registerIpc(): void {
   h('ws:open', (p: string) => openWorkspace(p))
   h('ws:close', async () => {
     await watcher?.stop()
-    await gitSync?.flush()
     store = null
     watcher = null
     const cfg = await readConfig()
@@ -232,10 +222,6 @@ function registerIpc(): void {
   })
   h('ws:saveSettings', async (s: WorkspaceSettings) => {
     await need().saveSettings(s)
-    if (gitSync) {
-      gitSync.enabled = s.gitAutoCommit
-      if (s.gitAutoCommit) gitSync.schedule()
-    }
   })
   h('ws:reveal', async () => {
     await shell.openPath(need().root)
@@ -260,20 +246,6 @@ function registerIpc(): void {
     if (res.canceled || !res.filePath) return null
     await fs.writeFile(res.filePath, boardToMarkdown(data))
     return res.filePath
-  })
-  h('board:importTrello', async () => {
-    const res = await dialog.showOpenDialog(win!, {
-      title: 'Trello-export (JSON) importeren',
-      filters: [{ name: 'Trello JSON', extensions: ['json'] }],
-      properties: ['openFile']
-    })
-    if (res.canceled || !res.filePaths[0]) return null
-    const json = JSON.parse(await fs.readFile(res.filePaths[0], 'utf8'))
-    const { meta, cards } = trelloToBoard(json)
-    const s = need()
-    const summary = await s.createBoard(meta.title, meta)
-    await s.saveCards(summary.slug, cards)
-    return { ...summary, cardCount: cards.length }
   })
 
   h('card:create', (board: string, card: Partial<Card>) => need().createCard(board, card))
@@ -458,7 +430,6 @@ app.on('before-quit', () => {
 app.on('will-quit', () => disposeBackground())
 
 app.on('window-all-closed', async () => {
-  await gitSync?.flush()
   await watcher?.stop()
   app.quit()
 })

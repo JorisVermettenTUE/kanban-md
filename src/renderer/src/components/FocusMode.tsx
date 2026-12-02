@@ -58,7 +58,7 @@ export function useFocusEngine(): void {
     ending.current = true
     const rounds = addRound()
     const long = rounds % 4 === 0
-    const mins = long ? settings?.pomodoroLongBreak ?? 15 : settings?.pomodoroBreak ?? 5
+    const mins = long ? 15 : 5
     useStore.getState().setFocus({ focusSession: null, focusBreak: { until: Date.now() + mins * 60000, minutes: mins, long } })
     if (settings?.pomodoroSound !== false) {
       beep(3)
@@ -82,10 +82,9 @@ const DURATIONS = [15, 25, 45, 60]
 export function FocusMode(): JSX.Element {
   const session = useStore((s) => s.focusSession)
   const brk = useStore((s) => s.focusBreak)
-  const settings = useStore((s) => s.ws!.settings)
   const compact = useStore((s) => s.focusCompact)
   const { closeFocus, setFocus } = useStore.getState()
-  const [minutes, setMinutes] = useState(() => (DURATIONS.includes(settings.pomodoroWork) ? settings.pomodoroWork : 25))
+  const [minutes, setMinutes] = useState(25)
   const now = useNow(true)
   const rounds = readRounds()
 

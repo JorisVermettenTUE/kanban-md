@@ -333,7 +333,6 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
   const { column, board } = props
   const meta = board.meta
   const { saveMeta, createCard, updateCards, setModal } = useStore.getState()
-  const over = column.wipLimit !== undefined && props.count > column.wipLimit
   const patchCol = (p: Partial<Column>): void =>
     void saveMeta({ ...meta, columns: meta.columns.map((c) => (c.id === column.id ? { ...c, ...p } : c)) })
   const sortBy = (key: 'priority' | 'due' | 'title' | 'created'): void => {
@@ -352,13 +351,12 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
     void saveMeta({ ...meta, columns: others })
   }
   return (
-    <div className={`column-head ${over ? 'wip-over' : ''}`}>
+    <div className="column-head">
       <span className="col-dot" style={{ background: column.color ?? 'var(--muted)' }} />
       <InlineEdit value={column.name} className="col-name" onSave={(name) => patchCol({ name })} />
       {column.done && <span title="Kaarten hier gelden als afgerond">✓</span>}
-      <span className={`count ${over ? 'danger' : ''}`} title={column.wipLimit !== undefined ? 'Aantal / WIP-limiet' : 'Aantal kaarten'}>
+      <span className="count" title="Aantal kaarten">
         {props.count}
-        {column.wipLimit !== undefined ? `/${column.wipLimit}` : ''}
       </span>
       <span className="spacer" />
       <button className="icon-btn small" title="Kaart bovenaan toevoegen" onPointerDown={(e) => e.stopPropagation()} onClick={() => {

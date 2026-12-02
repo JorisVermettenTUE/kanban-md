@@ -16,8 +16,8 @@ buiten de app, dan werkt het bord live bij.
 **Borden & kolommen**
 - Meerdere borden per werkmap, met een eigen icoon, achtergrondkleur of achtergrondafbeelding
 - Kolommen toevoegen, hernoemen, kleuren, slepen, inklappen en sorteren
-- WIP-limiet per kolom met waarschuwing; een kolom kan als "klaar" gelden (telt mee voor statistieken en sprints)
-- Swimlanes per persoon, prioriteit of label
+- Een kolom kan als "klaar" gelden (afvinken in Mijn dag zet een kaart daarheen)
+- Rijen per persoon, prioriteit of label (Filter → Indeling)
 
 **Kaarten**
 - Slepen tussen en binnen kolommen (ook tussen swimlanes)
@@ -33,14 +33,13 @@ buiten de app, dan werkt het bord live bij.
   die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
 
 **Weergaven**
-- Bord · Lijst/tabel (sorteerbaar, bulkbewerkingen) · Kalender (slepen naar een dag zet de deadline) · Statistieken
-  (doorlooptijd, tijd per kolom, doorvoer per week, labels)
+- Bord · Lijst/tabel (sorteerbaar, bulkbewerkingen) · Kalender (slepen naar een dag zet de deadline) · Deadlines · Team
 
 **Sprints (optioneel per bord, standaard uit)**
 - Zet ze aan in Bordinstellingen of via Ctrl+K → "Sprints aanzetten"
 - Sprints-tab: sleep kaarten van "Nog niet ingepland" naar een sprint om te plannen
 - Sprint starten en afronden; onafgemaakte kaarten gaan naar de volgende sprint of terug naar "Nog niet ingepland"
-- Sprintdoel, notities/retrospective in Markdown en een burndown-grafiek
+- Sprintdoel en notities/retrospective in Markdown
 
 **Snel vastleggen (overal in Windows)**
 - Druk **Ctrl+Alt+K** in elk programma: er verschijnt een mini-venster om direct een kaart toe te voegen, met keuze van organisatie, bord en kolom
@@ -63,15 +62,13 @@ buiten de app, dan werkt het bord live bij.
 
 **Aanpasbaarheid**
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
-- Lettergrootte en compacte modus
+- Lettergrootte
 - Per bord instellen welke info op een kaart staat
 - Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling), met één knop om alles te wissen
 - **Command palette** (Ctrl+K) en **aanpasbare sneltoetsen**
 
 **Extra's**
 - Een bord exporteren naar één Markdown-bestand
-- Een Trello-export (JSON) importeren: lijsten, labels, checklists en opmerkingen
-- Optioneel: wijzigingen automatisch committen naar git in je werkmap, zodat je je hele bordgeschiedenis hebt
 
 ## Bestandsformaat
 
@@ -79,7 +76,7 @@ buiten de app, dan werkt het bord live bij.
 <werkmap>/
   workspace.md                   # app-instellingen (thema, sneltoetsen, ...)
   boards/<bord>/
-    board.md                     # kolommen, labels, velden, instellingen + bordnotities
+    board.md                     # kolommen, labels, team, contacten, instellingen + bordnotities
     cards/<id>-<titel>.md        # één bestand per kaart
     archive/*.md                 # gearchiveerde kaarten
     attachments/<kaart-id>/...   # bijlagen
@@ -148,7 +145,7 @@ Projectstructuur:
 | Nieuwe kaart | N |
 | Zoeken | / |
 | Ongedaan maken | Ctrl+Z |
-| Weergaven | 1–5 |
+| Weergaven (Bord, Lijst, Kalender, Sprints, Deadlines, Team) | 1–6 |
 | Instellingen | Ctrl+, |
 | Kaart selecteren | ← ↑ → ↓ |
 | Kaart verplaatsen | Shift + ← ↑ → ↓ |
@@ -162,4 +159,4 @@ Projectstructuur:
 
 Alle sneltoetsen zijn aan te passen onder Instellingen → Sneltoetsen.
 
-**Zoeken en filters per tab:** Bord, Lijst, Kalender en Sprints hebben zoeken en filters (Indeling alleen op het bord). Deadlines en Team hebben alleen zoeken: daar zoek je in deadlines/afspraken en in personen. Statistiek heeft geen van beide. Wissel je tussen kaarten, deadlines en personen, dan wordt de zoektekst leeggemaakt.
+**Zoeken en filters per tab:** Bord, Lijst, Kalender en Sprints hebben zoeken en filters (Indeling alleen op het bord). Deadlines en Team hebben alleen zoeken: daar zoek je in deadlines/afspraken en in personen. Wissel je tussen kaarten, deadlines en personen, dan wordt de zoektekst leeggemaakt.

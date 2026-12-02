@@ -4,7 +4,6 @@ export interface Column {
   id: string
   name: string
   color?: string
-  wipLimit?: number
   collapsed?: boolean
   /** kaarten in deze kolom gelden als "af" (voor sprints/statistieken) */
   done?: boolean
@@ -132,20 +131,16 @@ export interface WorkspaceSettings {
   theme: string // 'light' | 'dark' | 'system'
   accent: string
   fontSize: number
-  compact: boolean
   userName: string
   /** nieuwe kaarten automatisch aan userName toewijzen */
   autoAssignMe: boolean
   shortcuts: Record<string, string>
-  gitAutoCommit: boolean
   language: 'nl'
   /** naam/kleur/icoon van deze werkruimte, bv. "TU/e" of "Persoonlijk" */
   orgName: string
   orgColor: string
   orgIcon: string
-  pomodoroWork: number
-  pomodoroBreak: number
-  pomodoroLongBreak: number
+  /** geluid + melding aan het eind van een focusronde of pauze */
   pomodoroSound: boolean
 }
 
@@ -275,9 +270,8 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   viewList: '2',
   viewCalendar: '3',
   viewBacklog: '4',
-  viewStats: '5',
-  viewDeadlines: '6',
-  viewTeam: '7',
+  viewDeadlines: '5',
+  viewTeam: '6',
   settings: 'Ctrl+,',
   openCard: 'Enter',
   moveLeft: 'Shift+ArrowLeft',
@@ -301,7 +295,6 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   viewList: 'Lijstweergave',
   viewCalendar: 'Kalenderweergave',
   viewBacklog: 'Sprints',
-  viewStats: 'Statistieken',
   viewDeadlines: 'Deadlines',
   viewTeam: 'Team',
   settings: 'Instellingen',
@@ -323,18 +316,13 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     theme: 'system',
     accent: '#5b6cff',
     fontSize: 14,
-    compact: false,
     userName: '',
     autoAssignMe: true,
     shortcuts: { ...DEFAULT_SHORTCUTS },
-    gitAutoCommit: false,
     language: 'nl',
     orgName: '',
     orgColor: '#5b6cff',
     orgIcon: '',
-    pomodoroWork: 25,
-    pomodoroBreak: 5,
-    pomodoroLongBreak: 15,
     pomodoroSound: true
   }
 }
@@ -383,7 +371,6 @@ export interface Api {
     rename(slug: string, title: string, icon?: string): Promise<void>
     reveal(slug: string): Promise<void>
     exportMarkdown(slug: string): Promise<string | null>
-    importTrello(): Promise<BoardSummary | null>
   }
   cards: {
     create(board: string, card: Partial<Card>): Promise<Card>

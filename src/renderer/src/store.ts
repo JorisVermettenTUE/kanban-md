@@ -13,7 +13,7 @@ import type {
 } from '@shared/types'
 import { nowIso, todayIso } from '@shared/util'
 
-export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines' | 'team'
+export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'deadlines' | 'team'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
 
 interface UndoEntry {
@@ -585,7 +585,7 @@ export const useStore = create<State>((set, get) => {
 
     setView: (view) => {
       // zoektekst hoort bij het soort tab (kaarten / deadlines / personen): bij wisselen leegmaken
-      const kind = (v: View): string => (v === 'team' || v === 'deadlines' || v === 'stats' ? v : 'cards')
+      const kind = (v: View): string => (v === 'team' || v === 'deadlines' ? v : 'cards')
       const f = get().filter
       if (f.text && kind(view) !== kind(get().view)) set({ view, filter: { ...f, text: '' } })
       else set({ view })

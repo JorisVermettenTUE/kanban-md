@@ -28,7 +28,6 @@ export function CommandPalette(): JSX.Element {
       cmd('v-list', '☰ Lijstweergave', () => s.setView('list'))
       cmd('v-cal', '📅 Kalender', () => s.setView('calendar'))
       if (board.meta.settings.sprintsEnabled) cmd('v-backlog', '🏃 Sprints', () => s.setView('backlog'))
-      cmd('v-stats', '📈 Statistieken', () => s.setView('stats'))
       cmd('v-deadlines', '⏰ Deadlines & events', () => s.setView('deadlines'))
       cmd('archive', '🗄 Archief bekijken', () => s.setModal('archive'))
       cmd('bset', '⚙ Bordinstellingen', () => s.setModal('boardSettings', 'board'))

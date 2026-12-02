@@ -178,7 +178,7 @@ const BOARD_KEYS = ['title', 'icon', 'columns', 'labels', 'team', 'contacts', 's
 export function defaultColumns(): Column[] {
   return [
     { id: 'todo', name: 'Te doen', color: '#8b93a7' },
-    { id: 'doing', name: 'Bezig', color: '#f5a524', wipLimit: 3 },
+    { id: 'doing', name: 'Bezig', color: '#f5a524' },
     { id: 'review', name: 'Review', color: '#a66cff' },
     { id: 'done', name: 'Klaar', color: '#17c964', done: true }
   ]
@@ -207,7 +207,6 @@ export function parseBoard(text: string, slug: string): BoardMeta {
         id: str(c.id) ?? `kolom-${i + 1}`,
         name: str(c.name) ?? str(c.id) ?? `Kolom ${i + 1}`,
         color: str(c.color),
-        wipLimit: num(c.wipLimit),
         collapsed: c.collapsed === true ? true : undefined,
         done: c.done === true ? true : undefined
       }))
@@ -372,23 +371,27 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
     theme: ['light', 'dark', 'system'].includes(str(data.theme) ?? '') ? (str(data.theme) as string) : d.theme,
     accent: str(data.accent) ?? d.accent,
     fontSize: num(data.fontSize) ?? d.fontSize,
-    compact: data.compact === true,
     userName: str(data.userName) ?? '',
     autoAssignMe: data.autoAssignMe !== false,
-    shortcuts: {
-      ...DEFAULT_SHORTCUTS,
-      ...(isPlainObject(data.shortcuts) ? (data.shortcuts as Record<string, string>) : {})
-    },
-    gitAutoCommit: data.gitAutoCommit === true,
+    shortcuts: parseShortcuts(data.shortcuts),
     orgName: str(data.orgName) ?? '',
     orgColor: str(data.orgColor) ?? d.orgColor,
     orgIcon: str(data.orgIcon) ?? '',
-    pomodoroWork: num(data.pomodoroWork) ?? d.pomodoroWork,
-    pomodoroBreak: num(data.pomodoroBreak) ?? d.pomodoroBreak,
-    pomodoroLongBreak: num(data.pomodoroLongBreak) ?? d.pomodoroLongBreak,
     pomodoroSound: data.pomodoroSound !== false
   }
   return { settings, body }
+}
+
+/** Alleen bekende sneltoetsen; de oude standaard 6/7 (toen er nog een Statistiek-tab op 5 zat) schuift door naar 5/6. */
+function parseShortcuts(raw: unknown): Record<string, string> {
+  const saved = isPlainObject(raw) ? (raw as Record<string, string>) : {}
+  const out: Record<string, string> = { ...DEFAULT_SHORTCUTS }
+  for (const k of Object.keys(DEFAULT_SHORTCUTS)) if (typeof saved[k] === 'string') out[k] = saved[k]
+  if ('viewStats' in saved) {
+    if (saved.viewDeadlines === '6') out.viewDeadlines = '5'
+    if (saved.viewTeam === '7') out.viewTeam = '6'
+  }
+  return out
 }
 
 export function serializeWorkspace(settings: WorkspaceSettings, body: string): string {
@@ -396,8 +399,6 @@ export function serializeWorkspace(settings: WorkspaceSettings, body: string): s
   return joinFrontmatter(
     {
       ...rest,
-      compact: settings.compact || undefined,
-      gitAutoCommit: settings.gitAutoCommit || undefined,
       pomodoroSound: settings.pomodoroSound ? undefined : false,
       autoAssignMe: settings.autoAssignMe ? undefined : false
     },

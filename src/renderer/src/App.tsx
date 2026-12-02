@@ -7,7 +7,6 @@ import { BoardView } from './views/BoardView'
 import { ListView } from './views/ListView'
 import { CalendarView } from './views/CalendarView'
 import { BacklogView } from './views/BacklogView'
-import { StatsView } from './views/StatsView'
 import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
 import { MyDayView } from './views/MyDayView'
@@ -34,7 +33,6 @@ function useTheme(settings: WorkspaceSettings | undefined): void {
       root.style.cssText = ''
       root.style.setProperty('--accent', s?.accent ?? '#5b6cff')
       root.style.setProperty('--font-size', `${s?.fontSize ?? 14}px`)
-      root.classList.toggle('compact', !!s?.compact)
     }
     apply()
     prefersDark.addEventListener('change', apply)
@@ -98,7 +96,6 @@ function useShortcuts(): void {
       else if (matches(e, sc.viewList)) s.setView('list')
       else if (matches(e, sc.viewCalendar)) s.setView('calendar')
       else if (matches(e, sc.viewBacklog) && s.board?.meta.settings.sprintsEnabled) s.setView('backlog')
-      else if (matches(e, sc.viewStats)) s.setView('stats')
       else if (matches(e, sc.viewDeadlines)) s.setView('deadlines')
       else if (matches(e, sc.viewTeam)) s.setView('team')
       else if (s.view === 'board' && s.board) {
@@ -169,7 +166,6 @@ export default function App(): JSX.Element {
               {view === 'list' && <ListView />}
               {view === 'calendar' && <CalendarView />}
               {view === 'backlog' && board.meta.settings.sprintsEnabled && <BacklogView />}
-              {view === 'stats' && <StatsView />}
               {view === 'deadlines' && <DeadlinesView />}
               {view === 'team' && <TeamView />}
             </div>

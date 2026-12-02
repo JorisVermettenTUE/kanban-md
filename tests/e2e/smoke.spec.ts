@@ -119,7 +119,7 @@ test('sprints aanzetten toont Sprints-tab', async () => {
   await expect(page.locator('.modal-head')).toHaveCount(0)
   await expect.poll(async () => (await fs.readdir(path.join(ws, 'boards', 'mijn-eerste-bord', 'sprints'))).length).toBe(1)
   await page.screenshot({ path: 'test-results/backlog.png' })
-  for (const v of ['Lijst', 'Kalender', 'Statistiek']) {
+  for (const v of ['Lijst', 'Kalender']) {
     await page.locator('.view-tab', { hasText: v }).click()
     await page.screenshot({ path: `test-results/${v.toLowerCase()}.png` })
   }
@@ -609,10 +609,8 @@ test('zoeken en filters per tab: alleen waar het zin heeft', async () => {
   await expect(search).toHaveValue('')
   await expect(search).toHaveAttribute('placeholder', /Zoek deadline/)
   await expect(filterBtn).toHaveCount(0)
-  // Statistiek: niets
-  await tab('Statistiek').click()
-  await expect(search).toHaveCount(0)
-  await expect(filterBtn).toHaveCount(0)
+  // Statistiek-tab bestaat niet meer
+  await expect(tab('Statistiek')).toHaveCount(0)
   await tab('Bord').click()
   await expect(search).toBeVisible()
 })

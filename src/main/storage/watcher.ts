@@ -1,6 +1,7 @@
 // Volgt externe wijzigingen in de werkruimte (bv. bewerken in VS Code).
 import chokidar, { FSWatcher } from 'chokidar'
 import path from 'path'
+import { promises as fs } from 'fs'
 import { ChangeEvent } from '@shared/types'
 
 export class WorkspaceWatcher {
@@ -24,13 +25,17 @@ export class WorkspaceWatcher {
       ignored: (p: string) => /[\\/](\.git|\.trash|node_modules)([\\/]|$)/.test(p) || p.endsWith('.tmp'),
       awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 }
     })
-    this.watcher.on('all', (_event: string, p: string) => this.handle(p))
+    this.watcher.on('all', (_event: string, p: string) => void this.handle(p))
   }
 
-  private handle(p: string): void {
+  private async handle(p: string): Promise<void> {
     const abs = path.resolve(p)
     const t = this.recent.get(abs)
-    if (t && Date.now() - t < 2000) return
+    if (t && Date.now() - t < 2000) {
+      // net zelf geschreven: alleen doorgeven als het bestand daarna nóg eens is aangepast (door iets anders)
+      const mtime = await fs.stat(abs).then((st) => st.mtimeMs, () => 0)
+      if (mtime <= t + 20) return
+    }
     // ook ouder-mappen die we zelf aanmaakten negeren
     for (const [k, v] of this.recent) {
       if (Date.now() - v > 5000) this.recent.delete(k)

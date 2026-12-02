@@ -91,9 +91,6 @@ function LookTab(): JSX.Element {
       <h3>Lettergrootte: {s.fontSize}px</h3>
       <input type="range" min={11} max={20} value={s.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) })} />
 
-      <label className="check-row">
-        <input type="checkbox" checked={s.compact} onChange={(e) => set({ compact: e.target.checked })} /> Compacte modus (smallere kolommen, minder ruimte)
-      </label>
     </div>
   )
 }
@@ -190,11 +187,6 @@ function GeneralTab(): JSX.Element {
       </label>
       <BackgroundPrefs />
       <h3>Focus</h3>
-      <div className="row">
-        <label className="inline">Focus (min)<input className="input tiny" type="number" min={1} max={180} value={s.pomodoroWork} onChange={(e) => set({ pomodoroWork: Math.max(1, Number(e.target.value) || 25) })} /></label>
-        <label className="inline">Korte pauze<input className="input tiny" type="number" min={1} max={60} value={s.pomodoroBreak} onChange={(e) => set({ pomodoroBreak: Math.max(1, Number(e.target.value) || 5) })} /></label>
-        <label className="inline">Lange pauze (na 4)<input className="input tiny" type="number" min={1} max={90} value={s.pomodoroLongBreak} onChange={(e) => set({ pomodoroLongBreak: Math.max(1, Number(e.target.value) || 15) })} /></label>
-      </div>
       <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een focusronde of pauze</label>
       <h3>Werkmap</h3>
       <div className="row">
@@ -202,12 +194,6 @@ function GeneralTab(): JSX.Element {
         <button className="btn small" onClick={() => void window.api.workspace.reveal()}>Openen</button>
         <button className="btn small" onClick={() => void closeWorkspace()}>Wisselen</button>
       </div>
-      <h3>Geschiedenis met git</h3>
-      <label className="check-row">
-        <input type="checkbox" checked={s.gitAutoCommit} onChange={(e) => set({ gitAutoCommit: e.target.checked })} />
-        Wijzigingen automatisch committen naar een lokale git-repo in de werkmap (15 s na de laatste wijziging)
-      </label>
-      <p className="muted small">Zo kun je altijd terug in de tijd. Vereist dat git geïnstalleerd is. De map wordt zo nodig een git-repo.</p>
     </div>
   )
 }
@@ -389,10 +375,6 @@ function ColumnsTab(): JSX.Element {
           </div>
           <ColorPicker allowNone value={c.color} onChange={(v) => setCol(i, { color: v || undefined })} />
           <div className="row">
-            <label className="inline">
-              WIP-limiet
-              <input className="input tiny" type="number" min={0} value={c.wipLimit ?? ''} onChange={(e) => setCol(i, { wipLimit: e.target.value === '' ? undefined : Number(e.target.value) })} />
-            </label>
             <label className="check-row"><input type="checkbox" checked={!!c.done} onChange={(e) => setCol(i, { done: e.target.checked || undefined })} /> "Klaar"-kolom</label>
             <label className="check-row"><input type="checkbox" checked={!!c.collapsed} onChange={(e) => setCol(i, { collapsed: e.target.checked || undefined })} /> Ingeklapt</label>
           </div>
@@ -474,13 +456,6 @@ function CardsTab(): JSX.Element {
           <input type="checkbox" checked={st.cardDisplay[k]} onChange={(e) => save({ ...meta, settings: { ...st, cardDisplay: { ...st.cardDisplay, [k]: e.target.checked } } })} /> {l}
         </label>
       ))}
-      <h3>Swimlanes</h3>
-      <select className="select" value={st.swimlanes} onChange={(e) => save({ ...meta, settings: { ...st, swimlanes: e.target.value as typeof st.swimlanes } })}>
-        <option value="none">Geen</option>
-        <option value="assignee">Per persoon</option>
-        <option value="priority">Per prioriteit</option>
-        <option value="label">Per label (eerste label)</option>
-      </select>
     </div>
   )
 }

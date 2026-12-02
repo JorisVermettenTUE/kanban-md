@@ -26,7 +26,6 @@ const api: Api = {
     rename: inv('board:rename') as Api['boards']['rename'],
     reveal: inv('board:reveal') as Api['boards']['reveal'],
     exportMarkdown: inv('board:export') as Api['boards']['exportMarkdown'],
-    importTrello: inv('board:importTrello') as Api['boards']['importTrello']
   },
   cards: {
     create: inv('card:create') as Api['cards']['create'],

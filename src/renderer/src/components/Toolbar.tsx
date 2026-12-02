@@ -10,8 +10,7 @@ const VIEWS: { id: View; label: string; icon: string }[] = [
   { id: 'calendar', label: 'Kalender', icon: '📅' },
   { id: 'deadlines', label: 'Deadlines', icon: '⏰' },
   { id: 'team', label: 'Team', icon: '👥' },
-  { id: 'backlog', label: 'Sprints', icon: '🏃' },
-  { id: 'stats', label: 'Statistiek', icon: '📈' }
+  { id: 'backlog', label: 'Sprints', icon: '🏃' }
 ]
 
 export function Toolbar(): JSX.Element {
@@ -29,7 +28,6 @@ export function Toolbar(): JSX.Element {
   const soon = openEvents.filter((e) => e.date <= weekAhead).length
 
   // per tab: wat valt er te zoeken/filteren? (simpel houden)
-  const canSearch = s.view !== 'stats'
   const canFilter = s.view === 'board' || s.view === 'list' || s.view === 'calendar' || s.view === 'backlog'
   const searchHint = s.view === 'team' ? 'Zoek persoon' : s.view === 'deadlines' ? 'Zoek deadline' : 'Zoeken'
 
@@ -79,16 +77,14 @@ export function Toolbar(): JSX.Element {
               ))}
           </select>
         )}
-        {canSearch && (
-          <input
-            id="search-input"
-            className="search"
-            placeholder={`${searchHint}… (${s.ws?.settings.shortcuts.search ?? '/'})`}
-            value={f.text ?? ''}
-            onChange={(e) => setF({ text: e.target.value })}
-            onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.blur(), setF({ text: '' }))}
-          />
-        )}
+        <input
+          id="search-input"
+          className="search"
+          placeholder={`${searchHint}… (${s.ws?.settings.shortcuts.search ?? '/'})`}
+          value={f.text ?? ''}
+          onChange={(e) => setF({ text: e.target.value })}
+          onKeyDown={(e) => e.key === 'Escape' && (e.currentTarget.blur(), setF({ text: '' }))}
+        />
         {canFilter && (
           <button className={`btn ${anyActive ? 'accent' : ''}`} onClick={() => setShowFilter(!showFilter)}>
             ⏷ Filter{anyActive ? ' •' : ''}
@@ -117,18 +113,6 @@ export function Toolbar(): JSX.Element {
             }}
           >
             ⤓ Exporteren als één Markdown-bestand
-          </button>
-          <button
-            onClick={async () => {
-              const b = await window.api.boards.importTrello()
-              if (b) {
-                await s.refreshWorkspace()
-                await s.selectBoard(b.slug)
-                s.toast(`Trello-bord geïmporteerd (${b.cardCount} kaarten)`)
-              }
-            }}
-          >
-            ⤒ Trello-export importeren
           </button>
           <button onClick={() => void window.api.workspace.reveal()}>📂 Werkmap openen in Verkenner</button>
         </Menu>
