@@ -257,6 +257,15 @@ test('deadlines-tab: deadline aanmaken, afvinken, in kalender', async () => {
   await expect(page.locator('.dl-item.is-card')).toHaveCount(0)
   await item.locator('.dl-check').click()
   await expect(page.locator('.dl-group.done .dl-item', { hasText: 'Inleveren eindverslag' })).toBeVisible()
+  // schakelaars: afgerond verbergen, kaartdeadlines tonen
+  await page.locator('.deadlines-top .cal-toggle', { hasText: 'Afgerond' }).click()
+  await expect(page.locator('.dl-group.done')).toHaveCount(0)
+  await page.locator('.deadlines-top .cal-toggle', { hasText: 'Kaarten' }).click()
+  await expect(page.locator('.dl-item.is-card').first()).toBeVisible()
+  await page.screenshot({ path: 'test-results/deadlines-schakelaars.png' })
+  await page.locator('.deadlines-top .cal-toggle', { hasText: 'Kaarten' }).click()
+  await page.locator('.deadlines-top .cal-toggle', { hasText: 'Afgerond' }).click()
+  await expect(page.locator('.dl-group.done .dl-item', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   await page.locator('.view-tab', { hasText: 'Kalender' }).click()
   await expect(page.locator('.cal-event', { hasText: 'Inleveren eindverslag' })).toBeVisible()
   // beide soorten aan/uit te zetten

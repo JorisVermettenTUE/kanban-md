@@ -167,28 +167,27 @@ export function DeadlinesView(): JSX.Element {
       <div className="deadlines-top">
         <h2>⏰ Deadlines &amp; events</h2>
         <span className="spacer" />
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={showCards}
-            onChange={(e) => {
-              setShowCards(e.target.checked)
-              pref.set('dl:showCards', e.target.checked)
-            }}
-          />
-          Kaartdeadlines tonen
-        </label>
-        <label className="check-row small">
-          <input
-            type="checkbox"
-            checked={showDone}
-            onChange={(e) => {
-              setShowDone(e.target.checked)
-              pref.set('dl:showDone', e.target.checked)
-            }}
-          />
-          Afgeronde tonen
-        </label>
+        <span className="muted small">Tonen:</span>
+        <button
+          className={`chip cal-toggle ${showCards ? 'on' : ''}`}
+          title="Kaarten met een deadline tonen of verbergen"
+          onClick={() => {
+            setShowCards(!showCards)
+            pref.set('dl:showCards', !showCards)
+          }}
+        >
+          🃏 Kaarten
+        </button>
+        <button
+          className={`chip cal-toggle ${showDone ? 'on' : ''}`}
+          title="Afgeronde deadlines en events tonen of verbergen"
+          onClick={() => {
+            setShowDone(!showDone)
+            pref.set('dl:showDone', !showDone)
+          }}
+        >
+          ✓ Afgerond
+        </button>
         <button className="btn primary" onClick={() => setEditing(newEvent())}>
           ＋ Nieuwe deadline / event
         </button>

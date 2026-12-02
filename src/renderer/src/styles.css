@@ -3232,3 +3232,12 @@ body.capture-body {
   opacity: 0.6;
   text-decoration: line-through;
 }
+
+/* zelfde schakelaars in de Deadlines-tab */
+.deadlines-top .chip.cal-toggle {
+  padding: 3px 10px;
+}
+.deadlines-top .chip.cal-toggle:not(.on) {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
