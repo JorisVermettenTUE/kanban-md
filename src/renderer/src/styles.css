@@ -3460,3 +3460,15 @@ body.capture-body {
     grid-template-columns: 1fr;
   }
 }
+
+.side-head {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.side-head .fdrop-menu {
+  right: 0;
+  left: auto;
+}
+.suggest-more {
+  padding: 4px 0;
+}

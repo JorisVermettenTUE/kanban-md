@@ -181,10 +181,8 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
         const plannedRelevant = !!c.planned && (c.planned === today || (c.planned < today && !isDone))
         if (!plannedRelevant) {
           if (isDone) continue
-          const unassignedWithDue = includeUnassigned && !c.assignee && !!c.due
-          if (!mine && !unassignedWithDue) continue
-          // eigen kaarten zonder deadline alleen als ze al "bezig" zijn (niet in de eerste kolom)
-          if (!c.due && c.column === firstCol) continue
+          // jouw kaarten (met of zonder deadline); optioneel ook kaarten zonder persoon
+          if (!mine && !(includeUnassigned && !c.assignee)) continue
         }
         const col = data.meta.columns.find((x) => x.id === c.column)
         const cl = checklistStats(c.body)

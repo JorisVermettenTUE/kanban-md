@@ -189,7 +189,7 @@ const DUE_LABELS = { any: 'Alle', overdue: 'Verlopen', week: 'Binnen 7 dagen', n
 const LANE_LABELS: Record<SwimlaneMode, string> = { none: 'Geen rijen', assignee: 'Rij per persoon', priority: 'Rij per prioriteit', label: 'Rij per label' }
 
 /** Knop met uitklaplijst; blijft open tijdens het aanvinken, sluit bij klik buiten of Esc. */
-function FilterDropdown(props: { label: string; count?: number; valueLabel?: string; children: React.ReactNode }): JSX.Element {
+export function FilterDropdown(props: { label: string; count?: number; valueLabel?: string; children: React.ReactNode }): JSX.Element {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {

@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { OrgBadge } from '../components/OrgSwitcher'
 import { formatDate, PRIORITY_META, Switch } from '../components/ui'
 import { countdown, KIND_META } from './DeadlinesView'
+import { FilterDropdown } from '../components/Toolbar'
 
 const pref = {
   get(k: string, d: boolean): boolean {
@@ -43,6 +44,30 @@ export function MyDayView(): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [unassigned, setUnassigned] = useState(() => pref.get('myday:unassigned', false))
   const [dragKey, setDragKey] = useState<string | null>(null)
+  // organisaties die je niet in de suggesties wilt zien (onthouden per computer)
+  const [hiddenOrgs, setHiddenOrgs] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('myday:hiddenOrgs') ?? '[]') as string[])
+    } catch {
+      return new Set()
+    }
+  })
+  const [orgList, setOrgList] = useState<WorkspaceRef[]>([])
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    void window.api.capture.context().then((c) => setOrgList(c.workspaces))
+  }, [])
+  const toggleOrg = (path: string): void => {
+    const n = new Set(hiddenOrgs)
+    if (n.has(path)) n.delete(path)
+    else n.add(path)
+    setHiddenOrgs(n)
+    try {
+      localStorage.setItem('myday:hiddenOrgs', JSON.stringify([...n]))
+    } catch {
+      /* negeren */
+    }
+  }
   const [overKey, setOverKey] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -74,14 +99,15 @@ export function MyDayView(): JSX.Element {
   const upcoming = items
     .filter((i) => i.kind === 'event' && i.date! > today && i.date! <= plus(7))
     .sort((a, b) => (a.date! + (a.time ?? '')).localeCompare(b.date! + (b.time ?? '')))
-  const candidates = items.filter((i) => i.kind === 'card' && !i.done && !i.planned)
+  const candidates = items.filter((i) => i.kind === 'card' && !i.done && !i.planned && !hiddenOrgs.has(i.wsPath))
   const suggestions: { key: string; title: string; items: MyDayItem[] }[] = [
     { key: 'overdue', title: 'Verlopen', items: candidates.filter((i) => i.date && i.date < today) },
     { key: 'today', title: 'Deadline vandaag', items: candidates.filter((i) => i.date === today) },
     { key: 'tomorrow', title: 'Deadline morgen', items: candidates.filter((i) => i.date === plus(1)) },
     { key: 'doing', title: 'Al mee bezig', items: candidates.filter((i) => !i.date && i.column && !i.column.first) },
     { key: 'week', title: 'Deze week', items: candidates.filter((i) => i.date && i.date > plus(1) && i.date <= plus(7)) },
-    { key: 'later', title: 'Later', items: candidates.filter((i) => i.date && i.date > plus(7)) }
+    { key: 'later', title: 'Later', items: candidates.filter((i) => i.date && i.date > plus(7)) },
+    { key: 'nodue', title: 'Zonder deadline', items: candidates.filter((i) => !i.date && (!i.column || i.column.first)) }
   ]
   for (const s of suggestions) s.items.sort(byPriorityThenDate)
 
@@ -287,6 +313,20 @@ export function MyDayView(): JSX.Element {
             <div className="side-head">
               <h3>💡 Suggesties</h3>
               <span className="spacer" />
+              {orgList.length > 0 && (
+                <FilterDropdown
+                  label="Organisaties"
+                  count={orgList.some((o) => hiddenOrgs.has(o.path)) ? 1 : 0}
+                  valueLabel={`${orgList.filter((o) => !hiddenOrgs.has(o.path)).length} van ${orgList.length}`}
+                >
+                  {orgList.map((o) => (
+                    <label key={o.path} className="fdrop-item">
+                      <input type="checkbox" checked={!hiddenOrgs.has(o.path)} onChange={() => toggleOrg(o.path)} />
+                      <OrgBadge name={o.name} color={o.color} icon={o.icon} size={18} /> {o.name}
+                    </label>
+                  ))}
+                </FilterDropdown>
+              )}
               <Switch
                 on={unassigned}
                 onChange={(on) => {
@@ -297,7 +337,11 @@ export function MyDayView(): JSX.Element {
                 title="Ook kaarten zonder persoon (met een deadline) voorstellen"
               />
             </div>
-            {suggestions.every((s) => s.items.length === 0) && <p className="muted small">Geen suggesties: niets op jouw naam met een deadline of in uitvoering.</p>}
+            {suggestions.every((s) => s.items.length === 0) && (
+              <p className="muted small">
+                {hiddenOrgs.size ? 'Geen suggesties in de gekozen organisaties.' : 'Geen suggesties: er staan geen open kaarten op jouw naam.'}
+              </p>
+            )}
             {suggestions
               .filter((s) => s.items.length)
               .map((s) => (
@@ -305,7 +349,7 @@ export function MyDayView(): JSX.Element {
                   <div className="suggest-title">
                     {s.title} <span className="count">{s.items.length}</span>
                   </div>
-                  {s.items.slice(0, 8).map((i) => (
+                  {(openGroups.has(s.key) ? s.items : s.items.slice(0, 8)).map((i) => (
                     <div key={i.key} className="suggest-row">
                       <button className="btn small suggest-add" onClick={() => addToPlan(i)} title="Op mijn plan voor vandaag zetten">
                         ＋
@@ -316,7 +360,19 @@ export function MyDayView(): JSX.Element {
                       </div>
                     </div>
                   ))}
-                  {s.items.length > 8 && <div className="muted small">+{s.items.length - 8} meer</div>}
+                  {s.items.length > 8 && (
+                    <button
+                      className="link-btn small suggest-more"
+                      onClick={() => {
+                        const n = new Set(openGroups)
+                        if (n.has(s.key)) n.delete(s.key)
+                        else n.add(s.key)
+                        setOpenGroups(n)
+                      }}
+                    >
+                      {openGroups.has(s.key) ? 'minder tonen' : `+ ${s.items.length - 8} meer tonen`}
+                    </button>
+                  )}
                 </div>
               ))}
           </section>

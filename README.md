@@ -49,7 +49,7 @@ buiten de app, dan werkt het bord live bij.
 
 **☀️ Mijn dag: plan je dag**
 - **Mijn plan voor vandaag**: zet kaarten van alle borden en organisaties op je plan, sleep de volgorde, vink af (gaat naar Klaar) en zie je voortgang
-- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week; met ＋ op je plan
+- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week, later en zonder deadline; met ＋ op je plan. Via de dropdown **Organisaties** kies je welke organisaties meedoen
 - **Vandaag in je agenda** (afspraken en deadlines) en **Binnenkort**; taken van een eerdere dag die niet af zijn haal je met één knop naar vandaag
 - Inplannen kan ook vanuit een kaart (☀️ Op mijn dag zetten); opgeslagen als `planned:` in de kaart
 

@@ -412,6 +412,18 @@ test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async 
   const planRow = view.locator('.plan-row', { hasText: 'Vandaag inleveren' })
   await expect(planRow).toBeVisible()
   await expect.poll(async () => (await file('mijndag.md')).includes(`planned: '${today}'`) || (await file('mijndag.md')).includes(`planned: ${today}`)).toBe(true)
+  // ook kaarten zonder deadline worden voorgesteld
+  await fs.writeFile(path.join(cards, 'zonder.md'), `---\nid: zonder1\ntitle: Zonder deadline klusje\ncolumn: todo\nassignee: Tester\n---\n`)
+  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible({ timeout: 10_000 })
+  // per organisatie te kiezen
+  const orgs = view.locator('.fdrop', { hasText: 'Organisaties' })
+  await orgs.locator('.fdrop-btn').click()
+  await orgs.locator('.fdrop-item input').first().uncheck()
+  await expect(view.locator('.suggest-row')).toHaveCount(0)
+  await expect(orgs.locator('.fdrop-btn')).toContainText('0 van 1')
+  await orgs.locator('.fdrop-item input').first().check()
+  await page.keyboard.press('Escape')
+  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible()
   // taak van een eerdere dag → naar vandaag
   await view.locator('.earlier .btn', { hasText: 'Naar vandaag' }).click()
   await expect(view.locator('.plan-row', { hasText: 'Van gisteren' })).toBeVisible()
