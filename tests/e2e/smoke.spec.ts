@@ -313,6 +313,14 @@ test('kaartmenu: rechtsklik en ⋯ (verplaatsen, prioriteit, verwijderen)', asyn
   await card.locator('.card-more').click()
   await menu.locator('.seg-grid button', { hasText: 'Urgent' }).click()
   await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'extern.md'), 'utf8')).includes('priority: urgent')).toBe(true)
+  // Ctrl+klik zet de kaart op Mijn dag (zonder te openen), nog eens haalt hem eraf
+  const file = path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'extern.md')
+  await card.click({ modifiers: ['Control'] })
+  await expect(page.locator('.card-detail')).toHaveCount(0)
+  await expect.poll(async () => /planned: \d{4}-/.test(await fs.readFile(file, 'utf8'))).toBe(true)
+  await expect(card.locator('.badge', { hasText: '☀️' })).toBeVisible()
+  await card.click({ modifiers: ['Control'] })
+  await expect.poll(async () => (await fs.readFile(file, 'utf8')).includes('planned:')).toBe(false)
   // verwijderen met bevestiging
   await card.click({ button: 'right' })
   await menu.locator('button', { hasText: 'Verwijderen…' }).click()

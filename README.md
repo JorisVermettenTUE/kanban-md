@@ -155,6 +155,7 @@ Projectstructuur:
 | Geselecteerde kaart openen / archiveren / verwijderen | Enter / E / Delete |
 | Organisatie wisselen | Ctrl+O |
 | Mijn dag | M |
+| Kaart op Mijn dag zetten (of eraf halen) | Ctrl + klik op kaart |
 | Focusmodus | F |
 | Licht/donker | Ctrl+Shift+L |
 | Snel vastleggen (overal in Windows) | Ctrl+Alt+K |

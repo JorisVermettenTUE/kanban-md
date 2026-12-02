@@ -11,7 +11,7 @@ import type {
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
-import { nowIso } from '@shared/util'
+import { nowIso, todayIso } from '@shared/util'
 
 export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'stats' | 'deadlines' | 'team'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
@@ -73,6 +73,8 @@ interface State {
 
   createCard(partial: Partial<Card>, open?: boolean): Promise<Card | null>
   updateCard(card: Card, label?: string): Promise<void>
+  /** Ctrl+klik: kaart op Mijn dag zetten (of er weer af halen). */
+  toggleMyDay(id: string): Promise<void>
   updateCards(cards: Card[], label?: string): Promise<void>
   deleteCard(id: string): Promise<void>
   archiveCard(id: string): Promise<void>
@@ -388,6 +390,19 @@ export const useStore = create<State>((set, get) => {
 
     async updateCard(card, label = 'wijziging') {
       await get().updateCards([card], label)
+    },
+
+    async toggleMyDay(id) {
+      const card = get().board?.cards.find((c) => c.id === id)
+      if (!card) return
+      const today = todayIso()
+      if (card.planned === today) {
+        await get().updateCard({ ...card, planned: undefined, planOrder: undefined }, 'van mijn dag halen')
+        get().toast(`☀️ "${card.title}" van Mijn dag gehaald`)
+      } else {
+        await get().updateCard({ ...card, planned: today, planOrder: Date.now() }, 'op mijn dag zetten')
+        get().toast(`☀️ "${card.title}" staat op Mijn dag`, { label: 'Ongedaan maken', run: () => void get().undo() })
+      }
     },
 
     async updateCards(cards, label = 'wijziging') {

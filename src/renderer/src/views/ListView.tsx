@@ -102,7 +102,7 @@ export function ListView(): JSX.Element {
             return (
               <tr
                 key={c.id}
-                onClick={() => openCard(c.id)}
+                onClick={(e) => (e.ctrlKey || e.metaKey ? void useStore.getState().toggleMyDay(c.id) : openCard(c.id))}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   useStore.getState().openCardMenu(c.id, e.clientX, e.clientY)

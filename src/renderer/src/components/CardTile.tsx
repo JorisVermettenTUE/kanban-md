@@ -45,7 +45,13 @@ export const CardTile = memo(function CardTile(props: {
     <div
       className={`card ${props.dragging ? 'dragging' : ''} ${isDone ? 'is-done' : ''} prio-${card.priority ?? 'none'} ${famColor ? 'in-family' : ''} ${highlighted ? 'family-hl' : ''}`}
       style={famColor ? { ['--family' as string]: famColor } : undefined}
-      onClick={props.onOpen}
+      onClick={(e) => {
+        // Ctrl (of Cmd) + klik: op Mijn dag zetten i.p.v. openen
+        if (e.ctrlKey || e.metaKey) {
+          e.stopPropagation()
+          void useStore.getState().toggleMyDay(card.id)
+        } else props.onOpen?.()
+      }}
       onMouseEnter={familyId ? () => useStore.getState().setHoverFamily(familyId) : undefined}
       onMouseLeave={familyId ? () => useStore.getState().setHoverFamily(null) : undefined}
       data-card-id={card.id}
