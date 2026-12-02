@@ -389,29 +389,51 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await page.keyboard.press('Escape')
 })
 
-test('Mijn dag: eigen kaarten met deadline over borden heen', async () => {
-  // naam instellen en een kaart met deadline vandaag op mijn naam
+test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async () => {
   const wsFile = path.join(ws, 'workspace.md')
   const wsText = await fs.readFile(wsFile, 'utf8')
   await fs.writeFile(wsFile, wsText.replace(/^---\n/, '---\nuserName: Tester\n'))
-  const today = new Date()
-  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  await fs.writeFile(
-    path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'mijndag.md'),
-    `---\nid: mijndag1\ntitle: Vandaag inleveren\ncolumn: todo\nassignee: Tester\ndue: ${iso}\npriority: urgent\n---\n`
-  )
+  const d = new Date()
+  const iso = (x: Date): string => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  const today = iso(d)
+  const yesterday = iso(new Date(d.getTime() - 864e5))
+  const cards = path.join(ws, 'boards', 'mijn-eerste-bord', 'cards')
+  await fs.writeFile(path.join(cards, 'mijndag.md'), `---\nid: mijndag1\ntitle: Vandaag inleveren\ncolumn: todo\nassignee: Tester\ndue: ${today}\npriority: urgent\n---\n`)
+  await fs.writeFile(path.join(cards, 'gisteren.md'), `---\nid: gisteren1\ntitle: Van gisteren\ncolumn: todo\nplanned: ${yesterday}\n---\n`)
+  const file = (f: string): Promise<string> => fs.readFile(path.join(cards, f), 'utf8')
+
   await page.locator('.myday-link:not(.focus-link)').click()
-  await expect(page.locator('.myday-view')).toBeVisible()
-  const row = page.locator('.myday-row', { hasText: 'Vandaag inleveren' })
-  await expect(row).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.dl-group.today')).toContainText('Vandaag inleveren')
+  const view = page.locator('.myday-view.planner')
+  await expect(view).toBeVisible()
+  // suggestie "deadline vandaag" → op het plan
+  const sug = view.locator('.suggest-group.today .suggest-row', { hasText: 'Vandaag inleveren' })
+  await expect(sug).toBeVisible({ timeout: 10_000 })
+  await sug.locator('.suggest-add').click()
+  const planRow = view.locator('.plan-row', { hasText: 'Vandaag inleveren' })
+  await expect(planRow).toBeVisible()
+  await expect.poll(async () => (await file('mijndag.md')).includes(`planned: '${today}'`) || (await file('mijndag.md')).includes(`planned: ${today}`)).toBe(true)
+  // taak van een eerdere dag → naar vandaag
+  await view.locator('.earlier .btn', { hasText: 'Naar vandaag' }).click()
+  await expect(view.locator('.plan-row', { hasText: 'Van gisteren' })).toBeVisible()
+  // nieuwe taak direct voor vandaag
+  await view.locator('.plan-add input').fill('Mail beantwoorden')
+  await view.locator('.plan-add input').press('Enter')
+  await expect(view.locator('.plan-row', { hasText: 'Mail beantwoorden' })).toBeVisible({ timeout: 10_000 })
+  await expect(view.locator('.plan-row')).toHaveCount(3)
+  // afvinken en weer openen
+  await planRow.locator('.plan-check').click()
+  await expect(planRow).toHaveClass(/done/)
+  await expect(view.locator('.plan-progress')).toContainText('1/3')
+  await expect.poll(async () => (await file('mijndag.md')).includes('column: done')).toBe(true)
   await page.screenshot({ path: 'test-results/mijndag.png' })
-  // afronden vanuit Mijn dag
-  await row.locator('.myday-check').click()
-  await expect(row).toHaveCount(0)
-  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'mijndag.md'), 'utf8')).includes('column: done')).toBe(true)
+  await planRow.locator('.plan-check').click()
+  await expect.poll(async () => (await file('mijndag.md')).includes('column: todo')).toBe(true)
+  // van het plan halen
+  await planRow.locator('.icon-btn', { hasText: '✕' }).click()
+  await expect(planRow).toHaveCount(0)
+  await expect.poll(async () => (await file('mijndag.md')).includes('planned:')).toBe(false)
   await page.keyboard.press('m')
-  await expect(page.locator('.myday-view')).toHaveCount(0)
+  await expect(view).toHaveCount(0)
 })
 
 test('Snel vastleggen: mini-venster maakt een kaart', async () => {

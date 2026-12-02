@@ -243,3 +243,22 @@ export function fileIcon(name: string): string {
   if (/\.(md|txt|json|ya?ml|ts|js|py|cs|html|css)$/i.test(name)) return '📄'
   return '📎'
 }
+
+/** Schuifschakelaar met label (aan/uit). */
+export function Switch(props: { on: boolean; onChange(on: boolean): void; label: React.ReactNode; title?: string }): JSX.Element {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={props.on}
+      className={`switch cal-toggle ${props.on ? 'on' : ''}`}
+      title={props.title}
+      onClick={() => props.onChange(!props.on)}
+    >
+      <span className="switch-track">
+        <span className="switch-knob" />
+      </span>
+      <span className="switch-label">{props.label}</span>
+    </button>
+  )
+}

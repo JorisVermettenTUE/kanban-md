@@ -79,7 +79,7 @@ function pickExtra(data: Data, known: string[]): Data {
 
 const CARD_KEYS = [
   'id', 'title', 'column', 'order', 'labels', 'priority', 'due', 'assignee', 'sprint',
-  'parent', 'cover', 'attachments', 'history', 'created',
+  'parent', 'planned', 'planOrder', 'cover', 'attachments', 'history', 'created',
   'updated', 'archived'
 ]
 
@@ -99,6 +99,8 @@ export function parseCard(text: string, file: string): Card {
     assignee: str(data.assignee),
     sprint: str(data.sprint),
     parent: str(data.parent),
+    planned: str(data.planned),
+    planOrder: num(data.planOrder),
     cover: str(data.cover),
     attachments: strArr(data.attachments),
     history: Array.isArray(data.history)
@@ -132,6 +134,8 @@ export function serializeCard(card: Card): string {
     assignee: card.assignee,
     sprint: card.sprint,
     parent: card.parent,
+    planned: card.planned,
+    planOrder: card.planned ? card.planOrder : undefined,
     cover: card.cover,
     attachments: card.attachments,
     history: card.history,

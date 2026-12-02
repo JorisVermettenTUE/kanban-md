@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { BoardEvent, Card, Contact, EventKind } from '@shared/types'
 import { todayIso } from '@shared/util'
 import { useStore } from '../store'
-import { Avatar, ColorPicker, initials, Modal } from '../components/ui'
+import { Avatar, ColorPicker, initials, Modal, Switch } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 import { addToGoogle, addToOutlook } from '../calendar'
 
@@ -167,27 +167,24 @@ export function DeadlinesView(): JSX.Element {
       <div className="deadlines-top">
         <h2>⏰ Deadlines &amp; events</h2>
         <span className="spacer" />
-        <span className="muted small">Tonen:</span>
-        <button
-          className={`chip cal-toggle ${showCards ? 'on' : ''}`}
+        <Switch
+          on={showCards}
+          onChange={(on) => {
+            setShowCards(on)
+            pref.set('dl:showCards', on)
+          }}
+          label="Kaarten"
           title="Kaarten met een deadline tonen of verbergen"
-          onClick={() => {
-            setShowCards(!showCards)
-            pref.set('dl:showCards', !showCards)
+        />
+        <Switch
+          on={showDone}
+          onChange={(on) => {
+            setShowDone(on)
+            pref.set('dl:showDone', on)
           }}
-        >
-          🃏 Kaarten
-        </button>
-        <button
-          className={`chip cal-toggle ${showDone ? 'on' : ''}`}
+          label="Afgerond"
           title="Afgeronde deadlines en events tonen of verbergen"
-          onClick={() => {
-            setShowDone(!showDone)
-            pref.set('dl:showDone', !showDone)
-          }}
-        >
-          ✓ Afgerond
-        </button>
+        />
         <button className="btn primary" onClick={() => setEditing(newEvent())}>
           ＋ Nieuwe deadline / event
         </button>

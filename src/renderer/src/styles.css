@@ -3224,20 +3224,239 @@ body.capture-body {
   opacity: 0.45;
 }
 
-/* kalender: aan/uit per soort */
-.cal-head .chip.cal-toggle {
-  padding: 3px 10px;
+
+
+/* ===== Schuifschakelaar ===== */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  cursor: pointer;
+  font-size: 0.9em;
+  color: var(--text);
+  white-space: nowrap;
 }
-.cal-head .chip.cal-toggle:not(.on) {
-  opacity: 0.6;
-  text-decoration: line-through;
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border);
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: left 0.15s;
+}
+.switch.on .switch-track {
+  background: var(--accent);
+}
+.switch.on .switch-knob {
+  left: 16px;
+}
+.switch:not(.on) .switch-label {
+  color: var(--muted);
+}
+.switch:focus-visible .switch-track {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-/* zelfde schakelaars in de Deadlines-tab */
-.deadlines-top .chip.cal-toggle {
-  padding: 3px 10px;
+/* ===== Mijn dag als dagplanner ===== */
+.myday-view.planner {
+  max-width: 1200px;
 }
-.deadlines-top .chip.cal-toggle:not(.on) {
-  opacity: 0.6;
+.plan-progress {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 180px;
+}
+.plan-progress strong {
+  font-size: 1.4em;
+}
+.plan-progress .progress {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+.planner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 22px;
+  margin-top: 16px;
+  align-items: start;
+}
+.planner-main h2 {
+  font-size: 1.15em;
+  margin: 0 0 10px;
+}
+.panel.notice.earlier {
+  margin: 0 0 10px;
+}
+.plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 60px;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.plan-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+.plan-row.drop-before {
+  box-shadow: 0 -3px 0 var(--accent);
+}
+.plan-row .myday-main {
+  cursor: pointer;
+}
+.plan-row.done .myday-title {
   text-decoration: line-through;
+  color: var(--muted);
+}
+.plan-grip {
+  color: var(--muted);
+  cursor: grab;
+  font-size: 0.8em;
+  letter-spacing: -2px;
+}
+.plan-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  padding: 0;
+}
+.plan-check:hover {
+  border-color: var(--ok);
+}
+.plan-check.on {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.plan-empty {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  text-align: center;
+}
+.plan-empty p {
+  margin: 4px 0;
+}
+.plan-add {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan-add .row {
+  gap: 6px;
+}
+.planner-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.planner-side h3 {
+  margin: 0 0 8px;
+  font-size: 1em;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.side-head h3 {
+  margin: 0;
+}
+.agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.agenda-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 0.92em;
+}
+.agenda-time {
+  min-width: 64px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.agenda-title {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suggest-group {
+  margin-bottom: 10px;
+}
+.suggest-title {
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 8px 0 4px;
+}
+.suggest-group.overdue .suggest-title {
+  color: var(--danger);
+}
+.suggest-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.suggest-row .myday-main {
+  cursor: pointer;
+}
+.suggest-name {
+  font-weight: 500;
+}
+.suggest-add {
+  padding: 2px 8px;
+  margin-top: 1px;
+}
+.suggest-row .dl-meta {
+  font-size: 0.78em;
+}
+@media (max-width: 1000px) {
+  .planner-grid {
+    grid-template-columns: 1fr;
+  }
 }

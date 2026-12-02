@@ -101,6 +101,10 @@ export interface Card {
   cover?: string
   sprint?: string
   parent?: string
+  /** ingepland op "Mijn dag" voor deze datum (YYYY-MM-DD) */
+  planned?: string
+  /** volgorde binnen de dagplanning */
+  planOrder?: number
   attachments: string[]
   history: ColumnVisit[]
   created: string
@@ -194,6 +198,11 @@ export interface MyDayItem {
   assignee?: string
   mine: boolean
   checklist?: { done: number; total: number }
+  /** ingepland op Mijn dag (datum) en volgorde */
+  planned?: string
+  planOrder?: number
+  /** kaart staat in een klaar-kolom */
+  done?: boolean
   eventKind?: EventKind
   people?: string[]
 }
@@ -422,6 +431,10 @@ export interface Api {
   myday: {
     collect(includeUnassigned: boolean): Promise<MyDayResult>
     complete(wsPath: string, board: string, id: string): Promise<void>
+    reopen(wsPath: string, board: string, id: string): Promise<void>
+    /** inplannen (datum) of van de planning halen (null) */
+    plan(wsPath: string, board: string, id: string, date: string | null, order?: number): Promise<void>
+    reorder(items: { wsPath: string; board: string; id: string; order: number }[]): Promise<void>
   }
   calendar: {
     openIcs(fileName: string, content: string): Promise<void>

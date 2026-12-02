@@ -175,13 +175,18 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
       const firstCol = data.meta.columns[0]?.id
       const board = { slug: b.slug, title: data.meta.title, icon: data.meta.icon }
       for (const c of data.cards) {
-        if (done.has(c.column)) continue
+        const isDone = done.has(c.column)
         const mine = !!me && c.assignee === me
-        const unassignedWithDue = includeUnassigned && !c.assignee && !!c.due
-        if (!mine && !unassignedWithDue) continue
+        // ingepland voor vandaag (ook als het al af is), of eerder ingepland en niet af
+        const plannedRelevant = !!c.planned && (c.planned === today || (c.planned < today && !isDone))
+        if (!plannedRelevant) {
+          if (isDone) continue
+          const unassignedWithDue = includeUnassigned && !c.assignee && !!c.due
+          if (!mine && !unassignedWithDue) continue
+          // eigen kaarten zonder deadline alleen als ze al "bezig" zijn (niet in de eerste kolom)
+          if (!c.due && c.column === firstCol) continue
+        }
         const col = data.meta.columns.find((x) => x.id === c.column)
-        // eigen kaarten zonder deadline alleen als ze al "bezig" zijn (niet in de eerste kolom)
-        if (!c.due && c.column === firstCol) continue
         const cl = checklistStats(c.body)
         items.push({
           key: `${ref.path}|${b.slug}|${c.id}`,
@@ -196,7 +201,10 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
           column: col ? { id: col.id, name: col.name, color: col.color, first: col.id === firstCol } : undefined,
           assignee: c.assignee,
           mine,
-          checklist: cl.total ? cl : undefined
+          checklist: cl.total ? cl : undefined,
+          planned: c.planned,
+          planOrder: c.planOrder,
+          done: isDone
         })
       }
       for (const ev of data.events) {
@@ -223,6 +231,30 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
     }
   }
   return { items, names }
+}
+
+/** Wijzig één kaart in een (mogelijk andere) werkruimte en laat het hoofdvenster verversen. */
+async function updateCardAt(wsPath: string, board: string, id: string, fn: (c: Card, cols: { id: string; done?: boolean }[]) => Card | null): Promise<void> {
+  const s = storeFor(wsPath)
+  const data = await s.loadBoard(board)
+  const card = data.cards.find((c) => c.id === id)
+  if (!card) return
+  const next = fn(card, data.meta.columns)
+  if (!next) return
+  await s.saveCard(board, next)
+  notifyMain(wsPath, board)
+}
+
+async function reopenCard(wsPath: string, board: string, id: string): Promise<void> {
+  await updateCardAt(wsPath, board, id, (card, cols) => {
+    const doneIds = new Set(cols.filter((c) => c.done).map((c) => c.id))
+    if (!doneIds.has(card.column)) return null
+    // terug naar de laatste kolom waar hij vóór "klaar" stond, anders de eerste kolom
+    const prev = [...card.history].reverse().find((h) => !doneIds.has(h.column) && cols.some((c) => c.id === h.column))
+    const target = prev?.column ?? cols.find((c) => !c.done)?.id
+    if (!target) return null
+    return { ...card, column: target, history: [...card.history, { column: target, at: new Date().toISOString() }] }
+  })
 }
 
 async function completeCard(wsPath: string, board: string, id: string): Promise<void> {
@@ -312,6 +344,13 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
 
   h('myday:collect', (includeUnassigned: boolean) => collectMyDay(includeUnassigned))
   h('myday:complete', (wsPath: string, board: string, id: string) => completeCard(wsPath, board, id))
+  h('myday:reopen', (wsPath: string, board: string, id: string) => reopenCard(wsPath, board, id))
+  h('myday:plan', (wsPath: string, board: string, id: string, date: string | null, order?: number) =>
+    updateCardAt(wsPath, board, id, (c) => ({ ...c, planned: date ?? undefined, planOrder: date ? order ?? Date.now() : undefined }))
+  )
+  h('myday:reorder', async (items: { wsPath: string; board: string; id: string; order: number }[]) => {
+    for (const it of items) await updateCardAt(it.wsPath, it.board, it.id, (c) => (c.planOrder === it.order ? null : { ...c, planOrder: it.order }))
+  })
 
   h('cal:openIcs', async (fileName: string, content: string) => {
     const safe = fileName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 80) || 'afspraak'

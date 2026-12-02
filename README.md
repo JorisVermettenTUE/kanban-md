@@ -47,10 +47,11 @@ buiten de app, dan werkt het bord live bij.
 - Snelle notatie in de titel: `!hoog`, `@naam` en `morgen`, bijvoorbeeld *Verslag nakijken !hoog @Sanne morgen*
 - Bij sluiten blijft de app in het systeemvak draaien, zodat de sneltoets blijft werken; optioneel start hij mee met Windows (Instellingen → Algemeen)
 
-**☀️ Mijn dag**
-- Eén overzicht van alles op jouw naam, over **alle borden en organisaties** heen: verlopen, vandaag, morgen, deze week,
-  binnenkort (deadlines/events) en "bezig zonder deadline"
-- Afvinken stuurt de kaart naar de klaar-kolom; klikken opent de kaart in de juiste organisatie en het juiste bord
+**☀️ Mijn dag: plan je dag**
+- **Mijn plan voor vandaag**: zet kaarten van alle borden en organisaties op je plan, sleep de volgorde, vink af (gaat naar Klaar) en zie je voortgang
+- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week; met ＋ op je plan
+- **Vandaag in je agenda** (afspraken en deadlines) en **Binnenkort**; taken van een eerdere dag die niet af zijn haal je met één knop naar vandaag
+- Inplannen kan ook vanuit een kaart (☀️ Op mijn dag zetten); opgeslagen als `planned:` in de kaart
 
 **Agenda**
 - Bij deadlines, events en kaarten met een deadline: **📅 Google Agenda** (opent Google Agenda met alles ingevuld) of

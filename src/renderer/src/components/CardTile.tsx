@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { useStore } from '../store'
 import type { BoardData, Card } from '@shared/types'
 import { checklistStats, splitBody } from '@shared/body'
+import { todayIso } from '@shared/util'
 import { Avatar, formatDate, hueFor, isImage, PRIORITY_META, textColorFor } from './ui'
 
 /** Vaste kleur per "familie" (hoofdtaak + subtaken), zodat je ze over kolommen heen herkent. */
@@ -129,6 +130,11 @@ export const CardTile = memo(function CardTile(props: {
         {d.comments && comments.length > 0 && (
           <span className="badge" title="Opmerkingen">
             💬 {comments.length}
+          </span>
+        )}
+        {card.planned === todayIso() && (
+          <span className="badge" title="Staat op je plan voor vandaag (Mijn dag)">
+            ☀️
           </span>
         )}
         {sprint && board.meta.settings.sprintsEnabled && (

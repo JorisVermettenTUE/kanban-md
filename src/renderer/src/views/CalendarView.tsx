@@ -4,7 +4,7 @@ import { eventColor, KIND_META } from './DeadlinesView'
 import { pad, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { visibleCards } from '../filter'
-import { PRIORITY_META } from '../components/ui'
+import { PRIORITY_META, Switch } from '../components/ui'
 
 const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
@@ -106,13 +106,8 @@ export function CalendarView(): JSX.Element {
           <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
           <button className="btn small" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Vandaag</button>
           <span className="spacer" />
-          <span className="muted small">Tonen:</span>
-          <button className={`chip cal-toggle ${showCards ? 'on' : ''}`} onClick={toggleCards} title="Kaarten met een deadline tonen of verbergen">
-            🃏 Kaarten
-          </button>
-          <button className={`chip cal-toggle ${showEvents ? 'on' : ''}`} onClick={toggleEvents} title="Deadlines en events uit de Deadlines-tab tonen of verbergen">
-            ⏰ Deadlines &amp; events
-          </button>
+          <Switch on={showCards} onChange={toggleCards} label="Kaarten" title="Kaarten met een deadline tonen of verbergen" />
+          <Switch on={showEvents} onChange={toggleEvents} label="Deadlines & events" title="Deadlines en events uit de Deadlines-tab tonen of verbergen" />
         </div>
         <div className="cal-grid">
           {DAYS.map((d) => (

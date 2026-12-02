@@ -76,7 +76,10 @@ const api: Api = {
   },
   myday: {
     collect: inv('myday:collect') as Api['myday']['collect'],
-    complete: inv('myday:complete') as Api['myday']['complete']
+    complete: inv('myday:complete') as Api['myday']['complete'],
+    reopen: inv('myday:reopen') as Api['myday']['reopen'],
+    plan: inv('myday:plan') as Api['myday']['plan'],
+    reorder: inv('myday:reorder') as Api['myday']['reorder']
   },
   calendar: {
     openIcs: inv('cal:openIcs') as Api['calendar']['openIcs']
