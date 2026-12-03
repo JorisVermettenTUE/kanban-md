@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CaptureBoard, CaptureContext, Priority, WorkspaceRef } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
-import { PRIORITY_META } from './ui'
+import { dropdownOpen, PRIORITY_META } from './ui'
 import { parseQuick, plusDays } from '../quickparse'
 
 const api = window.api
@@ -116,7 +116,7 @@ export function QuickCapture(): JSX.Element {
     <div
       className="capture"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') void api.capture.close()
+        if (e.key === 'Escape' && !dropdownOpen()) void api.capture.close()
       }}
     >
       <div className="capture-head">

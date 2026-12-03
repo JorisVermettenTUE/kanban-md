@@ -1,6 +1,15 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 
+/** Is er een dropdown opengeklapt? Dan is Escape voor het lijstje, niet om het venster of menu te sluiten. */
+export function dropdownOpen(): boolean {
+  try {
+    return !!document.querySelector('select:open')
+  } catch {
+    return false
+  }
+}
+
 export function Modal(props: {
   onClose(): void
   children: ReactNode
@@ -10,7 +19,7 @@ export function Modal(props: {
 }): JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
         props.onClose()
       }

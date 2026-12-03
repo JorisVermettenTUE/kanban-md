@@ -472,6 +472,15 @@ test('Snel vastleggen: mini-venster maakt een kaart', async () => {
     })
   ])
   await capture.waitForSelector('.capture-input')
+  // kolomkeuze: lijstje in het thema, Escape sluit alleen het lijstje (niet het venster)
+  const colSelect = capture.locator('.capture-head select').last()
+  await colSelect.click()
+  await expect.poll(() => colSelect.evaluate((el) => el.matches(':open'))).toBe(true)
+  await capture.waitForTimeout(200)
+  await capture.screenshot({ path: 'test-results/snel-vastleggen-kolom.png' })
+  await capture.keyboard.press('Escape')
+  await expect.poll(() => colSelect.evaluate((el) => el.matches(':open'))).toBe(false)
+  await expect(capture.locator('.capture-input')).toBeVisible()
   await capture.locator('.capture-input').fill('Vastgelegd vanuit overal !hoog morgen')
   await capture.screenshot({ path: 'test-results/snel-vastleggen.png' })
   await capture.locator('.capture-input').press('Enter')
@@ -880,4 +889,36 @@ test('startscherm: organisatie bewerken en verwijderen', async () => {
   // terug naar de gewone organisatie
   await page.locator('.org-row-main').filter({ hasText: path.basename(ws) }).first().click()
   await expect(page.locator('.column').first()).toBeVisible()
+})
+
+test('dropdowns volgen het thema (geen wit Windows-lijstje)', async () => {
+  // nieuwe kaart opent meteen het kaartscherm (het huidige bord kan leeg zijn)
+  const first = page.locator('.column').first()
+  await first.locator('.quick-add-btn').click()
+  await first.locator('.quick-add-input').fill('Dropdown-test')
+  await first.locator('.quick-add-input').press('Enter')
+  const detail = page.locator('.card-detail')
+  await expect(detail).toBeVisible()
+  const select = detail.locator('select').first()
+  expect(await select.evaluate((el) => getComputedStyle(el).appearance)).toBe('base-select')
+  for (const theme of ['dark', 'light']) {
+    if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== theme) {
+      await page.keyboard.press('Control+Shift+L')
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
+    }
+    await select.click()
+    await expect.poll(() => select.evaluate((el) => el.matches(':open'))).toBe(true)
+    // het lijstje heeft de achtergrond van de app, niet die van Windows
+    const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg-elev').trim())
+    const pickerBg = await select.evaluate((el) => getComputedStyle(el, '::picker(select)').backgroundColor)
+    expect(pickerBg).toBe(bg === '#ffffff' ? 'rgb(255, 255, 255)' : 'rgb(30, 33, 40)')
+    await page.waitForTimeout(200)
+    await page.screenshot({ path: `test-results/dropdown-${theme}.png` })
+    await page.keyboard.press('Escape')
+    await expect.poll(() => select.evaluate((el) => el.matches(':open'))).toBe(false)
+    // Escape sluit eerst alleen het lijstje, niet de kaart
+    await expect(detail).toBeVisible()
+  }
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
 })

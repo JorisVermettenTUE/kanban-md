@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, View } from '../store'
-import { Avatar, InlineEdit, Menu, PRIORITY_META } from './ui'
+import { Avatar, dropdownOpen, InlineEdit, Menu, PRIORITY_META } from './ui'
 import { allAssignees, filterActive } from '../filter'
 import { CardFilter, PRIORITIES, Priority, SwimlaneMode } from '@shared/types'
 
@@ -193,7 +193,7 @@ export function FilterDropdown(props: { label: string; count?: number; valueLabe
       if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
         setOpen(false)
       }

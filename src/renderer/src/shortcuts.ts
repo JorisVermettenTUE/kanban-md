@@ -23,5 +23,6 @@ export function matches(e: KeyboardEvent, shortcut: string | undefined): boolean
 export function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null
   if (!t) return false
-  return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || !!t.closest('.cm-editor')
+  // in een opengeklapte dropdown staat de focus op een <option>: pijltjes en letters zijn dan voor de lijst
+  return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || !!t.closest('.cm-editor, select')
 }

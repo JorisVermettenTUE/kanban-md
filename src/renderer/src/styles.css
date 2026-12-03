@@ -224,6 +224,93 @@ hr {
   padding: 3px 6px;
   font-size: 0.85em;
 }
+
+/* ===== Dropdowns in het thema (aanpasbare select van Chromium) =====
+   Het uitklaplijstje tekent anders Windows zelf (wit met blauwe balk); zo volgt het de kleuren, hoeken en schaduw van de app. */
+select,
+::picker(select) {
+  appearance: base-select;
+}
+select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+select::picker-icon {
+  color: var(--muted);
+  font-size: 0.8em;
+  transition: rotate 0.15s ease;
+}
+select:open::picker-icon {
+  rotate: 180deg;
+}
+select:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+select:open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+::picker(select) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  margin-block: 4px;
+  max-block-size: min(340px, 70vh);
+  overflow-y: auto;
+  font-size: var(--font-size);
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity 0.12s ease,
+    translate 0.12s ease,
+    display 0.12s allow-discrete,
+    overlay 0.12s allow-discrete;
+}
+select:open::picker(select) {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  select:open::picker(select) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+select option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+select option:hover,
+select option:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+select option:checked {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+}
+select option::checkmark {
+  order: 1;
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+/* datumvelden, scrollbalken en voorstellen (datalist) ook in licht/donker */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
 textarea.input {
   resize: vertical;
 }

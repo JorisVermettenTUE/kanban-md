@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { dropdownOpen } from './ui'
 
 /** Zwevend menu op muispositie dat binnen het venster blijft en sluit bij klik buiten / Esc. */
 export function ContextMenu(props: { x: number; y: number; onClose(): void; children: ReactNode; className?: string; deps?: unknown[] }): JSX.Element {
@@ -21,7 +22,7 @@ export function ContextMenu(props: { x: number; y: number; onClose(): void; chil
       if (!ref.current?.contains(e.target as Node)) props.onClose()
     }
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
         props.onClose()
       }

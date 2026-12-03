@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BoardSummary } from '@shared/types'
 import { useStore } from '../store'
+import { dropdownOpen } from './ui'
 
 export const BOARD_ICONS = ['▤', '🚀', '💼', '🏠', '📚', '🎯', '🛠', '🎨', '💡', '🧪', '📦', '🌱', '🔥', '⭐', '🎮', '🧭']
 
@@ -28,7 +29,7 @@ export function BoardMenu(props: { board: BoardSummary; x: number; y: number; on
       if (!ref.current?.contains(e.target as Node)) props.onClose()
     }
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
         props.onClose()
       }

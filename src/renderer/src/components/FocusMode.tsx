@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { beep, mmss, notify, useNow } from '../timer'
+import { dropdownOpen } from './ui'
 
 /**
  * Focusmodus: een rustig, schermvullend scherm met alleen een timer.
@@ -99,7 +100,7 @@ export function FocusMode(): JSX.Element {
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
         if (useStore.getState().focusCompact) setFocus({ focusCompact: false })
         else closeFocus()
