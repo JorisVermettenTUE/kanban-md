@@ -1,9 +1,5 @@
 import type { BoardData, Card, CardFilter } from '@shared/types'
-import { todayIso } from '@shared/util'
-
-export function isOverdue(card: Card, doneCols: Set<string>): boolean {
-  return !!card.due && card.due < todayIso() && !doneCols.has(card.column)
-}
+import { plusDays, todayIso } from '@shared/util'
 
 export function dueState(due: string | undefined, done: boolean): 'overdue' | 'today' | 'soon' | 'later' | null {
   if (!due) return null
@@ -11,7 +7,7 @@ export function dueState(due: string | undefined, done: boolean): 'overdue' | 't
   const today = todayIso()
   if (due < today) return 'overdue'
   if (due === today) return 'today'
-  const inThree = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)
+  const inThree = plusDays(3)
   return due <= inThree ? 'soon' : 'later'
 }
 
@@ -31,12 +27,11 @@ export function matchesFilter(card: Card, f: CardFilter, board: BoardData): bool
   if (f.assignees?.length && !f.assignees.includes(card.assignee ?? '')) return false
   if (f.due && f.due !== 'any') {
     const today = todayIso()
+    // afgeronde kaarten (in een "klaar"-kolom) zijn niet verlopen en niet "binnenkort"
+    const done = !!board.meta.columns.find((c) => c.id === card.column)?.done
     if (f.due === 'none' && card.due) return false
-    if (f.due === 'overdue' && !(card.due && card.due < today)) return false
-    if (f.due === 'week') {
-      const week = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
-      if (!(card.due && card.due <= week)) return false
-    }
+    if (f.due === 'overdue' && !(card.due && card.due < today && !done)) return false
+    if (f.due === 'week' && !(card.due && card.due >= today && card.due <= plusDays(7) && !done)) return false
   }
   return true
 }

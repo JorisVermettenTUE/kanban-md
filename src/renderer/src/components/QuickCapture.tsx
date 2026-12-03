@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CaptureBoard, CaptureContext, Priority, WorkspaceRef } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
 import { dropdownOpen, PRIORITY_META } from './ui'
-import { parseQuick, plusDays } from '../quickparse'
+import { DUE_PRESETS, parseQuick, plusDays, stripQuick } from '../quickparse'
 
 const api = window.api
 
@@ -70,6 +70,20 @@ export function QuickCapture(): JSX.Element {
   const effPriority = parsed.priority ?? priority
   const effAssignee = parsed.assignee ?? assignee
   const effDue = parsed.due ?? due
+  // een klik op een knop wint van wat je in de titel typte (bv. "morgen" of "!hoog")
+  const pickDue = (v: string | undefined): void => {
+    if (parsed.due) setText(stripQuick(text, 'due', people))
+    setDue(v)
+  }
+  const pickPriority = (v: Priority | undefined): void => {
+    if (parsed.priority) setText(stripQuick(text, 'priority', people))
+    setPriority(v)
+  }
+  const pickAssignee = (v: string | undefined): void => {
+    if (parsed.assignee) setText(stripQuick(text, 'assignee', people))
+    setAssignee(v)
+    setAssigneeTouched(true)
+  }
 
   const save = async (keepOpen: boolean): Promise<void> => {
     if (!parsed.title || !wsPath || !board) return
@@ -170,23 +184,16 @@ export function QuickCapture(): JSX.Element {
       )}
       <div className="capture-row">
         <span className="capture-label">Deadline</span>
-        {(
-          [
-            ['Geen', undefined],
-            ['Vandaag', plusDays(0)],
-            ['Morgen', plusDays(1)],
-            ['Volgende week', plusDays(7)]
-          ] as const
-        ).map(([l, v]) => (
-          <button key={l} className={`chip ${effDue === v ? 'on' : ''}`} onClick={() => setDue(v)}>
+        {[['Geen', undefined] as const, ...DUE_PRESETS.map(([l, n]) => [l, plusDays(n)] as const)].map(([l, v]) => (
+          <button key={l} className={`chip ${effDue === v ? 'on' : ''}`} onClick={() => pickDue(v)}>
             {l}
           </button>
         ))}
-        <input type="date" className="input tiny-date" value={effDue ?? ''} onChange={(e) => setDue(e.target.value || undefined)} />
+        <input type="date" className="input tiny-date" value={effDue ?? ''} onChange={(e) => pickDue(e.target.value || undefined)} />
       </div>
       <div className="capture-row">
         <span className="capture-label">Prioriteit</span>
-        <button className={`chip ${!effPriority ? 'on' : ''}`} onClick={() => setPriority(undefined)}>
+        <button className={`chip ${!effPriority ? 'on' : ''}`} onClick={() => pickPriority(undefined)}>
           —
         </button>
         {PRIORITIES.map((p) => (
@@ -194,7 +201,7 @@ export function QuickCapture(): JSX.Element {
             key={p}
             className={`chip ${effPriority === p ? 'on' : ''}`}
             style={{ ['--chip' as string]: PRIORITY_META[p].color }}
-            onClick={() => setPriority(p)}
+            onClick={() => pickPriority(p)}
           >
             {PRIORITY_META[p].icon} {PRIORITY_META[p].label}
           </button>
@@ -203,11 +210,11 @@ export function QuickCapture(): JSX.Element {
       {people.length > 0 && (
         <div className="capture-row">
           <span className="capture-label">Voor</span>
-          <button className={`chip ${!effAssignee ? 'on' : ''}`} onClick={() => { setAssignee(undefined); setAssigneeTouched(true) }}>
+          <button className={`chip ${!effAssignee ? 'on' : ''}`} onClick={() => pickAssignee(undefined)}>
             Niemand
           </button>
           {people.map((p) => (
-            <button key={p} className={`chip ${effAssignee === p ? 'on' : ''}`} onClick={() => { setAssignee(p); setAssigneeTouched(true) }}>
+            <button key={p} className={`chip ${effAssignee === p ? 'on' : ''}`} onClick={() => pickAssignee(p)}>
               @{p}
             </button>
           ))}

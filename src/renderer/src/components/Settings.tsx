@@ -458,7 +458,6 @@ function BoardTab(): JSX.Element {
           if (confirm(`Bord "${meta.title}" verwijderen? De map gaat naar .trash in je werkmap.`)) {
             setModal(null)
             void deleteBoard(meta.slug)
-            toast('Bord verwijderd')
           }
         }}
       >

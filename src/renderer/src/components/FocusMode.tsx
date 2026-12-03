@@ -1,3 +1,4 @@
+import { todayIso } from '@shared/util'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { beep, mmss, notify, useNow } from '../timer'
@@ -8,7 +9,7 @@ import { dropdownOpen } from './ui'
  * Niet gekoppeld aan kaarten; meldingen staan uit zolang het scherm open is.
  */
 
-const ROUNDS_KEY = (): string => `focus-rounds:${new Date().toISOString().slice(0, 10)}`
+const ROUNDS_KEY = (): string => `focus-rounds:${todayIso()}`
 
 function readRounds(): number {
   try {

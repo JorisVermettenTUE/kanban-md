@@ -1,11 +1,8 @@
 // Snelle notatie in de titel: !hoog, @naam, vandaag/morgen/overmorgen.
 import type { Priority } from '@shared/types'
 
-export function plusDays(n: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+import { plusDays } from '@shared/util'
+export { plusDays }
 
 /** Snelkeuzes voor een deadline (kaartmenu en kaartvenster): label en aantal dagen vanaf vandaag. */
 export const DUE_PRESETS = [
@@ -15,6 +12,15 @@ export const DUE_PRESETS = [
 ] as const
 
 const PRIO_WORDS: Record<string, Priority> = { laag: 'low', normaal: 'medium', hoog: 'high', urgent: 'urgent' }
+
+/** Haalt de snelle notatie voor één onderdeel uit de tekst, zodat een klik op een knop het overneemt. */
+export function stripQuick(text: string, kind: 'priority' | 'assignee' | 'due', people: string[]): string {
+  if (kind === 'priority') return text.replace(/(^|\s)!(laag|normaal|hoog|urgent)\b/gi, '$1')
+  if (kind === 'due') return text.replace(/(^|\s)(vandaag|morgen|overmorgen)$/i, '$1')
+  return text.replace(/(^|\s)@([^\s@!]+)/g, (m, sp: string, n: string) =>
+    people.some((p) => p.toLowerCase() === n.toLowerCase() || p.toLowerCase().startsWith(n.toLowerCase())) ? sp : m
+  )
+}
 
 /** "Rapport schrijven !hoog @Sanne morgen" → titel + prioriteit + persoon + deadline */
 export function parseQuick(text: string, people: string[]): { title: string; priority?: Priority; assignee?: string; due?: string } {

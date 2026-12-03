@@ -4,7 +4,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, TeamMember, WorkspaceRef } from '@shared/types'
 import { checklistStats } from '@shared/body'
-import { myPlan, todayIso, withMyPlan } from '@shared/util'
+import { myPlan, plusDays, todayIso, withMyPlan } from '@shared/util'
 import { WorkspaceStore } from './storage/workspace'
 import { parseWorkspace } from './storage/markdown'
 import { personalStore, readConfig, readPrefs, updateConfig } from './config'
@@ -159,7 +159,7 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
   const items: MyDayItem[] = []
   const names: Record<string, string> = {}
   const today = todayIso()
-  const horizon = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)
+  const horizon = plusDays(14)
   for (const ref of await workspaceRefs()) {
     const s = storeFor(ref.path)
     const settings = await s.readSettings()
@@ -213,7 +213,7 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
         if (ev.done || !ev.date) continue
         const end = ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date
         if (ev.date > horizon && end > horizon) continue
-        if (end < today && end < new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)) continue
+        if (end < today && end < plusDays(-30)) continue
         items.push({
           key: `${ref.path}|${b.slug}|ev-${ev.id}`,
           wsPath: ref.path,

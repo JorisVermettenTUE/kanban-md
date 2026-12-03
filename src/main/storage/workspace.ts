@@ -14,7 +14,7 @@ import {
   WorkspaceSettings,
   defaultWorkspaceSettings
 } from '@shared/types'
-import { newId, nowIso, slugify } from '@shared/util'
+import { newId, nowIso, plusDays, slugify } from '@shared/util'
 import {
   WORKSPACE_README,
   newBoardMeta,
@@ -122,7 +122,21 @@ export class WorkspaceStore {
     const tmp = `${abs}.${process.pid}.${Date.now()}.tmp`
     this.onWrite(abs)
     await fs.writeFile(tmp, content)
-    await fs.rename(tmp, abs)
+    // Windows/OneDrive houdt een bestand soms even vast (EPERM/EBUSY): een paar keer opnieuw proberen
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await fs.rename(tmp, abs)
+        break
+      } catch (e) {
+        const code = (e as NodeJS.ErrnoException).code
+        if (attempt < 4 && (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) {
+          await new Promise((r) => setTimeout(r, 100 * (attempt + 1)))
+          continue
+        }
+        await fs.rm(tmp, { force: true }).catch(() => undefined)
+        throw e
+      }
+    }
     this.onWrite(abs)
   }
 
@@ -172,8 +186,9 @@ export class WorkspaceStore {
       const { settings } = parseWorkspace('')
       await this.writeFile(wsFile, serializeWorkspace(settings, WORKSPACE_README))
     }
-    const boards = await this.listBoards()
-    if (boards.length === 0) await this.createSampleBoard()
+    // voorbeeldbord alleen in een nieuwe organisatie, niet als je zelf alle borden hebt verwijderd
+    // (of als OneDrive de map even niet kan lezen)
+    if (isNew && (await this.listBoards()).length === 0) await this.createSampleBoard()
     return isNew
   }
 
@@ -349,11 +364,15 @@ export class WorkspaceStore {
     })
     // kaarten in onbekende kolom → eerste kolom
     const colIds = new Set(meta.columns.map((c) => c.id))
-    for (const c of cards) if (!colIds.has(c.column) && meta.columns[0]) c.column = meta.columns[0].id
+    for (const c of [...cards, ...archived]) if (!colIds.has(c.column) && meta.columns[0]) c.column = meta.columns[0].id
     const sprints: Sprint[] = []
     for (const f of await listMd(this.sprintsDir(slug))) {
-      const text = await fs.readFile(path.join(this.sprintsDir(slug), f), 'utf8')
-      sprints.push(parseSprint(text, f.replace(/\.md$/i, '')))
+      try {
+        const text = await fs.readFile(path.join(this.sprintsDir(slug), f), 'utf8')
+        sprints.push(parseSprint(text, f.replace(/\.md$/i, '')))
+      } catch {
+        /* onleesbaar bestand overslaan */
+      }
     }
     sprints.sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999') || a.name.localeCompare(b.name))
     const events: BoardEvent[] = []
@@ -557,7 +576,7 @@ export class WorkspaceStore {
         column: 'todo',
         labels: ['feature'],
         priority: 'high',
-        due: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10),
+        due: plusDays(3),
         body: 'Open een kaart om labels, prioriteit, deadline en bijlagen in te stellen.\n\nLinks naar andere kaarten: [[Welkom bij Kanban MD 👋]]\n'
       },
       {

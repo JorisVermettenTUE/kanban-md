@@ -27,8 +27,24 @@ export function nowIso(): string {
 }
 
 export function todayIso(): string {
-  const d = new Date()
+  return isoDate(new Date())
+}
+
+/** Datum als YYYY-MM-DD in lokale (Nederlandse) tijd. Nooit toISOString() gebruiken: dat is UTC. */
+export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** YYYY-MM-DD + n dagen (lokale tijd). */
+export function addDays(date: string, n: number): string {
+  const d = new Date(date + 'T00:00:00')
+  d.setDate(d.getDate() + n)
+  return isoDate(d)
+}
+
+/** Vandaag + n dagen (lokale tijd). */
+export function plusDays(n: number): string {
+  return addDays(todayIso(), n)
 }
 
 export function pad(n: number): string {

@@ -19,7 +19,7 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { BoardData, Card, Column, Priority, SwimlaneMode } from '@shared/types'
+import type { BoardData, Card, Column, Label, Priority, SwimlaneMode } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
 import { orderBetween } from '@shared/util'
 import { useStore } from '../store'
@@ -41,10 +41,11 @@ interface Lane {
   color?: string
 }
 
-function laneOf(card: Card, mode: SwimlaneMode): string {
+function laneOf(card: Card, mode: SwimlaneMode, labels: Label[]): string {
   if (mode === 'assignee') return card.assignee ?? ''
   if (mode === 'priority') return card.priority ?? ''
-  if (mode === 'label') return card.labels[0] ?? ''
+  // eerste label dat nog bestaat; anders "Zonder label" (zodat de kaart niet verdwijnt)
+  if (mode === 'label') return card.labels.find((id) => labels.some((l) => l.id === id)) ?? ''
   return ''
 }
 
@@ -89,11 +90,11 @@ export function BoardView(): JSX.Element {
     for (const lane of lanes)
       for (const col of meta.columns)
         m[cid(lane.key, col.id)] = visible
-          .filter((c) => c.column === col.id && laneOf(c, mode) === lane.key)
+          .filter((c) => c.column === col.id && laneOf(c, mode, meta.labels) === lane.key)
           .sort((a, b) => a.order - b.order)
           .map((c) => c.id)
     return m
-  }, [lanes, meta.columns, visible, mode])
+  }, [lanes, meta.columns, meta.labels, visible, mode])
 
   const [dragItems, setDragItems] = useState<Record<string, string[]> | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -180,7 +181,7 @@ export function BoardView(): JSX.Element {
         else if (c.order !== o) changed.push({ ...c, order: o })
       })
     }
-    const oldLane = laneOf(card, mode)
+    const oldLane = laneOf(card, mode, meta.labels)
     let moved: Card = { ...card, column: col, order }
     if (lane !== oldLane) moved = applyLane(moved, mode, lane, oldLane)
     if (moved.column === card.column && moved.order === card.order && lane === oldLane && !changed.length) return
@@ -212,7 +213,7 @@ export function BoardView(): JSX.Element {
           <div className="columns">
             <SortableContext items={meta.columns.map((c) => colDndId(c.id))} strategy={horizontalListSortingStrategy}>
               {meta.columns.map((col) => (
-                <SortableColumn key={col.id} column={col} board={board}>
+                <SortableColumn key={col.id} column={col} board={board} count={items[cid('', col.id)]?.length ?? 0}>
                   <CardList containerId={cid('', col.id)} ids={items[cid('', col.id)] ?? []} byId={byId} board={board} slug={slug} activeId={activeId} onOpen={openCard} />
                   <QuickAdd column={col.id} />
                 </SortableColumn>
@@ -284,7 +285,7 @@ export function BoardView(): JSX.Element {
   )
 }
 
-function SortableColumn(props: { column: Column; board: BoardData; children: React.ReactNode }): JSX.Element {
+function SortableColumn(props: { column: Column; board: BoardData; count: number; children: React.ReactNode }): JSX.Element {
   const { column } = props
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: colDndId(column.id) })
   const style: CSSProperties = {
@@ -293,7 +294,8 @@ function SortableColumn(props: { column: Column; board: BoardData; children: Rea
     opacity: isDragging ? 0.4 : 1,
     ['--col-color' as string]: column.color ?? 'var(--muted)'
   }
-  const count = props.board.cards.filter((c) => c.column === column.id).length
+  // telt wat je ziet (filter, zoeken en sprintkeuze meegerekend)
+  const count = props.count
   if (column.collapsed)
     return (
       <div ref={setNodeRef} style={style} className="column collapsed" {...attributes} {...listeners}>
@@ -367,7 +369,11 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
       </button>
       <div onPointerDown={(e) => e.stopPropagation()}>
         <Menu button="⋯" title="Kolommenu">
-          <button onClick={() => patchCol({ collapsed: true })}>⇤ Inklappen</button>
+          {column.collapsed ? (
+            <button onClick={() => patchCol({ collapsed: undefined })}>⇥ Uitklappen</button>
+          ) : (
+            <button onClick={() => patchCol({ collapsed: true })}>⇤ Inklappen</button>
+          )}
           <button onClick={() => patchCol({ done: column.done ? undefined : true })}>
             {column.done ? '✗ Niet meer als "klaar" markeren' : '✓ Markeren als "klaar"-kolom'}
           </button>

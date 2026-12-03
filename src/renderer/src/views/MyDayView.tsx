@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CaptureBoard, MyDayItem, MyDayResult, WorkspaceRef } from '@shared/types'
-import { todayIso } from '@shared/util'
+import { plusDays as plus, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { OrgBadge } from '../components/OrgSwitcher'
 import { formatDate, PRIORITY_META, Switch } from '../components/ui'
@@ -23,12 +23,6 @@ const pref = {
       /* negeren */
     }
   }
-}
-
-function plus(n: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 const PRIO_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
@@ -217,8 +211,8 @@ export function MyDayView(): JSX.Element {
 
       {noName && (
         <div className="panel notice">
-          <span>Stel je naam in, dan kan Mijn dag zien welke kaarten van jou zijn (per organisatie, onder Instellingen → Algemeen).</span>
-          <button className="btn small" onClick={() => setModal('settings', 'general')}>
+          <span>Vul je naam in bij je profiel, dan kan Mijn dag zien welke kaarten van jou zijn.</span>
+          <button className="btn small" onClick={() => setModal('settings', 'profile')}>
             Naam instellen
           </button>
         </div>

@@ -120,7 +120,7 @@ test('sprints aanzetten toont Sprints-tab', async () => {
   await page.locator('.view-tab', { hasText: 'Sprints' }).click()
   await page.locator('button', { hasText: 'Nieuwe sprint' }).click()
   await expect(page.locator('.modal-head', { hasText: 'Sprint' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.locator('.modal .btn.primary', { hasText: 'Opslaan' }).click()
   await expect(page.locator('.modal-head')).toHaveCount(0)
   await expect.poll(async () => (await fs.readdir(path.join(ws, 'boards', 'mijn-eerste-bord', 'sprints'))).length).toBe(1)
   await page.screenshot({ path: 'test-results/backlog.png' })

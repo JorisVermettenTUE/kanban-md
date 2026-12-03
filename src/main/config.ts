@@ -27,23 +27,40 @@ export const DEFAULT_PREFS: AppPrefs = {
 const configPath = (): string => path.join(app.getPath('userData'), 'config.json')
 
 export async function readConfig(): Promise<AppConfig> {
+  let text: string
   try {
-    return { recent: [], ...JSON.parse(await fs.readFile(configPath(), 'utf8')) }
+    text = await fs.readFile(configPath(), 'utf8')
   } catch {
+    return { recent: [] } // nog geen config (eerste start)
+  }
+  try {
+    return { recent: [], ...JSON.parse(text) }
+  } catch {
+    // kapot bestand (bv. stroom uitgevallen tijdens schrijven): bewaren i.p.v. stil overschrijven
+    await fs.copyFile(configPath(), configPath() + '.kapot').catch(() => undefined)
     return { recent: [] }
   }
 }
 
+/** Veilig schrijven: eerst naar een tijdelijk bestand, dan in één keer vervangen. */
 export async function writeConfig(cfg: AppConfig): Promise<void> {
   await fs.mkdir(path.dirname(configPath()), { recursive: true })
-  await fs.writeFile(configPath(), JSON.stringify(cfg, null, 2))
+  const tmp = `${configPath()}.${process.pid}.tmp`
+  await fs.writeFile(tmp, JSON.stringify(cfg, null, 2))
+  await fs.rename(tmp, configPath())
 }
 
-export async function updateConfig(fn: (c: AppConfig) => void): Promise<AppConfig> {
-  const c = await readConfig()
-  fn(c)
-  await writeConfig(c)
-  return c
+// wijzigingen één voor één, zodat twee gelijktijdige updates elkaar niet overschrijven
+let queue: Promise<unknown> = Promise.resolve()
+export function updateConfig(fn: (c: AppConfig) => void): Promise<AppConfig> {
+  const run = queue.then(async () => {
+    const c = await readConfig()
+    fn(c)
+    await writeConfig(c)
+    return c
+  })
+  queue = run.catch(() => undefined)
+  return run
 }
 
 export async function readPrefs(): Promise<AppPrefs> {

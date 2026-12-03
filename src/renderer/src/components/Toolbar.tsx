@@ -1,3 +1,4 @@
+import { plusDays, todayIso } from '@shared/util'
 import { useEffect, useRef, useState } from 'react'
 import { useStore, View } from '../store'
 import { Avatar, dropdownOpen, InlineEdit, Menu, PRIORITY_META } from './ui'
@@ -21,8 +22,8 @@ export function Toolbar(): JSX.Element {
   const f = s.filter
   const sprintsOn = meta.settings.sprintsEnabled
   const activeSprint = board.sprints.find((x) => x.status === 'active')
-  const today = new Date().toISOString().slice(0, 10)
-  const weekAhead = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
+  const today = todayIso()
+  const weekAhead = plusDays(7)
   const openEvents = board.events.filter((e) => !e.done && e.date)
   const overdueEvents = openEvents.filter((e) => (e.endDate ?? e.date) < today).length
   const soon = openEvents.filter((e) => e.date <= weekAhead).length

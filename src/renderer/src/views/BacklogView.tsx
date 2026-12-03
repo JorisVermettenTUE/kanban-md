@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { Card, Sprint } from '@shared/types'
-import { todayIso } from '@shared/util'
+import { addDays, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { matchesFilter } from '../filter'
 import { Avatar, formatDate, Modal, PRIORITY_META, textColorFor } from '../components/ui'
 import { Markdown } from '../components/Markdown'
-
-function addDays(isoDate: string, n: number): string {
-  const d = new Date(isoDate + 'T00:00:00')
-  d.setDate(d.getDate() + n)
-  return d.toISOString().slice(0, 10)
-}
 
 export function BacklogView(): JSX.Element {
   const board = useStore((s) => s.board)!
@@ -49,8 +43,8 @@ export function BacklogView(): JSX.Element {
     const lastEnd = [...board.sprints].map((s) => s.end).filter(Boolean).sort().pop()
     const start = lastEnd ? addDays(lastEnd, 1) : todayIso()
     const n = board.sprints.length + 1
-    const s = await saveSprint({ slug: '', name: `Sprint ${n}`, start, end: addDays(start, 13), status: 'planned', body: '', extra: {} })
-    if (s) setEditing(s)
+    // pas opslaan bij "Opslaan"; sluiten = annuleren
+    setEditing({ slug: '', name: `Sprint ${n}`, start, end: addDays(start, 13), status: 'planned', body: '', extra: {} })
   }
 
   const startSprint = async (s: Sprint): Promise<void> => {
@@ -289,7 +283,7 @@ export function BacklogView(): JSX.Element {
           sprint={board.sprints.find((s) => s.slug === editing.slug) ?? editing}
           onClose={() => setEditing(null)}
           onSave={(s) => void saveSprint(s)}
-          onDelete={() => {
+          onDelete={!editing.slug ? undefined : () => {
             if (confirm(`Sprint "${editing.name}" verwijderen? Kaarten gaan terug naar "Nog niet ingepland".`)) {
               void deleteSprint(editing.slug)
               setEditing(null)
@@ -340,17 +334,12 @@ function CompleteSprint(props: { sprint: Sprint; onClose(): void; onDone(target:
   )
 }
 
-function EditSprint(props: { sprint: Sprint; onClose(): void; onSave(s: Sprint): void; onDelete(): void }): JSX.Element {
+function EditSprint(props: { sprint: Sprint; onClose(): void; onSave(s: Sprint): void; onDelete?(): void }): JSX.Element {
   const [s, setS] = useState(props.sprint)
   const [preview, setPreview] = useState(!!props.sprint.body)
+  // sluiten (✕ / Esc) = annuleren; status wissel je met Starten / Afronden
   return (
-    <Modal
-      onClose={() => {
-        props.onSave(s)
-        props.onClose()
-      }}
-      title="Sprint"
-    >
+    <Modal onClose={props.onClose} title={props.sprint.slug ? 'Sprint bewerken' : 'Nieuwe sprint'}>
       <div className="modal-body form">
         <label>Naam<input className="input" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
         <div className="row">
@@ -358,14 +347,6 @@ function EditSprint(props: { sprint: Sprint; onClose(): void; onSave(s: Sprint):
           <label>Einde<input type="date" className="input" value={s.end ?? ''} onChange={(e) => setS({ ...s, end: e.target.value || undefined })} /></label>
         </div>
         <label>Sprintdoel<input className="input" value={s.goal ?? ''} onChange={(e) => setS({ ...s, goal: e.target.value || undefined })} /></label>
-        <label>
-          Status
-          <select className="select" value={s.status} onChange={(e) => setS({ ...s, status: e.target.value as Sprint['status'] })}>
-            <option value="planned">Gepland</option>
-            <option value="active">Actief</option>
-            <option value="completed">Afgerond</option>
-          </select>
-        </label>
         <div className="section-head">
           <span>Notities / retrospective (Markdown)</span>
           <button className="link-btn" onClick={() => setPreview(!preview)}>{preview ? 'Bewerken' : 'Voorbeeld'}</button>
@@ -377,8 +358,9 @@ function EditSprint(props: { sprint: Sprint; onClose(): void; onSave(s: Sprint):
         )}
       </div>
       <div className="modal-foot">
-        <button className="btn danger" onClick={props.onDelete}>Verwijderen</button>
+        {props.onDelete && <button className="btn danger" onClick={props.onDelete}>Verwijderen</button>}
         <span className="spacer" />
+        <button className="btn" onClick={props.onClose}>Annuleren</button>
         <button className="btn primary" onClick={() => { props.onSave(s); props.onClose() }}>Opslaan</button>
       </div>
     </Modal>

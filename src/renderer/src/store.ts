@@ -379,8 +379,9 @@ export const useStore = create<State>((set, get) => {
       const inCol = board.cards.filter((c) => c.column === column)
       const order = partial.order ?? (inCol.length ? Math.max(...inCol.map((c) => c.order)) + 1000 : 1000)
       // in actieve sprint aanmaken als daarop gefilterd wordt
+      // sprint: undefined expliciet meegegeven = bewust "nog niet ingepland"
       let sprint = partial.sprint
-      if (sprint === undefined && board.meta.settings.sprintsEnabled) {
+      if (!('sprint' in partial) && board.meta.settings.sprintsEnabled) {
         const sf = get().sprintFilter
         if (sf === 'active') sprint = board.sprints.find((s) => s.status === 'active')?.slug
         else if (sf !== 'all' && sf !== 'backlog') sprint = sf

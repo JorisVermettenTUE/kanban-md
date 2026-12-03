@@ -26,6 +26,8 @@ export class WorkspaceWatcher {
       awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 }
     })
     this.watcher.on('all', (_event: string, p: string) => void this.handle(p))
+    // map even weg of geen toegang (bv. OneDrive): niet de hele app laten crashen
+    this.watcher.on('error', (e: unknown) => console.warn('watcher:', e))
   }
 
   private async handle(p: string): Promise<void> {

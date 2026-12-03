@@ -1,4 +1,5 @@
 // "Zet in agenda": Google Agenda-link (vooraf ingevuld) en .ics-bestand (Outlook / Windows Agenda).
+import { addDays } from '@shared/util'
 
 export interface CalItem {
   title: string
@@ -14,12 +15,6 @@ export interface CalItem {
 }
 
 const compact = (d: string): string => d.replace(/-/g, '')
-
-function addDays(date: string, n: number): string {
-  const d = new Date(date + 'T00:00:00')
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 /** Lokale tijd als YYYYMMDDTHHMMSS (zonder Z, met ctz=Europe/Amsterdam erbij). */
 function localStamp(date: string, time: string, plusMin = 0): string {

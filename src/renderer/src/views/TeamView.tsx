@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { BoardEvent, Contact, TeamMember } from '@shared/types'
-import { todayIso } from '@shared/util'
+import { plusDays, todayIso } from '@shared/util'
 import { countdown, EventEditor, KIND_META } from './DeadlinesView'
 import { useStore } from '../store'
 import { Avatar, formatDate, initials, Modal } from '../components/ui'
@@ -31,9 +31,7 @@ export function TeamView(): JSX.Element {
   const eventsFor = (name: string): BoardEvent[] =>
     board.events.filter((e) => e.people.includes(name) && !e.done && (e.endDate ?? e.date) >= today).slice(0, 3)
   const planWith = (name: string): void => {
-    const d = new Date()
-    d.setDate(d.getDate() + 1)
-    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const date = plusDays(1)
     setNewEvent({ id: '', file: '', title: `Afspraak met ${name}`, date, time: '10:00', kind: 'meeting', people: [name], body: '', extra: {} })
   }
   const appointments = (name: string): JSX.Element => {

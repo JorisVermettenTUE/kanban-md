@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { BoardEvent, Card, Contact, EventKind } from '@shared/types'
-import { todayIso } from '@shared/util'
+import { plusDays as plus, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { Avatar, ColorPicker, initials, Modal, Switch } from '../components/ui'
 import { Markdown } from '../components/Markdown'
@@ -77,7 +77,6 @@ export function DeadlinesView(): JSX.Element {
   }, [board.events, board.cards, showCards, doneCols, q])
 
   const today = todayIso()
-  const plus = (n: number): string => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
   const groups: { key: string; title: string; items: Entry[] }[] = [
     { key: 'overdue', title: 'Verlopen', items: [] },
     { key: 'today', title: 'Vandaag / nu bezig', items: [] },

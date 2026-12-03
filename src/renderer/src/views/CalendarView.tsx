@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { BoardEvent, Card } from '@shared/types'
 import { eventColor, KIND_META } from './DeadlinesView'
-import { pad, todayIso } from '@shared/util'
+import { isoDate as iso, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { visibleCards } from '../filter'
 import { PRIORITY_META, Switch } from '../components/ui'
@@ -22,10 +22,6 @@ function writePref(key: string, on: boolean): void {
   } catch {
     /* negeren */
   }
-}
-
-function iso(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 export function CalendarView(): JSX.Element {
@@ -126,7 +122,11 @@ export function CalendarView(): JSX.Element {
                 }}
                 onDragLeave={() => setOverDay(null)}
                 onDrop={() => drop(key)}
-                onDoubleClick={() => void createCard({ title: 'Nieuwe kaart', due: key }, true)}
+                onDoubleClick={(e) => {
+                  // dubbelklik op een kaart of afspraak in de dag is geen "nieuwe kaart"
+                  if ((e.target as HTMLElement).closest('.cal-card, .cal-event')) return
+                  void createCard({ title: 'Nieuwe kaart', due: key }, true)
+                }}
                 title="Dubbelklik voor een nieuwe kaart op deze dag"
               >
                 <div className="cal-num">{d.getDate()}</div>
