@@ -87,6 +87,7 @@ Meer uitleg staat in de [README](README.md#samen-werken).
 
 ## 8. Bijwerken en verwijderen
 
-- **Nieuwe versie?** Download de nieuwe installer via dezelfde link en installeer hem over de oude heen. Je borden blijven staan.
+- **Nieuwe versie?** De app meldt het vanzelf bij het opstarten; klik op **Downloaden** (of gebruik dezelfde link als hierboven)
+  en installeer de nieuwe installer over de oude heen. Je borden blijven staan.
 - **Verwijderen?** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je map met borden blijft bestaan; die gooi
   je zelf weg als je hem niet meer nodig hebt.

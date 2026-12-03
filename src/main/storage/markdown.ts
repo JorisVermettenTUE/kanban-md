@@ -469,7 +469,7 @@ export function serializeWorkspace(settings: WorkspaceSettings, body: string, in
 }
 
 export const WORKSPACE_README =
-  '# Kanban-werkruimte\n\nDeze map wordt beheerd door **Kanban MD**. Alles is gewone Markdown:\n\n' +
+  '# Kanban MD-organisatie\n\nDeze map wordt beheerd door **Kanban MD**. Alles is gewone Markdown:\n\n' +
   '- `workspace.md` — naam, kleur en icoon van de organisatie (je eigen instellingen staan op je eigen pc)\n' +
   '- `boards/<bord>/board.md` — kolommen, labels, team, contacten en bordnotities\n' +
   '- `boards/<bord>/cards/*.md` — één bestand per kaart\n' +

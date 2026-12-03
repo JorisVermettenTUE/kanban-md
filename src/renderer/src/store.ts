@@ -13,6 +13,7 @@ import type {
   WorkspaceSettings
 } from '@shared/types'
 import { myPlan, nowIso, todayIso, withMyPlan } from '@shared/util'
+import { friendlyError } from './errors'
 
 export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'deadlines' | 'team'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
@@ -154,7 +155,7 @@ function findCard(data: BoardData | null, id: string): Card | undefined {
 export const useStore = create<State>((set, get) => {
   const fail = (e: unknown): void => {
     console.error(e)
-    get().toast(`Fout: ${e instanceof Error ? e.message : String(e)}`)
+    get().toast(friendlyError(e))
   }
 
   const pushUndo = (entry: UndoEntry): void => {
@@ -201,7 +202,9 @@ export const useStore = create<State>((set, get) => {
     async init() {
       unsubscribe?.()
       unsubscribe = api.onChange((e) => {
-        if (e.kind === 'workspace') void get().refreshWorkspace()
+        if (e.kind === 'conflict')
+          get().toast(`"${e.title}" is tegelijk op twee pc's aangepast. De nieuwste versie staat op het bord (opmerkingen van beide zijn bewaard); de andere versie staat in de prullenbak (.trash).`)
+        else if (e.kind === 'workspace') void get().refreshWorkspace()
         else if (e.board && e.board === get().boardSlug) void get().reloadBoard()
         else void get().refreshWorkspace()
       })
@@ -668,7 +671,8 @@ export const useStore = create<State>((set, get) => {
     toast(text, action) {
       const id = ++toastSeq
       set((s) => ({ toasts: [...s.toasts, { id, text, action }] }))
-      setTimeout(() => get().dismissToast(id), action ? 6000 : 3500)
+      // lange meldingen blijven langer staan, zodat je ze kunt lezen
+      setTimeout(() => get().dismissToast(id), Math.max(action ? 6000 : 3500, text.length * 60))
     },
     dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
   }

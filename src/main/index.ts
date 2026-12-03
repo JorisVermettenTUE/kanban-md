@@ -10,6 +10,7 @@ import { personalStore, readConfig, readPrefs, updateConfig, writeConfig } from 
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, storeFor, workspaceRefs } from './background'
 import { shareCheck } from './share'
 import { ensureMe, userPhotoPath } from './profile'
+import { checkForUpdate } from './update'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -53,6 +54,7 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   const abs = path.resolve(root)
   const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
   const s = new WorkspaceStore(abs, (p) => w.markWritten(p), personalStore)
+  s.onConflict = (board, title) => win?.webContents.send('ws:change', { kind: 'conflict', board, title })
   const created = await s.init()
   const info = await s.info()
   applyTitleBarTheme(info.settings.theme)
@@ -103,7 +105,7 @@ async function trashWorkspace(p: string): Promise<{ ok: boolean; error?: string 
 }
 
 function need(): WorkspaceStore {
-  if (!store) throw new Error('Geen werkruimte geopend')
+  if (!store) throw new Error('Geen organisatie geopend')
   return store
 }
 
@@ -305,6 +307,7 @@ function registerIpc(): void {
   h('app:focusWindow', (mode: FocusWindowMode) => setFocusWindow(mode))
   h('app:theme', (theme: string) => applyTitleBarTheme(theme))
   h('app:version', () => app.getVersion())
+  h('app:checkUpdate', () => checkForUpdate())
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })

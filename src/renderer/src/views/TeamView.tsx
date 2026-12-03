@@ -3,7 +3,7 @@ import type { BoardEvent, Contact, TeamMember } from '@shared/types'
 import { plusDays, todayIso } from '@shared/util'
 import { countdown, EventEditor, KIND_META } from './DeadlinesView'
 import { useStore } from '../store'
-import { Avatar, formatDate, initials, Modal } from '../components/ui'
+import { ask, Avatar, formatDate, initials, Modal } from '../components/ui'
 import { defaultColor, PersonFields } from '../components/PersonFields'
 
 /** profile = jijzelf: bewerken past je profiel aan (voor alle organisaties), niet te verwijderen */
@@ -313,7 +313,7 @@ function PersonEditor(props: { editing: Editing; existing: string[]; onClose(): 
       </div>
       <div className="modal-foot">
         {!isNew && kind !== 'profile' && (
-          <button className="btn danger" onClick={() => confirm(`${person.name} verwijderen?`) && props.onDelete()}>
+          <button className="btn danger" onClick={() => void ask(`${person.name} verwijderen?`).then((ok) => void (ok && props.onDelete()))}>
             {kind === 'team' ? 'Uit team halen' : 'Verwijderen'}
           </button>
         )}

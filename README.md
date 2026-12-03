@@ -28,8 +28,8 @@ buiten de app, dan werkt het bord live bij.
 3. Kies **Alleen voor mij**. Dan heb je geen beheerdersrechten nodig. Klik daarna door de stappen en kies **Installeren**.
 4. Start **Kanban MD** via de snelkoppeling op je bureaublad of in het Startmenu.
 
-**Bijwerken naar een nieuwe versie:** download de nieuwe installer en installeer hem over de oude heen. Je borden en je profiel
-blijven gewoon staan.
+**Bijwerken naar een nieuwe versie:** staat er een nieuwe versie op GitHub, dan meldt de app dat vanzelf bij het opstarten, met
+een knop **Downloaden**. Installeer de nieuwe installer over de oude heen. Je borden en je profiel blijven gewoon staan.
 
 **Verwijderen:** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je mappen met borden blijven bestaan; die
 gooi je zelf weg als je ze niet meer nodig hebt.
@@ -130,7 +130,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 
 **Focusmodus**
 - Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of een timer die optelt), met pauzeren en hervatten
-- Geen meldingen of geluiden; na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
+- Aan het eind van een ronde of pauze drie korte piepjes en een melding (uit te zetten bij Instellingen → Algemeen → Focus); na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
 
 **Aanpasbaarheid**
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
@@ -138,6 +138,8 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Per bord instellen welke info op een kaart staat
 - Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling), met één knop om alles te wissen
 - **Opdrachten** (Ctrl+K: zoek naar elke kaart, elk bord en elke actie) en **aanpasbare sneltoetsen**
+- Vragen als "Verwijderen?" verschijnen in de stijl van de app (ook in donker thema); **Enter** = ja, **Esc** = annuleren
+- Gaat er iets mis (bijvoorbeeld een map die niet bereikbaar is), dan zegt de app dat in gewone taal
 - Instellingen in twee delen: **Deze organisatie** (uiterlijk, sneltoetsen, algemeen) en **Deze pc** (snel vastleggen, systeemvak, opstarten en het versienummer)
 
 **👥 Samen werken**
@@ -183,7 +185,8 @@ synchroniseert vaak niet naar de pc. Werk- en schoolaccounts kunnen delen met me
 **Goed om te weten**
 - Wijzigingen komen binnen een paar seconden tot een minuut door; het is geen live meetypen zoals in Google Docs.
 - Passen twee mensen precies dezelfde kaart tegelijk aan, dan maakt de sync-dienst een conflictkopie. De app houdt de nieuwste
-  versie en zet de andere in `.trash`, zodat je niets kwijtraakt.
+  versie, neemt de opmerkingen uit beide versies over en zet de andere versie in `.trash`, zodat je niets kwijtraakt. Je krijgt
+  dan een melding, zodat je weet dat je even naar die kaart moet kijken.
 - De app is alleen voor Windows; er is geen telefoonversie.
 
 ## Bestandsformaat

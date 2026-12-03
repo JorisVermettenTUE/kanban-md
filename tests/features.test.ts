@@ -41,3 +41,30 @@ describe('agenda', () => {
     expect(ics.split('\r\n').filter((l) => l === 'END:VEVENT')).toHaveLength(1)
   })
 })
+
+describe('foutmeldingen in gewone taal', () => {
+  it('vertaalt technische fouten van het opslaan', async () => {
+    const { friendlyError } = await import('../src/renderer/src/errors')
+    const ipc = (m: string): Error => new Error(`Error invoking remote method 'card:saveMany': Error: ${m}`)
+    expect(friendlyError(ipc("EPERM: operation not permitted, rename 'C:/x/a.tmp'"))).toMatch(/geen toegang/)
+    expect(friendlyError(ipc("ENOENT: no such file or directory, open 'C:/x'"))).toMatch(/niet \(meer\) te vinden/)
+    expect(friendlyError(ipc('EBUSY: resource busy or locked'))).toMatch(/in gebruik/)
+    expect(friendlyError(ipc('ENOSPC: no space left on device'))).toMatch(/schijf is vol/)
+  })
+  it('laat eigen Nederlandse meldingen staan en verbergt de rest', async () => {
+    const { friendlyError } = await import('../src/renderer/src/errors')
+    expect(friendlyError(new Error("Error invoking remote method 'profile:save': Error: Vul je naam in"))).toBe('Vul je naam in')
+    expect(friendlyError(new Error('TypeError: Cannot read properties of undefined (reading \'x\') at foo (C:/a/b.js)'))).toMatch(/Er ging iets mis/)
+  })
+})
+
+describe('nieuwe versie herkennen', () => {
+  it('vergelijkt versienummers', async () => {
+    const { isNewer } = await import('../src/main/update')
+    expect(isNewer('v0.3.0', '0.2.0')).toBe(true)
+    expect(isNewer('v0.2.0', '0.2.0')).toBe(false)
+    expect(isNewer('0.10.0', '0.9.1')).toBe(true)
+    expect(isNewer('v0.1.9', '0.2.0')).toBe(false)
+    expect(isNewer('1.0.0', '0.99.99')).toBe(true)
+  })
+})

@@ -3,7 +3,7 @@ import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, TeamM
 import { DEFAULT_SHORTCUTS, SHORTCUT_LABELS } from '@shared/types'
 import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
-import { ColorPicker, Modal, Switch, textColorFor } from './ui'
+import { ask, ColorPicker, Modal, Switch, textColorFor } from './ui'
 import { BOARD_ICONS } from './BoardMenu'
 import { OrgBadge, ORG_ICONS } from './OrgSwitcher'
 import { defaultColor, PersonFields } from './PersonFields'
@@ -470,8 +470,8 @@ function BoardTab(): JSX.Element {
       <h3>Gevarenzone</h3>
       <button
         className="btn danger"
-        onClick={() => {
-          if (confirm(`Bord "${meta.title}" verwijderen? Het bord gaat naar de prullenbak (.trash) van deze organisatie.`)) {
+        onClick={async () => {
+          if (await ask(`Bord "${meta.title}" verwijderen?`, { detail: 'Het bord gaat naar de prullenbak (.trash) van deze organisatie.' })) {
             setModal(null)
             void deleteBoard(meta.slug)
           }
@@ -538,8 +538,8 @@ function LabelsTab(): JSX.Element {
               <span className="muted small">{used}×</span>
               <button
                 className="btn small danger"
-                onClick={() => {
-                  if (!confirm(`Label "${l.name}" verwijderen${used ? ` (van ${used} kaarten)` : ''}?`)) return
+                onClick={async () => {
+                  if (!(await ask(`Label "${l.name}" verwijderen?`, { detail: used ? `Het label verdwijnt van ${used} ${used === 1 ? 'kaart' : 'kaarten'}.` : undefined }))) return
                   const affected = board.cards.filter((c) => c.labels.includes(l.id))
                   if (affected.length) void updateCards(affected.map((c) => ({ ...c, labels: c.labels.filter((x) => x !== l.id) })), 'label verwijderen')
                   save({ ...meta, labels: meta.labels.filter((_, j) => j !== i) })

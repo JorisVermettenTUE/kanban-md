@@ -17,7 +17,7 @@ import {
 import { myPlan, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
-import { Avatar, ColorPicker, confirmDeleteCard, fileIcon, formatDate, formatDateTime, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
+import { Avatar, ColorPicker, ask, confirmDeleteCard, fileIcon, formatDate, formatDateTime, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
 import { addToGoogle, addToOutlook } from '../calendar'
 import { DUE_PRESETS, plusDays } from '../quickparse'
@@ -374,7 +374,7 @@ export function CardDetail(): JSX.Element | null {
                           <button
                             className="link-btn danger"
                             onClick={async () => {
-                              if (!confirm(`Bijlage "${name}" verwijderen?`)) return
+                              if (!(await ask(`Bijlage "${name}" verwijderen?`))) return
                               await api.attachments.remove(slug, card.id, name)
                               const cur = latest()!
                               patch({ attachments: cur.attachments.filter((a) => a !== name), cover: cur.cover === name ? undefined : cur.cover }, 'bijlage verwijderen')
@@ -404,7 +404,7 @@ export function CardDetail(): JSX.Element | null {
                         <strong>{c.author || 'Onbekend'}</strong> · {c.at}
                         <button
                           className="link-btn danger small"
-                          onClick={() => confirm('Opmerking verwijderen?') && patch({ body: removeComment(latest()!.body, i) }, 'opmerking verwijderen')}
+                          onClick={() => void ask('Opmerking verwijderen?').then((ok) => void (ok && patch({ body: removeComment(latest()!.body, i) }, 'opmerking verwijderen')))}
                         >
                           verwijderen
                         </button>
@@ -587,7 +587,7 @@ export function CardDetail(): JSX.Element | null {
               <button
                 className="btn danger"
                 onClick={() => {
-                  if (confirmDeleteCard(card.title)) void deleteCard(card.id)
+                  void confirmDeleteCard(card.title).then((ok) => void (ok && deleteCard(card.id)))
                 }}
               >
                 🗑 Verwijderen

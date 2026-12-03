@@ -3543,3 +3543,14 @@ button.suggest-title:hover {
   display: inline-block;
   width: 1em;
 }
+
+/* Bevestigingsvraag (ask) */
+.modal.ask {
+  width: min(420px, 100%);
+}
+.ask-backdrop {
+  z-index: 1000;
+}
+.ask-question {
+  font-size: 15px;
+}

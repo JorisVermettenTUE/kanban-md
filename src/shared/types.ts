@@ -290,8 +290,11 @@ export interface BoardData {
 }
 
 export interface ChangeEvent {
-  kind: 'board' | 'workspace'
+  /** conflict = een kaart is tegelijk op twee pc's aangepast (alleen een melding, het bord herlaadt al) */
+  kind: 'board' | 'workspace' | 'conflict'
   board?: string
+  /** titel van de kaart bij een conflict */
+  title?: string
 }
 
 export const DEFAULT_SHORTCUTS: Record<string, string> = {
@@ -450,6 +453,8 @@ export interface Api {
     theme(theme: string): Promise<void>
     /** versienummer van de app, bv. 0.1.0 */
     version(): Promise<string>
+    /** nieuwere versie op GitHub? null = niet (of geen internet) */
+    checkUpdate(): Promise<{ version: string; url: string } | null>
   }
   capture: {
     context(): Promise<CaptureContext>

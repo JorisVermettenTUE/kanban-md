@@ -3,6 +3,7 @@ import type { WorkspaceRef } from '@shared/types'
 import { useStore } from '../store'
 import { OrgBadge, ORG_ICONS } from './OrgSwitcher'
 import { ColorPicker, Modal } from './ui'
+import { friendlyError } from '../errors'
 
 const folderName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p
 
@@ -21,7 +22,7 @@ export function OrgEditModal(props: { org: WorkspaceRef; onClose(): void; onSave
       props.onSaved()
       props.onClose()
     } catch (e) {
-      toast(`Opslaan lukte niet: ${e instanceof Error ? e.message : String(e)}`)
+      toast(friendlyError(e))
       setBusy(false)
     }
   }

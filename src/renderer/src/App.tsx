@@ -17,7 +17,7 @@ import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
 import { ArchiveModal } from './components/ArchiveModal'
 import { ProfilePrompt } from './components/ProfilePrompt'
-import { confirmDeleteCard, Toasts } from './components/ui'
+import { AskHost, confirmDeleteCard, Toasts } from './components/ui'
 import { moveSelectedCard, moveSelection } from './nav'
 import { isTyping, matches } from './shortcuts'
 import type { WorkspaceSettings } from '@shared/types'
@@ -32,6 +32,22 @@ function lastLook(): Partial<Look> | undefined {
   } catch {
     return undefined
   }
+}
+
+/** Eén melding als er op GitHub een nieuwere versie staat, met een knop naar de downloadpagina. */
+function useUpdateNotice(): void {
+  const toast = useStore((s) => s.toast)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void window.api.app
+        .checkUpdate()
+        .then((u) => {
+          if (u) toast(`Er is een nieuwe versie van Kanban MD: ${u.version}`, { label: 'Downloaden', run: () => void window.api.shell.openExternal(u.url) })
+        })
+        .catch(() => undefined)
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [toast])
 }
 
 function useTheme(settings: WorkspaceSettings | undefined): void {
@@ -145,7 +161,7 @@ function useShortcuts(): void {
         } else if (sel && matches(e, sc.deleteCard)) {
           e.preventDefault()
           const c = s.board.cards.find((x) => x.id === sel)
-          if (c && confirmDeleteCard(c.title)) void s.deleteCard(sel)
+          if (c) void confirmDeleteCard(c.title).then((ok) => void (ok && s.deleteCard(sel)))
         } else if (e.key === 'Escape' && sel) s.selectCard(null)
       }
     }
@@ -164,6 +180,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     void init()
   }, [init])
+  useUpdateNotice()
 
   if (loading) return <div className="splash">Laden…</div>
   if (!ws)
@@ -171,6 +188,7 @@ export default function App(): JSX.Element {
       <>
         <Welcome />
         <Toasts />
+        <AskHost />
       </>
     )
 
@@ -210,6 +228,7 @@ export default function App(): JSX.Element {
       <FocusMini />
       <CardMenu />
       <Toasts />
+      <AskHost />
     </div>
   )
 }

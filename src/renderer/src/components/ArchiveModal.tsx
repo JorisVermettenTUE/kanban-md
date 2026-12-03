@@ -21,7 +21,7 @@ export function ArchiveModal(): JSX.Element {
             <span className="muted small">{formatDate(c.updated)}</span>
             <span className="spacer" />
             <button className="btn small" onClick={() => void restoreCard(c.id)}>↺ Herstellen</button>
-            <button className="btn small danger" onClick={() => confirmDeleteCard(c.title) && void deleteCard(c.id)}>Verwijderen</button>
+            <button className="btn small danger" onClick={() => void confirmDeleteCard(c.title).then((ok) => void (ok && deleteCard(c.id)))}>Verwijderen</button>
           </div>
         ))}
       </div>

@@ -64,7 +64,8 @@ const api: Api = {
     setPrefs: inv('app:setPrefs') as Api['app']['setPrefs'],
     focusWindow: inv('app:focusWindow') as Api['app']['focusWindow'],
     theme: inv('app:theme') as Api['app']['theme'],
-    version: inv('app:version') as Api['app']['version']
+    version: inv('app:version') as Api['app']['version'],
+    checkUpdate: inv('app:checkUpdate') as Api['app']['checkUpdate']
   },
   capture: {
     context: inv('capture:context') as Api['capture']['context'],

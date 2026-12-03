@@ -150,8 +150,15 @@ test('verwijderen en ongedaan maken herstelt bijlagen', async () => {
   const attDir = path.join(ws, 'boards', 'mijn-eerste-bord', 'attachments', id)
   await fs.mkdir(attDir, { recursive: true })
   await fs.writeFile(path.join(attDir, 'notitie.txt'), 'bewaar mij')
-  page.once('dialog', (d) => void d.accept())
+  // eerst annuleren met Escape: de kaart blijft staan
   await page.keyboard.press('Delete')
+  await expect(page.locator('.modal.ask')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.modal.ask')).toHaveCount(0)
+  await expect(page.locator('.card', { hasText: title })).toBeVisible()
+  // dan echt verwijderen via de knop in de vraag
+  await page.keyboard.press('Delete')
+  await page.locator('.modal.ask .btn.danger').click()
   await expect(page.locator('.card', { hasText: title })).toHaveCount(0)
   await expect.poll(async () => fs.access(attDir).then(() => true, () => false)).toBe(false)
   await page.keyboard.press('Control+z')

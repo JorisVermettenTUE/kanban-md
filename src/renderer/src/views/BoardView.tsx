@@ -25,7 +25,7 @@ import { orderBetween } from '@shared/util'
 import { useStore } from '../store'
 import { visibleCards } from '../filter'
 import { CardTile } from '../components/CardTile'
-import { InlineEdit, Menu, PRIORITY_META } from '../components/ui'
+import { ask, count, InlineEdit, Menu, PRIORITY_META } from '../components/ui'
 
 const SEP = '::'
 const cid = (lane: string, col: string): string => `c${SEP}${lane}${SEP}${col}`
@@ -344,11 +344,11 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
     const sorted = [...cards].sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))
     void updateCards(sorted.map((c, i) => ({ ...c, order: (i + 1) * 1000 })), 'sorteren')
   }
-  const remove = (): void => {
+  const remove = async (): Promise<void> => {
     const others = meta.columns.filter((c) => c.id !== column.id)
     if (!others.length) return
     const cards = board.cards.filter((c) => c.column === column.id)
-    if (!confirm(`Kolom "${column.name}" verwijderen?${cards.length ? ` De ${cards.length} kaart(en) gaan naar "${others[0].name}".` : ''}`)) return
+    if (!(await ask(`Kolom "${column.name}" verwijderen?`, { detail: cards.length ? `${count(cards.length, 'kaart gaat', 'kaarten gaan')} naar "${others[0].name}".` : undefined }))) return
     if (cards.length) void updateCards(cards.map((c) => ({ ...c, column: others[0].id })), 'kolom verwijderen')
     void saveMeta({ ...meta, columns: others })
   }
@@ -379,9 +379,9 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
           <hr />
           <button onClick={() => setModal('boardSettings', 'columns')}>🎨 Kolommen beheren…</button>
           <button
-            onClick={() => {
+            onClick={async () => {
               const cards = board.cards.filter((c) => c.column === column.id)
-              if (cards.length && confirm(`Alle ${cards.length} kaarten in "${column.name}" archiveren?`))
+              if (cards.length && (await ask(`Alle ${cards.length} kaarten in "${column.name}" archiveren?`, { ok: 'Archiveren', danger: false })))
                 void updateCards(cards.map((c) => ({ ...c, archived: true })), 'kolom archiveren')
             }}
           >

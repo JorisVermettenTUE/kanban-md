@@ -15,6 +15,7 @@ import {
   defaultWorkspaceSettings
 } from '@shared/types'
 import { newId, nowIso, plusDays, slugify } from '@shared/util'
+import { mergeComments } from '@shared/body'
 import {
   WORKSPACE_README,
   newBoardMeta,
@@ -73,6 +74,8 @@ export async function uniqueName(dir: string, name: string): Promise<string> {
 
 export class WorkspaceStore {
   private wsBody = WORKSPACE_README
+  /** Wordt aangeroepen als een conflictkopie (twee versies van één kaart) is opgelost. */
+  onConflict: (board: string, title: string) => void = () => {}
 
   constructor(
     public readonly root: string,
@@ -401,17 +404,29 @@ export class WorkspaceStore {
       }
     }
     const out: Card[] = []
-    for (const group of byId.values()) out.push(group.length === 1 ? group[0] : await this.resolveConflict(dir, group))
+    for (const group of byId.values()) out.push(group.length === 1 ? group[0] : await this.resolveConflict(board, dir, group))
     return out.sort((a, b) => a.order - b.order)
   }
 
   /**
    * Conflictkopie van OneDrive/Google Drive/Dropbox (twee bestanden met hetzelfde id, bv. "abc-taak-LAPTOP.md"):
-   * de nieuwste versie blijft, de andere gaat naar .trash (herstelbaar). De winnaar krijgt de oorspronkelijke
-   * (kortste) bestandsnaam terug.
+   * de nieuwste versie blijft, de andere gaat naar .trash (herstelbaar). Opmerkingen uit de andere versie worden
+   * overgenomen, zodat die nooit verdwijnen. De winnaar krijgt de oorspronkelijke (kortste) bestandsnaam terug.
+   * De app laat een melding zien, zodat je weet dat je even moet kijken.
    */
-  private async resolveConflict(dir: string, group: Card[]): Promise<Card> {
-    const [winner, ...losers] = [...group].sort((a, b) => b.updated.localeCompare(a.updated) || a.file.length - b.file.length)
+  private async resolveConflict(board: string, dir: string, group: Card[]): Promise<Card> {
+    const sorted = [...group].sort((a, b) => b.updated.localeCompare(a.updated) || a.file.length - b.file.length)
+    let winner = sorted[0]
+    const losers = sorted.slice(1)
+    const merged = mergeComments(winner.body, losers.map((l) => l.body))
+    if (merged !== winner.body) {
+      winner = { ...winner, body: merged }
+      try {
+        await this.writeFile(path.join(dir, winner.file), serializeCard(winner))
+      } catch {
+        /* lukt het nu niet, dan de volgende keer */
+      }
+    }
     for (const l of losers) {
       try {
         await this.moveToTrash(path.join(dir, l.file))
@@ -419,6 +434,7 @@ export class WorkspaceStore {
         /* bv. al door een andere pc opgeruimd */
       }
     }
+    this.onConflict(board, winner.title)
     const original = group.map((c) => c.file).sort((a, b) => a.length - b.length)[0]
     if (original !== winner.file) {
       try {
@@ -569,7 +585,7 @@ export class WorkspaceStore {
         labels: ['docs'],
         body:
           'Elke kaart is een **Markdown-bestand** in `boards/mijn-eerste-bord/cards/`.\n\n' +
-          '- [x] App geopend\n- [ ] Een kaart naar een andere kolom slepen\n- [ ] Een bestand op deze kaart slepen\n- [ ] Instellingen bekijken (Ctrl+,)\n- [ ] Command palette proberen (Ctrl+K)\n'
+          '- [x] App geopend\n- [ ] Een kaart naar een andere kolom slepen\n- [ ] Een bestand op deze kaart slepen\n- [ ] Instellingen bekijken (Ctrl+,)\n- [ ] Ctrl+K proberen: zoek naar een kaart of opdracht\n'
       },
       {
         title: 'Labels, prioriteit en deadline',

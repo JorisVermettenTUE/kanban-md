@@ -3,6 +3,7 @@ import type { CaptureBoard, CaptureContext, Priority, WorkspaceRef } from '@shar
 import { PRIORITIES } from '@shared/types'
 import { dropdownOpen, PRIORITY_META } from './ui'
 import { DUE_PRESETS, parseQuick, plusDays, stripQuick } from '../quickparse'
+import { friendlyError } from '../errors'
 
 const api = window.api
 
@@ -110,7 +111,7 @@ export function QuickCapture(): JSX.Element {
         setTimeout(() => void api.capture.close(), 450)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
     }
   }
 

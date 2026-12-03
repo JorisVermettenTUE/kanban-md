@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { TeamMember } from '@shared/types'
 import { Avatar, ColorPicker, hueFor, SWATCHES } from './ui'
+import { friendlyError } from '../errors'
 
 export const ROLES = ['Projectleider', 'Ontwikkelaar', 'Ontwerper', 'Tester', 'Onderzoeker', 'Student', 'Begeleider', 'Docent', 'Opdrachtgever', 'Klant', 'Collega']
 
@@ -46,7 +47,7 @@ function PhotoPicker(props: { p: TeamMember; onChange(photo: string | undefined)
       setError('')
       props.onChange(await squarePhoto(file))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
     }
   }
   return (

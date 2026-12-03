@@ -460,6 +460,37 @@ describe('gedeelde organisatie', () => {
     expect(trash.some((f) => f.includes(card.file))).toBe(true)
   })
 
+  it('conflictkopie: opmerkingen van beide versies blijven bewaard en de app krijgt een seintje', async () => {
+    const store = new WorkspaceStore(dir)
+    const seen: string[] = []
+    store.onConflict = (_b, title) => seen.push(title)
+    await store.init()
+    const { slug } = await store.createBoard('Sync3')
+    const comment = (at: string, who: string, text: string): string => `### ${at} · ${who}\n${text}\n`
+    const original = `Uitleg\n\n## Opmerkingen\n\n${comment('2026-12-01 10:00', 'Joris', 'Eerste opmerking')}`
+    const card = await store.createCard(slug, { title: 'Samen', body: original })
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    const newer = original.replace('Uitleg', 'Nieuwe uitleg') + '\n' + comment('2026-12-02 09:00', 'Sanne', 'Tweede opmerking')
+    await fs.writeFile(path.join(cardsDir, card.file.replace(/\.md$/, '-LAPTOP.md')), serializeCard({ ...card, body: newer, updated: '2999-01-01T00:00:00.000Z' }))
+    const kept = (await store.loadBoard(slug)).cards.find((c) => c.id === card.id)!
+    expect(kept.body).toContain('Nieuwe uitleg')
+    expect(kept.body).toContain('Tweede opmerking')
+    expect(kept.body.match(/Eerste opmerking/g)).toHaveLength(1)
+    expect(seen).toEqual(['Samen'])
+  })
+
+  it('conflictkopie: een opmerking alleen in de oudere versie gaat niet verloren', async () => {
+    const store = new WorkspaceStore(dir)
+    await store.init()
+    const { slug } = await store.createBoard('Sync4')
+    const card = await store.createCard(slug, { title: 'Oud', body: 'Tekst\n\n## Opmerkingen\n\n### 2026-12-01 10:00 · Sanne\nAlleen hier\n' })
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    await fs.writeFile(path.join(cardsDir, card.file.replace(/\.md$/, '-PC.md')), serializeCard({ ...card, body: 'Tekst', updated: '2999-01-01T00:00:00.000Z' }))
+    const kept = (await store.loadBoard(slug)).cards.find((c) => c.id === card.id)!
+    expect(kept.body).toContain('Alleen hier')
+    expect(await fs.readFile(path.join(cardsDir, card.file), 'utf8')).toContain('Alleen hier')
+  })
+
   it('kaart tegelijk in cards/ en archive/ (tijdens synchroniseren): alleen de nieuwste tonen', async () => {
     const store = new WorkspaceStore(dir)
     await store.init()

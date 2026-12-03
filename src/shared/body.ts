@@ -70,6 +70,26 @@ export function splitBody(markdown: string): { description: string; comments: Co
   return { description, comments }
 }
 
+/**
+ * Voegt de opmerkingen van andere versies van dezelfde kaart toe aan `body` (bij een conflictkopie van OneDrive e.d.),
+ * zodat een opmerking die iemand op een andere pc schreef nooit verloren gaat. Dubbele opmerkingen tellen één keer.
+ */
+export function mergeComments(body: string, others: string[]): string {
+  const { description, comments } = splitBody(body)
+  const key = (c: Comment): string => `${c.at}|${c.author}|${c.text}`
+  const seen = new Set(comments.map(key))
+  const extra: Comment[] = []
+  for (const o of others)
+    for (const c of splitBody(o).comments)
+      if (!seen.has(key(c))) {
+        seen.add(key(c))
+        extra.push(c)
+      }
+  if (!extra.length) return body
+  const all = [...comments, ...extra].sort((a, b) => a.at.localeCompare(b.at))
+  return joinBody(description, all)
+}
+
 export function joinBody(description: string, comments: Comment[]): string {
   let out = description.replace(/\s+$/, '')
   if (comments.length) {

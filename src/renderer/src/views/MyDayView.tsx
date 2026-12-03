@@ -6,6 +6,7 @@ import { OrgBadge } from '../components/OrgSwitcher'
 import { formatDate, PRIORITY_META, Switch } from '../components/ui'
 import { countdown, KIND_META } from './DeadlinesView'
 import { FilterDropdown } from '../components/Toolbar'
+import { friendlyError } from '../errors'
 
 const pref = {
   get(k: string, d: boolean): boolean {
@@ -120,7 +121,7 @@ export function MyDayView(): JSX.Element {
   const patchLocal = (key: string, p: Partial<MyDayItem>): void =>
     setData((d) => (d ? { ...d, items: d.items.map((x) => (x.key === key ? { ...x, ...p } : x)) } : d))
   const fail = (e: unknown): void => {
-    toast(`Fout: ${e instanceof Error ? e.message : String(e)}`)
+    toast(friendlyError(e))
     void load()
   }
   const nextOrder = (): number => (plan.length ? Math.max(...plan.map((i) => i.planOrder ?? 0)) + 1000 : 1000)

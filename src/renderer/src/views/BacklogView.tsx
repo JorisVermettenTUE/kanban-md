@@ -3,7 +3,7 @@ import type { Card, Sprint } from '@shared/types'
 import { addDays, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { matchesFilter } from '../filter'
-import { Avatar, count, formatDate, Modal, PRIORITY_META, textColorFor } from '../components/ui'
+import { ask, Avatar, count, formatDate, Modal, PRIORITY_META, textColorFor } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 
 export function BacklogView(): JSX.Element {
@@ -283,8 +283,8 @@ export function BacklogView(): JSX.Element {
           sprint={board.sprints.find((s) => s.slug === editing.slug) ?? editing}
           onClose={() => setEditing(null)}
           onSave={(s) => void saveSprint(s)}
-          onDelete={!editing.slug ? undefined : () => {
-            if (confirm(`Sprint "${editing.name}" verwijderen? Kaarten gaan terug naar "Nog niet ingepland".`)) {
+          onDelete={!editing.slug ? undefined : async () => {
+            if (await ask(`Sprint "${editing.name}" verwijderen?`, { detail: 'Kaarten gaan terug naar "Nog niet ingepland".' })) {
               void deleteSprint(editing.slug)
               setEditing(null)
             }

@@ -1,8 +1,9 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 
-/** Is er een dropdown opengeklapt? Dan is Escape voor het lijstje, niet om het venster of menu te sluiten. */
+/** Is er een dropdown of bevestigingsvraag open? Dan is Escape daarvoor, niet om het venster of menu te sluiten. */
 export function dropdownOpen(): boolean {
+  if (pendingAsk) return true
   try {
     return !!document.querySelector('select:open')
   } catch {
@@ -266,8 +267,83 @@ export function formatDateTime(iso: string | undefined): string {
 }
 
 /** Eén vraag voor elke plek waar je een kaart verwijdert. */
-export function confirmDeleteCard(title: string): boolean {
-  return confirm(`"${title}" verwijderen?\n\nDe kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.`)
+export function confirmDeleteCard(title: string): Promise<boolean> {
+  return ask(`"${title}" verwijderen?`, { detail: 'De kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.' })
+}
+
+// ----- bevestigingsvraag in de stijl van de app (in plaats van het kale Windows-venster) -----
+
+interface Ask {
+  question: string
+  detail?: string
+  ok: string
+  danger: boolean
+  resolve(ok: boolean): void
+}
+let pendingAsk: Ask | null = null
+let showAsk: ((a: Ask | null) => void) | null = null
+
+/** Stelt een ja/nee-vraag. Standaard met een rode knop "Verwijderen". */
+export function ask(question: string, opts: { detail?: string; ok?: string; danger?: boolean } = {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    pendingAsk?.resolve(false)
+    pendingAsk = { question, detail: opts.detail, ok: opts.ok ?? 'Verwijderen', danger: opts.danger ?? true, resolve }
+    if (showAsk) showAsk(pendingAsk)
+    else {
+      pendingAsk = null
+      resolve(confirm(question))
+    }
+  })
+}
+
+/** Toont de openstaande vraag van ask(). Eén keer in de app plaatsen. */
+export function AskHost(): JSX.Element {
+  const [cur, setCur] = useState<Ask | null>(null)
+  const okRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    showAsk = setCur
+    return () => {
+      if (showAsk === setCur) showAsk = null
+    }
+  }, [])
+  const answer = (ok: boolean): void => {
+    pendingAsk?.resolve(ok)
+    pendingAsk = null
+    setCur(null)
+  }
+  useEffect(() => {
+    if (!cur) return
+    okRef.current?.focus()
+    // Enter = ja, Escape = nee; andere toetsen niet doorgeven aan de sneltoetsen van de app
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        answer(e.key === 'Enter')
+      } else if (e.key !== 'Tab') e.stopImmediatePropagation()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [cur])
+  if (!cur) return <></>
+  return (
+    <div className="modal-backdrop ask-backdrop" onMouseDown={(e) => e.target === e.currentTarget && answer(false)}>
+      <div className="modal ask" role="alertdialog" aria-label={cur.question}>
+        <div className="modal-body">
+          <strong className="ask-question">{cur.question}</strong>
+          {cur.detail && <p className="muted small">{cur.detail}</p>}
+        </div>
+        <div className="modal-foot">
+          <button className="btn" onClick={() => answer(false)}>
+            Annuleren
+          </button>
+          <button ref={okRef} className={`btn ${cur.danger ? 'danger' : 'primary'}`} onClick={() => answer(true)}>
+            {cur.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** "1 kaart" / "3 kaarten" */

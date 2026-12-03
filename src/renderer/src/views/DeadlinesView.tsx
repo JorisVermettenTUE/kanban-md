@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { BoardEvent, Card, Contact, EventKind } from '@shared/types'
 import { plusDays as plus, todayIso } from '@shared/util'
 import { useStore } from '../store'
-import { Avatar, ColorPicker, initials, Modal, Switch } from '../components/ui'
+import { ask, Avatar, ColorPicker, initials, Modal, Switch } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 import { addToGoogle, addToOutlook } from '../calendar'
 
@@ -438,8 +438,8 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
         {!isNew && (
           <button
             className="btn danger"
-            onClick={() => {
-              if (confirm(`"${props.event.title}" verwijderen?`)) {
+            onClick={async () => {
+              if (await ask(`"${props.event.title}" verwijderen?`)) {
                 void deleteEvent(props.event)
                 props.onClose()
               }
