@@ -15,7 +15,8 @@ const api: Api = {
     forget: inv('ws:forget') as Api['workspace']['forget'],
     create: inv('ws:create') as Api['workspace']['create'],
     saveSettings: inv('ws:saveSettings') as Api['workspace']['saveSettings'],
-    reveal: inv('ws:reveal') as Api['workspace']['reveal']
+    reveal: inv('ws:reveal') as Api['workspace']['reveal'],
+    shareCheck: inv('ws:shareCheck') as Api['workspace']['shareCheck']
   },
   boards: {
     create: inv('board:create') as Api['boards']['create'],

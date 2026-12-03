@@ -317,7 +317,8 @@ test('kaartmenu: rechtsklik en ⋯ (verplaatsen, prioriteit, verwijderen)', asyn
   const file = path.join(ws, 'boards', 'mijn-eerste-bord', 'cards', 'extern.md')
   await card.click({ modifiers: ['Control'] })
   await expect(page.locator('.card-detail')).toHaveCount(0)
-  await expect.poll(async () => /planned: \d{4}-/.test(await fs.readFile(file, 'utf8'))).toBe(true)
+  // planning per persoon (nog geen naam ingesteld: sleutel '')
+  await expect.poll(async () => /planned:\n\s+.*: '?\d{4}-/.test(await fs.readFile(file, 'utf8'))).toBe(true)
   await expect(card.locator('.badge', { hasText: '☀️' })).toBeVisible()
   await card.click({ modifiers: ['Control'] })
   await expect.poll(async () => (await fs.readFile(file, 'utf8')).includes('planned:')).toBe(false)
@@ -423,7 +424,7 @@ test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async 
   await sug.locator('.suggest-add').click()
   const planRow = view.locator('.plan-row', { hasText: 'Vandaag inleveren' })
   await expect(planRow).toBeVisible()
-  await expect.poll(async () => (await file('mijndag.md')).includes(`planned: '${today}'`) || (await file('mijndag.md')).includes(`planned: ${today}`)).toBe(true)
+  await expect.poll(async () => new RegExp(`planned:\\n\\s+Tester: '?${today}`).test(await file('mijndag.md'))).toBe(true)
   // ook kaarten zonder deadline worden voorgesteld
   await fs.writeFile(path.join(cards, 'zonder.md'), `---\nid: zonder1\ntitle: Zonder deadline klusje\ncolumn: todo\nassignee: Tester\n---\n`)
   await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible({ timeout: 10_000 })
@@ -617,4 +618,44 @@ test('zoeken en filters per tab: alleen waar het zin heeft', async () => {
   await expect(tab('Statistiek')).toHaveCount(0)
   await tab('Bord').click()
   await expect(search).toBeVisible()
+})
+
+test('gedeelde organisatie: schakelaar, 👥, naam vragen en eigen instellingen per pc', async () => {
+  const wsFile = path.join(ws, 'workspace.md')
+  await page.keyboard.press('Control+,')
+  await page.locator('.settings-nav .board-link', { hasText: 'Algemeen' }).click()
+  const toggle = page.locator('.share-section .switch')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(async () => (await fs.readFile(wsFile, 'utf8')).includes('shared: true')).toBe(true)
+  // persoonlijke instellingen staan niet meer in de gedeelde map
+  await expect.poll(async () => /userName|theme:/.test(await fs.readFile(wsFile, 'utf8'))).toBe(false)
+  // de testmap staat niet in OneDrive: waarschuwing
+  await expect(page.locator('.share-help .share-warn', { hasText: 'OneDrive' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/gedeeld.png' })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.org-current .org-shared')).toBeVisible()
+
+  // naam leegmaken (als op een nieuwe pc) → de app vraagt je naam
+  const cfgFile = path.join(userData, 'config.json')
+  const cfg = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
+  for (const k of Object.keys(cfg.personal)) cfg.personal[k].userName = ''
+  await fs.writeFile(cfgFile, JSON.stringify(cfg))
+  await fs.appendFile(wsFile, '\n') // laat de app de werkruimte opnieuw inlezen
+  const prompt = page.locator('.name-prompt')
+  await expect(prompt).toBeVisible({ timeout: 10_000 })
+  await prompt.locator('input').fill('Sanne')
+  await prompt.locator('.btn.primary').click()
+  await expect(prompt).toHaveCount(0)
+  await expect.poll(async () => JSON.stringify(JSON.parse(await fs.readFile(cfgFile, 'utf8')).personal)).toContain('Sanne')
+  expect(await fs.readFile(wsFile, 'utf8')).not.toContain('Sanne')
+
+  // weer uitzetten: alles terug in workspace.md
+  await page.keyboard.press('Control+,')
+  await page.locator('.settings-nav .board-link', { hasText: 'Algemeen' }).click()
+  await page.locator('.share-section .switch').click()
+  await expect.poll(async () => (await fs.readFile(wsFile, 'utf8')).includes('userName: Sanne')).toBe(true)
+  expect(await fs.readFile(wsFile, 'utf8')).not.toContain('shared')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.org-current .org-shared')).toHaveCount(0)
 })

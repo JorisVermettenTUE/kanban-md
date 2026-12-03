@@ -2,7 +2,8 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
-import type { AppPrefs } from '@shared/types'
+import type { AppPrefs, PersonalSettings } from '@shared/types'
+import type { PersonalStore } from './storage/workspace'
 
 export interface AppConfig {
   recent: string[]
@@ -11,6 +12,8 @@ export interface AppConfig {
   prefs?: Partial<AppPrefs>
   capture?: { workspace?: string; board?: string }
   trayHintShown?: boolean
+  /** jouw instellingen (naam, thema, …) per gedeelde werkruimte, sleutel = pad van de map */
+  personal?: Record<string, Partial<PersonalSettings>>
 }
 
 export const DEFAULT_PREFS: AppPrefs = {
@@ -43,4 +46,22 @@ export async function updateConfig(fn: (c: AppConfig) => void): Promise<AppConfi
 
 export async function readPrefs(): Promise<AppPrefs> {
   return { ...DEFAULT_PREFS, ...(await readConfig()).prefs }
+}
+
+/** Windows-paden zijn niet hoofdlettergevoelig: één sleutel per map. */
+const wsKey = (root: string): string => {
+  const abs = path.resolve(root)
+  return process.platform === 'win32' ? abs.toLowerCase() : abs
+}
+
+/** Persoonlijke instellingen bij gedeelde werkruimtes: op deze pc, niet in de gedeelde map. */
+export const personalStore: PersonalStore = {
+  async get(root) {
+    return (await readConfig()).personal?.[wsKey(root)]
+  },
+  async set(root, values) {
+    await updateConfig((c) => {
+      c.personal = { ...c.personal, [wsKey(root)]: values }
+    })
+  }
 }

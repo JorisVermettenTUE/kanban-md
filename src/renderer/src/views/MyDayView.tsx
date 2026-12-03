@@ -157,7 +157,7 @@ export function MyDayView(): JSX.Element {
     <div className="dl-meta">
       {multiOrg && (
         <span className="myday-org">
-          <OrgBadge name={i.org.name} color={i.org.color} icon={i.org.icon} size={16} /> {i.org.name}
+          <OrgBadge name={i.org.name} color={i.org.color} icon={i.org.icon} shared={i.org.shared} size={16} /> {i.org.name}
         </span>
       )}
       <span>
@@ -322,7 +322,7 @@ export function MyDayView(): JSX.Element {
                   {orgList.map((o) => (
                     <label key={o.path} className="fdrop-item">
                       <input type="checkbox" checked={!hiddenOrgs.has(o.path)} onChange={() => toggleOrg(o.path)} />
-                      <OrgBadge name={o.name} color={o.color} icon={o.icon} size={18} /> {o.name}
+                      <OrgBadge name={o.name} color={o.color} icon={o.icon} shared={o.shared} size={18} /> {o.name}
                     </label>
                   ))}
                 </FilterDropdown>
@@ -424,8 +424,8 @@ function QuickPlanAdd(props: { defaultWs: string; defaultBoard: string | null; o
     setTitle('')
     await window.api.capture.create(wsPath, board, {
       title: t,
-      planned: todayIso(),
-      planOrder: props.order,
+      planned: { [me.userName]: todayIso() },
+      planOrder: { [me.userName]: props.order },
       assignee: me.autoAssignMe && me.userName ? me.userName : undefined
     })
     props.onAdded()

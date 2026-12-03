@@ -13,10 +13,11 @@ import {
   newBoardMeta,
   parseWorkspace
 } from '../src/main/storage/markdown'
-import { WorkspaceStore, uniqueName } from '../src/main/storage/workspace'
+import { PersonalStore, WorkspaceStore, uniqueName } from '../src/main/storage/workspace'
 import { boardToMarkdown } from '../src/main/storage/exchange'
+import { cloudServiceFor, shareCheck } from '../src/main/share'
 import { addChecklistItem, addComment, checklistStats, splitBody, toggleChecklistItem } from '../src/shared/body'
-import { orderBetween, slugify } from '../src/shared/util'
+import { myPlan, orderBetween, slugify, withMyPlan } from '../src/shared/util'
 
 describe('frontmatter', () => {
   it('splitst frontmatter en body', () => {
@@ -325,6 +326,160 @@ describe('WorkspaceStore (op schijf)', () => {
   it('weigert paden buiten de werkruimte', () => {
     expect(store.resolveInside('../../etc/passwd')).toBeNull()
     expect(store.resolveInside('boards/x/board.md')).not.toBeNull()
+  })
+})
+
+describe('Mijn dag per persoon', () => {
+  it('leest de oude notatie (zonder naam) en die telt als van jou', () => {
+    const card = parseCard('---\nid: a\ntitle: A\ncolumn: todo\nplanned: 2026-12-02\nplanOrder: 1000\n---\n', 'a.md')
+    expect(card.planned).toEqual({ '': '2026-12-02' })
+    expect(myPlan(card, 'Joris')).toEqual({ date: '2026-12-02', order: 1000 })
+    // zodra je hem aanpast, staat hij op jouw naam
+    const mine = withMyPlan(card, 'Joris', '2026-12-03', 5)
+    expect(mine.planned).toEqual({ Joris: '2026-12-03' })
+    expect(mine.planOrder).toEqual({ Joris: 5 })
+  })
+
+  it('iedereen een eigen planning in hetzelfde kaartbestand', () => {
+    const card = parseCard(
+      '---\nid: b\ntitle: B\ncolumn: todo\nplanned:\n  Joris: 2026-12-02\n  Sanne: 2026-12-03\nplanOrder:\n  Joris: 1000\n---\n',
+      'b.md'
+    )
+    expect(myPlan(card, 'Joris')).toEqual({ date: '2026-12-02', order: 1000 })
+    expect(myPlan(card, 'Sanne')).toEqual({ date: '2026-12-03', order: undefined })
+    expect(myPlan(card, 'Piet')).toBeUndefined()
+    const off = withMyPlan(card, 'Joris', null)
+    expect(off.planned).toEqual({ Sanne: '2026-12-03' })
+    expect(off.planOrder).toBeUndefined()
+    const text = serializeCard(off)
+    expect(text).toContain('Sanne:')
+    expect(text).not.toContain('Joris')
+    // helemaal van de planning af: geen planned-veld meer
+    expect(serializeCard(withMyPlan(off, 'Sanne', null))).not.toContain('planned')
+  })
+})
+
+describe('gedeelde organisatie', () => {
+  let dir: string
+  const memory = (): PersonalStore & { data: Map<string, unknown> } => {
+    const data = new Map<string, unknown>()
+    return {
+      data,
+      async get(root) {
+        return data.get(root) as never
+      },
+      async set(root, values) {
+        data.set(root, values)
+      }
+    }
+  }
+  beforeEach(async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-share-'))
+  })
+  afterEach(async () => {
+    await fs.rm(dir, { recursive: true, force: true })
+  })
+
+  it('niet gedeeld: alles in workspace.md; gedeeld: persoonlijke instellingen per pc', async () => {
+    const joris = memory()
+    const a = new WorkspaceStore(dir, undefined, joris)
+    await a.init()
+    const wsFile = path.join(dir, 'workspace.md')
+    let s = await a.readSettings()
+    await a.saveSettings({ ...s, userName: 'Joris', theme: 'dark', orgName: 'Team' })
+    expect(await fs.readFile(wsFile, 'utf8')).toContain('userName: Joris')
+    expect(joris.data.size).toBe(0)
+
+    // een planning van vóór het delen (zonder naam)
+    const { slug } = await a.createBoard('Project')
+    const card = await a.createCard(slug, { title: 'Oud gepland', planned: { '': '2026-12-02' }, planOrder: { '': 7 } })
+
+    // delen aanzetten
+    s = await a.readSettings()
+    await a.saveSettings({ ...s, shared: true })
+    const text = await fs.readFile(wsFile, 'utf8')
+    expect(text).toContain('shared: true')
+    expect(text).toContain('orgName: Team')
+    expect(text).not.toContain('userName')
+    expect(text).not.toContain('theme')
+    expect(await a.readSettings()).toMatchObject({ userName: 'Joris', theme: 'dark', orgName: 'Team', shared: true })
+    // de oude planning staat nu op naam van Joris
+    const back = (await a.loadBoard(slug)).cards.find((c) => c.id === card.id)!
+    expect(back.planned).toEqual({ Joris: '2026-12-02' })
+    expect(back.planOrder).toEqual({ Joris: 7 })
+    expect(back.updated).toBe(card.updated)
+
+    // een andere pc (Sanne) opent dezelfde map: eigen (lege) naam, wel dezelfde organisatie
+    const sanne = memory()
+    const b = new WorkspaceStore(dir, undefined, sanne)
+    const sb = await b.readSettings()
+    expect(sb).toMatchObject({ userName: '', theme: 'system', orgName: 'Team', shared: true })
+    await b.saveSettings({ ...sb, userName: 'Sanne', theme: 'light' })
+    expect(await fs.readFile(wsFile, 'utf8')).not.toContain('Sanne')
+    expect((await a.readSettings()).userName).toBe('Joris')
+    expect((await b.readSettings()).userName).toBe('Sanne')
+
+    // delen weer uit: de instellingen van deze pc gaan terug in workspace.md
+    await a.saveSettings({ ...(await a.readSettings()), shared: false })
+    const plain = await fs.readFile(wsFile, 'utf8')
+    expect(plain).toContain('userName: Joris')
+    expect(plain).not.toContain('shared')
+  })
+
+  it('conflictkopie van de sync-dienst: één kaart, de oude versie naar .trash', async () => {
+    const store = new WorkspaceStore(dir)
+    await store.init()
+    const { slug } = await store.createBoard('Sync')
+    const card = await store.createCard(slug, { title: 'Taak' })
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    const copyName = card.file.replace(/\.md$/, '-LAPTOP.md')
+    // de kopie is nieuwer (bv. de wijziging van iemand anders)
+    await fs.writeFile(path.join(cardsDir, copyName), serializeCard({ ...card, title: 'Taak (aangepast)', updated: '2999-01-01T00:00:00.000Z' }))
+    const data = await store.loadBoard(slug)
+    expect(data.cards.filter((c) => c.id === card.id)).toHaveLength(1)
+    const kept = data.cards.find((c) => c.id === card.id)!
+    expect(kept.title).toBe('Taak (aangepast)')
+    // de nieuwste versie heeft weer de oorspronkelijke bestandsnaam
+    expect(kept.file).toBe(card.file)
+    expect(await fs.readdir(cardsDir)).toEqual([card.file])
+    expect(await fs.readFile(path.join(cardsDir, card.file), 'utf8')).toContain('Taak (aangepast)')
+    // de oude versie staat herstelbaar in .trash
+    const trash = await fs.readdir(path.join(dir, '.trash'))
+    expect(trash.some((f) => f.includes(card.file))).toBe(true)
+  })
+
+  it('kaart tegelijk in cards/ en archive/ (tijdens synchroniseren): alleen de nieuwste tonen', async () => {
+    const store = new WorkspaceStore(dir)
+    await store.init()
+    const { slug } = await store.createBoard('Sync2')
+    const card = await store.createCard(slug, { title: 'Actief' })
+    const archiveDir = path.join(dir, 'boards', slug, 'archive')
+    await fs.mkdir(archiveDir, { recursive: true })
+    await fs.writeFile(path.join(archiveDir, card.file), serializeCard({ ...card, archived: true, updated: '2000-01-01T00:00:00.000Z' }))
+    const data = await store.loadBoard(slug)
+    expect(data.cards.map((c) => c.id)).toContain(card.id)
+    expect(data.archived.map((c) => c.id)).not.toContain(card.id)
+    // er wordt niets verplaatst of weggegooid
+    await expect(fs.access(path.join(archiveDir, card.file))).resolves.toBeUndefined()
+  })
+
+  it('herkent cloudmappen en organisaties binnen elkaar', () => {
+    const env = { OneDrive: 'C:\\Users\\x\\OneDrive' }
+    expect(cloudServiceFor('C:\\Users\\x\\OneDrive\\Kanban-Team', env)).toBe('OneDrive')
+    expect(cloudServiceFor('C:\\Users\\x\\OneDrive - TU Eindhoven\\Team', {})).toBe('OneDrive')
+    expect(cloudServiceFor('G:\\Mijn Drive\\Team', {})).toBe('Google Drive')
+    expect(cloudServiceFor('D:\\Dropbox\\Team', {})).toBe('Dropbox')
+    expect(cloudServiceFor('C:\\Kanban\\Persoonlijk', env)).toBeNull()
+    const refs = [
+      { path: 'C:\\Users\\x\\OneDrive\\Team', name: 'Team', color: '#000', icon: '' },
+      { path: 'C:\\Users\\x\\OneDrive\\Team\\Prive', name: 'Privé', color: '#000', icon: '' },
+      { path: 'C:\\Users\\x\\OneDrive', name: 'Alles', color: '#000', icon: '' },
+      { path: 'C:\\Kanban\\Werk', name: 'Werk', color: '#000', icon: '' }
+    ]
+    const check = shareCheck('C:\\Users\\x\\OneDrive\\Team', refs, env)
+    expect(check.cloud).toBe('OneDrive')
+    expect(check.inside.map((o) => o.name)).toEqual(['Privé'])
+    expect(check.around.map((o) => o.name)).toEqual(['Alles'])
   })
 })
 

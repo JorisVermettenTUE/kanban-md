@@ -3,12 +3,12 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
-import { parseWorkspace } from './storage/markdown'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
-import { readConfig, readPrefs, updateConfig, writeConfig } from './config'
-import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc } from './background'
+import { personalStore, readConfig, readPrefs, updateConfig, writeConfig } from './config'
+import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, workspaceRefs } from './background'
+import { shareCheck } from './share'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -51,7 +51,7 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   await watcher?.stop()
   const abs = path.resolve(root)
   const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
-  const s = new WorkspaceStore(abs, (p) => w.markWritten(p))
+  const s = new WorkspaceStore(abs, (p) => w.markWritten(p), personalStore)
   await s.init()
   const info = await s.info()
   applyTitleBarTheme(info.settings.theme)
@@ -198,20 +198,7 @@ function registerIpc(): void {
     await writeConfig(cfg)
     win?.setTitle('Kanban MD')
   })
-  h('ws:recent', async (): Promise<WorkspaceRef[]> => {
-    const cfg = await readConfig()
-    const out: WorkspaceRef[] = []
-    for (const r of cfg.recent) {
-      try {
-        const text = await fs.readFile(path.join(r, 'workspace.md'), 'utf8')
-        const { settings } = parseWorkspace(text)
-        out.push({ path: r, name: settings.orgName || path.basename(r), color: settings.orgColor, icon: settings.orgIcon })
-      } catch {
-        /* map bestaat niet meer */
-      }
-    }
-    return out
-  })
+  h('ws:recent', (): Promise<WorkspaceRef[]> => workspaceRefs())
   h('ws:forget', async (p: string) => {
     const cfg = await readConfig()
     cfg.recent = cfg.recent.filter((r) => r !== p)
@@ -232,6 +219,7 @@ function registerIpc(): void {
   h('ws:reveal', async () => {
     await shell.openPath(need().root)
   })
+  h('ws:shareCheck', async () => shareCheck(need().root, await workspaceRefs()))
 
   h('board:create', (title: string) => need().createBoard(title))
   h('board:load', (slug: string) => need().loadBoard(slug))

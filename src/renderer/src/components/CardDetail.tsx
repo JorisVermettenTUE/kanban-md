@@ -14,7 +14,7 @@ import {
   splitBody,
   toggleChecklistItem
 } from '@shared/body'
-import { todayIso } from '@shared/util'
+import { myPlan, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
@@ -147,6 +147,8 @@ export function CardDetail(): JSX.Element | null {
   const parent = card.parent ? [...board.cards, ...board.archived].find((c) => c.id === card.parent) : undefined
   const backlinks = board.cards.filter((c) => c.id !== card.id && c.body.toLowerCase().includes(`[[${card.title.toLowerCase()}]]`))
   const userName = ws.settings.userName
+  const onMyDay = myPlan(card, userName)?.date === todayIso()
+  const toggleMyDay = useStore.getState().toggleMyDay
 
   return (
     <Modal onClose={close} wide className="card-modal">
@@ -558,15 +560,11 @@ export function CardDetail(): JSX.Element | null {
 
             <div className="side-actions">
               <button
-                className={`btn ${card.planned === todayIso() ? 'accent' : ''}`}
-                onClick={() =>
-                  card.planned === todayIso()
-                    ? patch({ planned: undefined, planOrder: undefined }, 'van mijn dag halen')
-                    : patch({ planned: todayIso(), planOrder: Date.now() }, 'op mijn dag zetten')
-                }
+                className={`btn ${onMyDay ? 'accent' : ''}`}
+                onClick={() => void toggleMyDay(card.id)}
                 title="Op je plan voor vandaag (Mijn dag)"
               >
-                ☀️ {card.planned === todayIso() ? 'Staat op mijn dag' : 'Op mijn dag zetten'}
+                ☀️ {onMyDay ? 'Staat op mijn dag' : 'Op mijn dag zetten'}
               </button>
               <button className="btn" onClick={() => void duplicateCard(card.id)}>
                 ⧉ Dupliceren

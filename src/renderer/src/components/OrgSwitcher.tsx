@@ -3,15 +3,21 @@ import type { WorkspaceRef } from '@shared/types'
 import { useStore } from '../store'
 import { initials, textColorFor } from './ui'
 
-/** Logo-tegel van een organisatie/werkruimte: emoji-icoon of initialen op de eigen kleur. */
-export function OrgBadge(props: { name: string; color: string; icon?: string; size?: number }): JSX.Element {
+/** Logo-tegel van een organisatie/werkruimte: emoji-icoon of initialen op de eigen kleur; 👥 = gedeeld. */
+export function OrgBadge(props: { name: string; color: string; icon?: string; size?: number; shared?: boolean }): JSX.Element {
   const size = props.size ?? 28
   return (
     <span
-      className="org-badge"
+      className={`org-badge ${props.shared ? 'is-shared' : ''}`}
       style={{ width: size, height: size, background: props.color, color: textColorFor(props.color), fontSize: props.icon ? size * 0.55 : size * 0.4 }}
+      title={props.shared ? 'Gedeelde organisatie' : undefined}
     >
       {props.icon || initials(props.name) || '?'}
+      {props.shared && (
+        <span className="org-shared" style={{ fontSize: Math.max(8, size * 0.36) }} aria-label="gedeeld">
+          👥
+        </span>
+      )}
     </span>
   )
 }
@@ -47,8 +53,12 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
 
   return (
     <div className="org-switcher" ref={ref}>
-      <button className="org-current" onClick={() => setOpen(!open)} title={`${name}\n${ws.path}\nKlik om van organisatie te wisselen`}>
-        <OrgBadge name={name} color={s.orgColor} icon={s.orgIcon} />
+      <button
+        className="org-current"
+        onClick={() => setOpen(!open)}
+        title={`${name}${s.shared ? ' (gedeeld)' : ''}\n${ws.path}\nKlik om van organisatie te wisselen`}
+      >
+        <OrgBadge name={name} color={s.orgColor} icon={s.orgIcon} shared={s.shared} />
         {!props.collapsed && (
           <>
             <span className="org-name">{name}</span>
@@ -69,9 +79,12 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
                   if (w.path !== ws.path) void openWorkspace(w.path)
                 }}
               >
-                <OrgBadge name={w.name} color={w.color} icon={w.icon} size={24} />
+                <OrgBadge name={w.name} color={w.color} icon={w.icon} shared={w.shared} size={24} />
                 <span className="org-item-text">
-                  <span>{w.name}</span>
+                  <span>
+                    {w.name}
+                    {w.shared && <span className="muted small"> · gedeeld</span>}
+                  </span>
                   <span className="muted small">{w.path}</span>
                 </span>
                 {w.path === ws.path && <span>✓</span>}

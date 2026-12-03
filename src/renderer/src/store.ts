@@ -11,7 +11,7 @@ import type {
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
-import { nowIso, todayIso } from '@shared/util'
+import { myPlan, nowIso, todayIso, withMyPlan } from '@shared/util'
 
 export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'deadlines' | 'team'
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
@@ -396,11 +396,12 @@ export const useStore = create<State>((set, get) => {
       const card = get().board?.cards.find((c) => c.id === id)
       if (!card) return
       const today = todayIso()
-      if (card.planned === today) {
-        await get().updateCard({ ...card, planned: undefined, planOrder: undefined }, 'van mijn dag halen')
+      const me = get().ws?.settings.userName ?? ''
+      if (myPlan(card, me)?.date === today) {
+        await get().updateCard(withMyPlan(card, me, null), 'van mijn dag halen')
         get().toast(`☀️ "${card.title}" van Mijn dag gehaald`)
       } else {
-        await get().updateCard({ ...card, planned: today, planOrder: Date.now() }, 'op mijn dag zetten')
+        await get().updateCard(withMyPlan(card, me, today, Date.now()), 'op mijn dag zetten')
         get().toast(`☀️ "${card.title}" staat op Mijn dag`, { label: 'Ongedaan maken', run: () => void get().undo() })
       }
     },

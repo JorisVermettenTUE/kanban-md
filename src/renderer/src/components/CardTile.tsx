@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { useStore } from '../store'
 import type { BoardData, Card } from '@shared/types'
 import { checklistStats, splitBody } from '@shared/body'
-import { todayIso } from '@shared/util'
+import { myPlan, todayIso } from '@shared/util'
 import { Avatar, formatDate, hueFor, isImage, PRIORITY_META, textColorFor } from './ui'
 
 /** Vaste kleur per "familie" (hoofdtaak + subtaken), zodat je ze over kolommen heen herkent. */
@@ -34,6 +34,7 @@ export const CardTile = memo(function CardTile(props: {
   const familyId = parent ? parent.id : subtasks.length ? card.id : undefined
   const famColor = familyId ? familyColor(familyId) : undefined
   const highlighted = useStore((s) => !!familyId && s.hoverFamily === familyId)
+  const me = useStore((s) => s.ws?.settings.userName ?? '')
   const parentCol = parent ? meta.columns.find((c) => c.id === parent.column) : undefined
   const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
   const open = (id: string) => (e: React.MouseEvent) => {
@@ -138,7 +139,7 @@ export const CardTile = memo(function CardTile(props: {
             💬 {comments.length}
           </span>
         )}
-        {card.planned === todayIso() && (
+        {myPlan(card, me)?.date === todayIso() && (
           <span className="badge" title="Staat op je plan voor vandaag (Mijn dag)">
             ☀️
           </span>

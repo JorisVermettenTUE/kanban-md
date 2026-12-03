@@ -4,10 +4,10 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, WorkspaceRef } from '@shared/types'
 import { checklistStats } from '@shared/body'
-import { todayIso } from '@shared/util'
+import { myPlan, todayIso, withMyPlan } from '@shared/util'
 import { WorkspaceStore } from './storage/workspace'
 import { parseWorkspace } from './storage/markdown'
-import { readConfig, readPrefs, updateConfig } from './config'
+import { personalStore, readConfig, readPrefs, updateConfig } from './config'
 
 export interface BackgroundDeps {
   getWin(): BrowserWindow | null
@@ -26,16 +26,17 @@ const iconPath = (): string => path.join(__dirname, '../../resources/icon.png')
 function storeFor(wsPath: string): WorkspaceStore {
   const cur = deps.getStore()
   if (cur && path.resolve(cur.root) === path.resolve(wsPath)) return cur
-  return new WorkspaceStore(path.resolve(wsPath))
+  return new WorkspaceStore(path.resolve(wsPath), undefined, personalStore)
 }
 
-async function workspaceRefs(): Promise<WorkspaceRef[]> {
+/** Je recente organisaties (naam, kleur, icoon, gedeeld) voor de wisselaar, Mijn dag en Snel vastleggen. */
+export async function workspaceRefs(): Promise<WorkspaceRef[]> {
   const cfg = await readConfig()
   const out: WorkspaceRef[] = []
   for (const r of cfg.recent) {
     try {
       const { settings } = parseWorkspace(await fs.readFile(path.join(r, 'workspace.md'), 'utf8'))
-      out.push({ path: r, name: settings.orgName || path.basename(r), color: settings.orgColor, icon: settings.orgIcon })
+      out.push({ path: r, name: settings.orgName || path.basename(r), color: settings.orgColor, icon: settings.orgIcon, shared: settings.shared || undefined })
     } catch {
       /* map weg */
     }
@@ -163,7 +164,7 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
     const settings = await s.readSettings()
     const me = settings.userName
     names[ref.path] = me
-    const org = { name: ref.name, color: ref.color, icon: ref.icon }
+    const org = { name: ref.name, color: ref.color, icon: ref.icon, shared: ref.shared }
     for (const b of await s.listBoards()) {
       let data
       try {
@@ -177,8 +178,10 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
       for (const c of data.cards) {
         const isDone = done.has(c.column)
         const mine = !!me && c.assignee === me
+        // jouw planning (bij een gedeelde organisatie heeft iedereen een eigen dag)
+        const plan = myPlan(c, me)
         // ingepland voor vandaag (ook als het al af is), of eerder ingepland en niet af
-        const plannedRelevant = !!c.planned && (c.planned === today || (c.planned < today && !isDone))
+        const plannedRelevant = !!plan && (plan.date === today || (plan.date < today && !isDone))
         if (!plannedRelevant) {
           if (isDone) continue
           // jouw kaarten (met of zonder deadline); optioneel ook kaarten zonder persoon
@@ -200,8 +203,8 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
           assignee: c.assignee,
           mine,
           checklist: cl.total ? cl : undefined,
-          planned: c.planned,
-          planOrder: c.planOrder,
+          planned: plan?.date,
+          planOrder: plan?.order,
           done: isDone
         })
       }
@@ -343,11 +346,19 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
   h('myday:collect', (includeUnassigned: boolean) => collectMyDay(includeUnassigned))
   h('myday:complete', (wsPath: string, board: string, id: string) => completeCard(wsPath, board, id))
   h('myday:reopen', (wsPath: string, board: string, id: string) => reopenCard(wsPath, board, id))
-  h('myday:plan', (wsPath: string, board: string, id: string, date: string | null, order?: number) =>
-    updateCardAt(wsPath, board, id, (c) => ({ ...c, planned: date ?? undefined, planOrder: date ? order ?? Date.now() : undefined }))
-  )
+  const meIn = async (wsPath: string): Promise<string> => (await storeFor(wsPath).readSettings()).userName
+  h('myday:plan', async (wsPath: string, board: string, id: string, date: string | null, order?: number) => {
+    const me = await meIn(wsPath)
+    await updateCardAt(wsPath, board, id, (c) => withMyPlan(c, me, date, date ? order ?? Date.now() : undefined))
+  })
   h('myday:reorder', async (items: { wsPath: string; board: string; id: string; order: number }[]) => {
-    for (const it of items) await updateCardAt(it.wsPath, it.board, it.id, (c) => (c.planOrder === it.order ? null : { ...c, planOrder: it.order }))
+    for (const it of items) {
+      const me = await meIn(it.wsPath)
+      await updateCardAt(it.wsPath, it.board, it.id, (c) => {
+        const plan = myPlan(c, me)
+        return !plan || plan.order === it.order ? null : withMyPlan(c, me, plan.date, it.order)
+      })
+    }
   })
 
   h('cal:openIcs', async (fileName: string, content: string) => {

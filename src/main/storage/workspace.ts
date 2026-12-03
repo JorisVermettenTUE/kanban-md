@@ -8,9 +8,11 @@ import {
   BoardSummary,
   Card,
   DeletedCard,
+  PersonalSettings,
   Sprint,
   WorkspaceInfo,
-  WorkspaceSettings
+  WorkspaceSettings,
+  defaultWorkspaceSettings
 } from '@shared/types'
 import { newId, nowIso, slugify } from '@shared/util'
 import {
@@ -22,6 +24,7 @@ import {
   parseEvent,
   parseSprint,
   parseWorkspace,
+  pickPersonal,
   serializeBoard,
   serializeCard,
   serializeEvent,
@@ -30,6 +33,12 @@ import {
 } from './markdown'
 
 export type WriteListener = (absPath: string) => void
+
+/** Opslag van persoonlijke instellingen per pc (config.json), los van de (gedeelde) werkmap. */
+export interface PersonalStore {
+  get(root: string): Promise<Partial<PersonalSettings> | undefined>
+  set(root: string, values: PersonalSettings): Promise<void>
+}
 
 async function exists(p: string): Promise<boolean> {
   try {
@@ -65,7 +74,8 @@ export class WorkspaceStore {
 
   constructor(
     public readonly root: string,
-    private readonly onWrite: WriteListener = () => {}
+    private readonly onWrite: WriteListener = () => {},
+    private readonly personal?: PersonalStore
   ) {}
 
   // ----- paden -----
@@ -163,19 +173,71 @@ export class WorkspaceStore {
     if (boards.length === 0) await this.createSampleBoard()
   }
 
+  /**
+   * Instellingen van deze werkruimte. Bij een gedeelde organisatie komen de persoonlijke instellingen
+   * (naam, thema, sneltoetsen, …) van deze pc; anders staat alles gewoon in workspace.md.
+   */
   async readSettings(): Promise<WorkspaceSettings> {
+    let settings: WorkspaceSettings
     try {
-      const text = await fs.readFile(path.join(this.root, 'workspace.md'), 'utf8')
-      const parsed = parseWorkspace(text)
+      const parsed = parseWorkspace(await fs.readFile(path.join(this.root, 'workspace.md'), 'utf8'))
       this.wsBody = parsed.body || WORKSPACE_README
-      return parsed.settings
+      settings = parsed.settings
     } catch {
       return parseWorkspace('').settings
+    }
+    if (!settings.shared || !this.personal) return settings
+    const mine = (await this.personal.get(this.root)) ?? {}
+    const defaults = pickPersonal(defaultWorkspaceSettings())
+    return {
+      ...settings,
+      ...defaults,
+      ...mine,
+      shortcuts: { ...defaults.shortcuts, ...mine.shortcuts }
     }
   }
 
   async saveSettings(settings: WorkspaceSettings): Promise<void> {
-    await this.writeFile(path.join(this.root, 'workspace.md'), serializeWorkspace(settings, this.wsBody))
+    const file = path.join(this.root, 'workspace.md')
+    if (settings.shared && this.personal) {
+      const wasShared = await fs.readFile(file, 'utf8').then((t) => parseWorkspace(t).settings.shared, () => false)
+      await this.personal.set(this.root, pickPersonal(settings))
+      await this.writeFile(file, serializeWorkspace(settings, this.wsBody))
+      // net gedeeld: planningen zonder naam (oude notatie) worden van jou, zodat ze niet bij anderen opduiken
+      if (!wasShared) await this.claimUnnamedPlans(settings.userName)
+    } else {
+      await this.writeFile(file, serializeWorkspace(settings, this.wsBody, true))
+    }
+  }
+
+  /** Zet Mijn dag-planningen zonder naam op naam van `me` (zonder `updated` aan te passen). */
+  private async claimUnnamedPlans(me: string): Promise<void> {
+    if (!me) return
+    for (const b of await this.listBoards()) {
+      for (const archived of [false, true]) {
+        const dir = this.cardsDir(b.slug, archived)
+        for (const f of await listMd(dir)) {
+          const abs = path.join(dir, f)
+          try {
+            const card = parseCard(await fs.readFile(abs, 'utf8'), f)
+            const date = card.planned?.['']
+            if (date === undefined) continue
+            const order = card.planOrder?.['']
+            const planned = { ...card.planned }
+            const planOrder = { ...card.planOrder }
+            delete planned['']
+            delete planOrder['']
+            if (planned[me] === undefined) {
+              planned[me] = date
+              if (order !== undefined) planOrder[me] = order
+            }
+            await this.writeFile(abs, serializeCard({ ...card, planned, planOrder }))
+          } catch {
+            /* onleesbaar bestand overslaan */
+          }
+        }
+      }
+    }
   }
 
   async info(): Promise<WorkspaceInfo> {
@@ -264,8 +326,19 @@ export class WorkspaceStore {
   async loadBoard(slug: string): Promise<BoardData> {
     const meta = await this.readBoardMeta(slug)
     if (!meta) throw new Error(`Bord "${slug}" niet gevonden`)
-    const cards = await this.readCards(slug, false)
-    const archived = await this.readCards(slug, true)
+    let cards = await this.readCards(slug, false)
+    let archived = await this.readCards(slug, true)
+    // staat een kaart (even) in cards/ én in archive/, bv. tijdens het synchroniseren: alleen de nieuwste tonen
+    const activeById = new Map(cards.map((c) => [c.id, c]))
+    const archivedById = new Map(archived.map((c) => [c.id, c]))
+    cards = cards.filter((c) => {
+      const a = archivedById.get(c.id)
+      return !a || a.updated <= c.updated
+    })
+    archived = archived.filter((a) => {
+      const c = activeById.get(a.id)
+      return !c || a.updated > c.updated
+    })
     // kaarten in onbekende kolom → eerste kolom
     const colIds = new Set(meta.columns.map((c) => c.id))
     for (const c of cards) if (!colIds.has(c.column) && meta.columns[0]) c.column = meta.columns[0].id
@@ -289,18 +362,52 @@ export class WorkspaceStore {
 
   private async readCards(board: string, archived: boolean): Promise<Card[]> {
     const dir = this.cardsDir(board, archived)
-    const out: Card[] = []
+    const byId = new Map<string, Card[]>()
     for (const f of await listMd(dir)) {
       try {
         const text = await fs.readFile(path.join(dir, f), 'utf8')
         const card = parseCard(text, f)
         card.archived = archived ? true : undefined
-        out.push(card)
+        byId.set(card.id, [...(byId.get(card.id) ?? []), card])
       } catch {
         /* onleesbaar bestand overslaan */
       }
     }
+    const out: Card[] = []
+    for (const group of byId.values()) out.push(group.length === 1 ? group[0] : await this.resolveConflict(dir, group))
     return out.sort((a, b) => a.order - b.order)
+  }
+
+  /**
+   * Conflictkopie van OneDrive/Google Drive/Dropbox (twee bestanden met hetzelfde id, bv. "abc-taak-LAPTOP.md"):
+   * de nieuwste versie blijft, de andere gaat naar .trash (herstelbaar). De winnaar krijgt de oorspronkelijke
+   * (kortste) bestandsnaam terug.
+   */
+  private async resolveConflict(dir: string, group: Card[]): Promise<Card> {
+    const [winner, ...losers] = [...group].sort((a, b) => b.updated.localeCompare(a.updated) || a.file.length - b.file.length)
+    for (const l of losers) {
+      try {
+        await this.moveToTrash(path.join(dir, l.file))
+      } catch {
+        /* bv. al door een andere pc opgeruimd */
+      }
+    }
+    const original = group.map((c) => c.file).sort((a, b) => a.length - b.length)[0]
+    if (original !== winner.file) {
+      try {
+        const from = path.join(dir, winner.file)
+        const to = path.join(dir, original)
+        if (!(await exists(to))) {
+          this.onWrite(from)
+          this.onWrite(to)
+          await fs.rename(from, to)
+          return { ...winner, file: original }
+        }
+      } catch {
+        /* laten staan onder de huidige naam */
+      }
+    }
+    return winner
   }
 
   // ----- kaarten -----
@@ -319,7 +426,7 @@ export class WorkspaceStore {
     await this.writeFile(target, serializeCard(c))
     if (await exists(other)) {
       this.onWrite(other)
-      await fs.unlink(other)
+      await fs.unlink(other).catch(() => undefined)
     }
     return c
   }

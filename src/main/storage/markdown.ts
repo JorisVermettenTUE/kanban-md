@@ -9,6 +9,8 @@ import {
   Column,
   DEFAULT_SHORTCUTS,
   Label,
+  PERSONAL_SETTING_KEYS,
+  PersonalSettings,
   Priority,
   PRIORITIES,
   Sprint,
@@ -99,8 +101,7 @@ export function parseCard(text: string, file: string): Card {
     assignee: str(data.assignee),
     sprint: str(data.sprint),
     parent: str(data.parent),
-    planned: str(data.planned),
-    planOrder: num(data.planOrder),
+    ...parsePlan(data.planned, data.planOrder),
     cover: str(data.cover),
     attachments: strArr(data.attachments),
     history: Array.isArray(data.history)
@@ -115,6 +116,39 @@ export function parseCard(text: string, file: string): Card {
     // oude tijdregistratie (timeLog/pomodoros) blijft als onbekend veld bewaard; een lopende timer niet
     extra: pickExtra(data, [...CARD_KEYS, 'timerStart', 'timerMode'])
   }
+}
+
+/**
+ * Mijn dag per persoon: `planned: { Joris: 2026-12-02 }` en `planOrder: { Joris: 1000 }`.
+ * De oude notatie (`planned: 2026-12-02`, `planOrder: 1000`) komt onder de lege naam ''.
+ */
+function parsePlan(rawPlanned: unknown, rawOrder: unknown): Pick<Card, 'planned' | 'planOrder'> {
+  const planned: Record<string, string> = {}
+  const planOrder: Record<string, number> = {}
+  if (isPlainObject(rawPlanned)) {
+    for (const [name, v] of Object.entries(rawPlanned)) {
+      const d = str(v)
+      if (d) planned[name] = d
+    }
+  } else if (str(rawPlanned)) planned[''] = str(rawPlanned)!
+  if (isPlainObject(rawOrder)) {
+    for (const [name, v] of Object.entries(rawOrder)) {
+      const n = num(v)
+      if (n !== undefined && planned[name]) planOrder[name] = n
+    }
+  } else if (num(rawOrder) !== undefined && planned['']) planOrder[''] = num(rawOrder)!
+  return {
+    planned: Object.keys(planned).length ? planned : undefined,
+    planOrder: Object.keys(planOrder).length ? planOrder : undefined
+  }
+}
+
+function serializePlan(card: Card): { planned?: Data; planOrder?: Data } {
+  const planned = card.planned && Object.keys(card.planned).length ? { ...card.planned } : undefined
+  if (!planned) return {}
+  const planOrder: Data = {}
+  for (const [name, v] of Object.entries(card.planOrder ?? {})) if (planned[name] !== undefined && v !== undefined) planOrder[name] = v
+  return { planned, planOrder }
 }
 
 function firstHeading(body: string): string | undefined {
@@ -134,8 +168,7 @@ export function serializeCard(card: Card): string {
     assignee: card.assignee,
     sprint: card.sprint,
     parent: card.parent,
-    planned: card.planned,
-    planOrder: card.planned ? card.planOrder : undefined,
+    ...serializePlan(card),
     cover: card.cover,
     attachments: card.attachments,
     history: card.history,
@@ -377,9 +410,17 @@ export function parseWorkspace(text: string): { settings: WorkspaceSettings; bod
     orgName: str(data.orgName) ?? '',
     orgColor: str(data.orgColor) ?? d.orgColor,
     orgIcon: str(data.orgIcon) ?? '',
-    pomodoroSound: data.pomodoroSound !== false
+    pomodoroSound: data.pomodoroSound !== false,
+    shared: data.shared === true || data.shared === 'true'
   }
   return { settings, body }
+}
+
+/** Alleen de persoonlijke instellingen (die bij een gedeelde organisatie per pc worden bewaard). */
+export function pickPersonal(settings: WorkspaceSettings): PersonalSettings {
+  const out = {} as Record<string, unknown>
+  for (const k of PERSONAL_SETTING_KEYS) out[k] = settings[k]
+  return out as unknown as PersonalSettings
 }
 
 /** Alleen bekende sneltoetsen; de oude standaard 6/7 (toen er nog een Statistiek-tab op 5 zat) schuift door naar 5/6. */
@@ -394,13 +435,29 @@ function parseShortcuts(raw: unknown): Record<string, string> {
   return out
 }
 
-export function serializeWorkspace(settings: WorkspaceSettings, body: string): string {
-  const { language: _l, ...rest } = settings
+/**
+ * workspace.md bevat alleen wat voor iedereen geldt (naam, kleur en icoon van de organisatie, gedeeld ja/nee).
+ * Persoonlijke instellingen staan per pc in config.json; alleen zonder die opslag (bv. in tests) komen ze hier.
+ */
+export function serializeWorkspace(settings: WorkspaceSettings, body: string, includePersonal = false): string {
+  const personal: Data = includePersonal
+    ? {
+        theme: settings.theme,
+        accent: settings.accent,
+        fontSize: settings.fontSize,
+        userName: settings.userName,
+        autoAssignMe: settings.autoAssignMe ? undefined : false,
+        shortcuts: settings.shortcuts,
+        pomodoroSound: settings.pomodoroSound ? undefined : false
+      }
+    : {}
   return joinFrontmatter(
     {
-      ...rest,
-      pomodoroSound: settings.pomodoroSound ? undefined : false,
-      autoAssignMe: settings.autoAssignMe ? undefined : false
+      ...personal,
+      orgName: settings.orgName,
+      orgColor: settings.orgColor,
+      orgIcon: settings.orgIcon,
+      shared: settings.shared ? true : undefined
     },
     body
   )
@@ -408,7 +465,7 @@ export function serializeWorkspace(settings: WorkspaceSettings, body: string): s
 
 export const WORKSPACE_README =
   '# Kanban-werkruimte\n\nDeze map wordt beheerd door **Kanban MD**. Alles is gewone Markdown:\n\n' +
-  '- `workspace.md` — app-instellingen (thema, sneltoetsen, …)\n' +
+  '- `workspace.md` — naam, kleur en icoon van de organisatie (je eigen instellingen staan op je eigen pc)\n' +
   '- `boards/<bord>/board.md` — kolommen, labels, team, contacten en bordnotities\n' +
   '- `boards/<bord>/cards/*.md` — één bestand per kaart\n' +
   '- `boards/<bord>/attachments/<kaart-id>/` — bijlagen\n' +

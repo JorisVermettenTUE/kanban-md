@@ -6,7 +6,7 @@ import { ContextMenu } from './ContextMenu'
 import { AssigneePicker } from './AssigneePicker'
 import { PRIORITY_META, textColorFor } from './ui'
 import { addToGoogle, addToOutlook } from '../calendar'
-import { todayIso } from '@shared/util'
+import { myPlan, todayIso } from '@shared/util'
 
 function plusDays(n: number): string {
   const d = new Date()
@@ -62,11 +62,9 @@ export function CardMenu(): JSX.Element | null {
       ) : (
         <>
           <button onClick={run(() => s.openCard(card.id))}>↗ Openen</button>
-          {card.planned === todayIso() ? (
-            <button onClick={run(() => patch({ planned: undefined, planOrder: undefined }, 'van mijn dag halen'))}>☀️ Van mijn dag halen</button>
-          ) : (
-            <button onClick={run(() => patch({ planned: todayIso(), planOrder: Date.now() }, 'op mijn dag zetten'))}>☀️ Op mijn dag zetten</button>
-          )}
+          <button onClick={run(() => void s.toggleMyDay(card.id))}>
+            ☀️ {myPlan(card, s.ws?.settings.userName ?? '')?.date === todayIso() ? 'Van mijn dag halen' : 'Op mijn dag zetten'}
+          </button>
 
           <div className="menu-section">Verplaatsen naar</div>
           <div className="menu-chips">

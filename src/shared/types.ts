@@ -100,10 +100,10 @@ export interface Card {
   cover?: string
   sprint?: string
   parent?: string
-  /** ingepland op "Mijn dag" voor deze datum (YYYY-MM-DD) */
-  planned?: string
-  /** volgorde binnen de dagplanning */
-  planOrder?: number
+  /** per persoon (naam → YYYY-MM-DD) ingepland op "Mijn dag"; de sleutel '' = zonder naam (oude notatie) */
+  planned?: Record<string, string>
+  /** per persoon de volgorde binnen de dagplanning */
+  planOrder?: Record<string, number>
   attachments: string[]
   history: ColumnVisit[]
   created: string
@@ -142,13 +142,33 @@ export interface WorkspaceSettings {
   orgIcon: string
   /** geluid + melding aan het eind van een focusronde of pauze */
   pomodoroSound: boolean
+  /** deze organisatie wordt met anderen gedeeld (via een gedeelde cloudmap) */
+  shared: boolean
 }
+
+/**
+ * Persoonlijke instellingen: per pc bewaard (config.json), niet in de werkmap.
+ * Zo heeft iedereen in een gedeelde map een eigen naam, thema en sneltoetsen.
+ */
+export const PERSONAL_SETTING_KEYS = ['userName', 'autoAssignMe', 'theme', 'accent', 'fontSize', 'shortcuts', 'pomodoroSound'] as const
+export type PersonalSettings = Pick<WorkspaceSettings, (typeof PERSONAL_SETTING_KEYS)[number]>
 
 export interface WorkspaceRef {
   path: string
   name: string
   color: string
   icon: string
+  shared?: boolean
+}
+
+/** Controle bij een gedeelde organisatie: staat de map in een cloudmap en overlapt hij met andere organisaties? */
+export interface ShareCheck {
+  /** 'OneDrive' | 'Google Drive' | 'Dropbox', of null als de map daar niet in lijkt te staan */
+  cloud: string | null
+  /** andere organisaties van jou die binnen deze map staan (worden dus mee gedeeld) */
+  inside: { name: string; path: string }[]
+  /** organisaties waar deze map zelf binnen staat */
+  around: { name: string; path: string }[]
 }
 
 /** Machine-instellingen (niet in de werkmap, want ze gelden voor deze pc) */
@@ -180,7 +200,7 @@ export interface CaptureContext {
 export interface MyDayItem {
   key: string
   wsPath: string
-  org: { name: string; color: string; icon: string }
+  org: { name: string; color: string; icon: string; shared?: boolean }
   board: { slug: string; title: string; icon?: string }
   kind: 'card' | 'event'
   id: string
@@ -323,7 +343,8 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     orgName: '',
     orgColor: '#5b6cff',
     orgIcon: '',
-    pomodoroSound: true
+    pomodoroSound: true,
+    shared: false
   }
 }
 
@@ -361,6 +382,7 @@ export interface Api {
     create(): Promise<WorkspaceInfo | null>
     saveSettings(settings: WorkspaceSettings): Promise<void>
     reveal(): Promise<void>
+    shareCheck(): Promise<ShareCheck>
   }
   boards: {
     create(title: string): Promise<BoardSummary>

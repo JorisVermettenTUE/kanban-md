@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, WorkspaceSettings } from '@shared/types'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { useStore } from '../store'
-import { ColorPicker, Modal, PRIORITY_META, textColorFor } from './ui'
+import { ColorPicker, Modal, PRIORITY_META, Switch, textColorFor } from './ui'
 import { OrgBadge } from './OrgSwitcher'
 import { eventToShortcut } from '../shortcuts'
 
@@ -143,6 +143,64 @@ function ShortcutsTab(): JSX.Element {
   )
 }
 
+/** Schakelaar "Gedeelde organisatie" met uitleg en controles (cloudmap, andere organisaties in dezelfde map). */
+function ShareSection(): JSX.Element {
+  const [s, set] = useWs()
+  const [check, setCheck] = useState<ShareCheck | null>(null)
+  useEffect(() => {
+    if (!s.shared) return
+    void window.api.workspace.shareCheck().then(setCheck, () => setCheck(null))
+  }, [s.shared])
+  return (
+    <div className="share-section">
+      <Switch
+        on={s.shared}
+        onChange={(on) => set({ shared: on })}
+        label="Gedeelde organisatie (samen met anderen)"
+        title="Zet aan als je deze organisatie via een gedeelde cloudmap met anderen deelt"
+      />
+      {!s.shared ? (
+        <p className="muted small">
+          Deel je deze organisatie met anderen via OneDrive, Google Drive of Dropbox? Zet dit dan aan. Iedereen houdt een eigen naam,
+          thema en Mijn dag. Je andere organisaties blijven gewoon van jou alleen.
+        </p>
+      ) : (
+        <div className="share-help">
+          <strong>Zo deel je deze organisatie</strong>
+          <ol>
+            <li>Zorg dat deze map in OneDrive (of Google Drive of Dropbox) staat.</li>
+            <li>
+              Klik in Verkenner met rechts op de map → <b>Delen</b> en nodig de anderen uit met bewerkrechten.
+            </li>
+            <li>
+              De anderen kiezen in OneDrive bij de gedeelde map <b>Snelkoppeling toevoegen aan Mijn bestanden</b>, installeren Kanban MD en
+              kiezen linksboven bij de organisaties <b>Bestaande map openen…</b>
+            </li>
+          </ol>
+          <button className="btn small" onClick={() => void window.api.workspace.reveal()}>
+            📂 Map openen in Verkenner
+          </button>
+          {check && !check.cloud && (
+            <p className="share-warn small">⚠ Deze map lijkt niet in OneDrive, Google Drive of Dropbox te staan, dus anderen kunnen hem nog niet zien.</p>
+          )}
+          {check?.cloud && <p className="muted small">✓ Deze map staat in {check.cloud}.</p>}
+          {check?.inside.map((o) => (
+            <p key={o.path} className="share-warn small">
+              ⚠ Je organisatie "{o.name}" staat binnen deze map en wordt dus ook gedeeld.
+            </p>
+          ))}
+          {check?.around.map((o) => (
+            <p key={o.path} className="share-warn small">
+              ⚠ Deze map staat binnen je organisatie "{o.name}". Deel alleen deze map, niet "{o.name}".
+            </p>
+          ))}
+          <p className="muted small">Je naam, thema, sneltoetsen en Mijn dag blijven van jou: die staan op deze pc, niet in de gedeelde map.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function GeneralTab(): JSX.Element {
   const [s, set] = useWs()
   const ws = useStore((st) => st.ws!)
@@ -158,7 +216,7 @@ function GeneralTab(): JSX.Element {
         <kbd>{s.shortcuts.switchOrg}</kbd>.
       </p>
       <div className="row">
-        <OrgBadge name={org || orgFallback} color={s.orgColor} icon={s.orgIcon} size={40} />
+        <OrgBadge name={org || orgFallback} color={s.orgColor} icon={s.orgIcon} shared={s.shared} size={40} />
         <label style={{ flex: 1 }}>
           Naam
           <input className="input" placeholder={orgFallback} value={org} onChange={(e) => setOrg(e.target.value)} onBlur={() => set({ orgName: org.trim() })} />
@@ -177,6 +235,7 @@ function GeneralTab(): JSX.Element {
           ))}
         </div>
       </div>
+      <ShareSection />
       <label>
         Jouw naam (voor opmerkingen en "aan mij toewijzen")
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => set({ userName: name.trim() })} />

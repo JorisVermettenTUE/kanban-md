@@ -37,7 +37,7 @@ export function Welcome(): JSX.Element {
             <h3>Jouw organisaties</h3>
             {recent.map((r) => (
               <button key={r.path} className="recent-item" onClick={() => void open(r.path)} title={r.path}>
-                <OrgBadge name={r.name} color={r.color} icon={r.icon} size={32} />
+                <OrgBadge name={r.name} color={r.color} icon={r.icon} shared={r.shared} size={32} />
                 <span className="org-item-text">
                   <span>{r.name}</span>
                   <span className="muted small">{r.path}</span>

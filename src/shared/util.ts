@@ -42,6 +42,45 @@ export function orderBetween(before?: number, after?: number): number {
   return (before + after) / 2
 }
 
+// ---------- Mijn dag: planning per persoon ----------
+
+interface Plannable {
+  planned?: Record<string, string>
+  planOrder?: Record<string, number>
+}
+
+/**
+ * Jouw planning op een kaart. Een planning zonder naam (oude notatie `planned: <datum>`,
+ * of gemaakt toen er nog geen naam was ingesteld) telt ook als die van jou.
+ */
+export function myPlan(card: Plannable, me: string): { date: string; order?: number } | undefined {
+  const key = card.planned?.[me] !== undefined ? me : card.planned?.[''] !== undefined ? '' : null
+  if (key === null) return undefined
+  return { date: card.planned![key], order: card.planOrder?.[key] }
+}
+
+/** Kaart met jouw planning gezet (datum) of weggehaald (null); die van anderen blijft staan. */
+export function withMyPlan<T extends Plannable>(card: T, me: string, date: string | null, order?: number): T {
+  const planned = { ...card.planned }
+  const planOrder = { ...card.planOrder }
+  // een planning zonder naam wordt nu van jou
+  delete planned['']
+  delete planOrder['']
+  if (date) {
+    planned[me] = date
+    if (order !== undefined) planOrder[me] = order
+    else delete planOrder[me]
+  } else {
+    delete planned[me]
+    delete planOrder[me]
+  }
+  return {
+    ...card,
+    planned: Object.keys(planned).length ? planned : undefined,
+    planOrder: Object.keys(planOrder).length ? planOrder : undefined
+  }
+}
+
 export function formatDuration(ms: number): string {
   const totalMin = Math.round(ms / 60000)
   const h = Math.floor(totalMin / 60)
