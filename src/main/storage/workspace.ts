@@ -38,6 +38,8 @@ export type WriteListener = (absPath: string) => void
 export interface PersonalStore {
   get(root: string): Promise<Partial<PersonalSettings> | undefined>
   set(root: string, values: PersonalSettings): Promise<void>
+  /** naam uit je profiel: die geldt in elke organisatie */
+  profileName?(): Promise<string | undefined>
 }
 
 async function exists(p: string): Promise<boolean> {
@@ -184,17 +186,21 @@ export class WorkspaceStore {
       this.wsBody = parsed.body || WORKSPACE_README
       settings = parsed.settings
     } catch {
-      return parseWorkspace('').settings
+      settings = parseWorkspace('').settings
     }
-    if (!settings.shared || !this.personal) return settings
-    const mine = (await this.personal.get(this.root)) ?? {}
-    const defaults = pickPersonal(defaultWorkspaceSettings())
-    return {
-      ...settings,
-      ...defaults,
-      ...mine,
-      shortcuts: { ...defaults.shortcuts, ...mine.shortcuts }
+    if (settings.shared && this.personal) {
+      const mine = (await this.personal.get(this.root)) ?? {}
+      const defaults = pickPersonal(defaultWorkspaceSettings())
+      settings = {
+        ...settings,
+        ...defaults,
+        ...mine,
+        shortcuts: { ...defaults.shortcuts, ...mine.shortcuts }
+      }
     }
+    // je profielnaam geldt in elke organisatie
+    const name = await this.personal?.profileName?.()
+    return name ? { ...settings, userName: name } : settings
   }
 
   async saveSettings(settings: WorkspaceSettings): Promise<void> {

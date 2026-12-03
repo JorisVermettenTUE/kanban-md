@@ -3,25 +3,23 @@ import type { BoardEvent, Contact, TeamMember } from '@shared/types'
 import { todayIso } from '@shared/util'
 import { countdown, EventEditor, KIND_META } from './DeadlinesView'
 import { useStore } from '../store'
-import { Avatar, ColorPicker, formatDate, hueFor, initials, Modal, SWATCHES } from '../components/ui'
+import { Avatar, formatDate, initials, Modal } from '../components/ui'
+import { defaultColor, PersonFields } from '../components/PersonFields'
 
-const ROLES = ['Projectleider', 'Ontwikkelaar', 'Ontwerper', 'Tester', 'Onderzoeker', 'Student', 'Begeleider', 'Docent', 'Opdrachtgever', 'Klant', 'Collega']
-
-// alleen heldere kleuren als standaard (geen grijs/zwart)
-const BRIGHT = SWATCHES.filter((c) => !['#8b93a7', '#7e868c', '#333333'].includes(c))
-function defaultColor(name: string): string {
-  return BRIGHT[hueFor(name) % BRIGHT.length]
-}
-
-type Editing = { kind: 'team' | 'contact'; index: number; person: TeamMember }
+/** profile = jijzelf: bewerken past je profiel aan (voor alle organisaties), niet te verwijderen */
+type Editing = { kind: 'team' | 'contact' | 'profile'; index: number; person: TeamMember }
 
 /** Team-tab: vooral contactgegevens. Teamleden kun je aan kaarten toewijzen, andere contacten niet. */
 export function TeamView(): JSX.Element {
   const board = useStore((s) => s.board)!
   const ws = useStore((s) => s.ws)!
-  const { saveMeta, updateCards, setFilter, setView, toast } = useStore.getState()
+  const profile = useStore((s) => s.profile)
+  const { saveMeta, updateCards, setFilter, setView, setModal, saveProfile, toast } = useStore.getState()
   const meta = board.meta
   const team = meta.team
+  const me = profile?.name ?? ''
+  // jij altijd bovenaan
+  const ordered = team.map((m, i) => ({ m, i })).sort((a, b) => Number(b.m.name === me) - Number(a.m.name === me))
   // zoekbalk bovenin: op naam, rol, e-mail, telefoon of notities
   const q = useStore((s) => s.filter.text ?? '').trim().toLowerCase()
   const hit = (p: { name: string; role?: string; email?: string; phone?: string; notes?: string }): boolean =>
@@ -141,7 +139,8 @@ export function TeamView(): JSX.Element {
         )}
       </div>
       <p className="muted small">
-        Alles staat alleen op jouw computer, in <code>board.md</code> van dit bord.
+        Staat in <code>board.md</code> van dit bord{ws.settings.shared ? ', dus je teamgenoten zien het ook' : ''}. Jij staat altijd in het team; je
+        eigen gegevens pas je aan in je profiel.
       </p>
 
       {/* ---------- Team ---------- */}
@@ -169,29 +168,34 @@ export function TeamView(): JSX.Element {
         {team.length === 0 ? (
           <div className="dl-empty small-empty">
             <p>Nog geen teamleden.</p>
-            {ws.settings.userName && (
-              <button className="btn" onClick={() => save({ team: [{ name: ws.settings.userName, color: defaultColor(ws.settings.userName) }] })}>
-                Mezelf toevoegen ({ws.settings.userName})
+            {!profile && (
+              <button className="btn" onClick={() => setModal('settings', 'profile')}>
+                👤 Maak je profiel aan (dan sta je in elk team)
               </button>
             )}
           </div>
         ) : (
           <div className="team-grid">
-            {team.map((m, i) => {
+            {ordered.map(({ m, i }) => {
               if (!hit(m)) return null
               const n = openCount(m.name)
+              const isMe = !!me && m.name === me
               return (
-                <div key={m.name} className="member-card" style={{ ['--member' as string]: m.color ?? defaultColor(m.name) }}>
+                <div key={m.name} className={`member-card ${isMe ? 'is-me' : ''}`} style={{ ['--member' as string]: m.color ?? defaultColor(m.name) }}>
                   <div className="member-head">
                     <Avatar name={m.name} size={44} />
                     <div className="member-id">
                       <div className="member-name">
                         {m.name}
-                        {m.name === ws.settings.userName && <span className="tag">ik</span>}
+                        {isMe && <span className="tag">ik</span>}
                       </div>
                       {m.role && <div className="muted small">{m.role}</div>}
                     </div>
-                    <button className="icon-btn" title="Bewerken" onClick={() => setEditing({ kind: 'team', index: i, person: m })}>
+                    <button
+                      className="icon-btn"
+                      title={isMe ? 'Je profiel bewerken (geldt voor al je organisaties)' : 'Bewerken'}
+                      onClick={() => setEditing(isMe ? { kind: 'profile', index: -1, person: profile ?? m } : { kind: 'team', index: i, person: m })}
+                    >
                       ✎
                     </button>
                   </div>
@@ -253,7 +257,7 @@ export function TeamView(): JSX.Element {
       {editing && (
         <PersonEditor
           editing={editing}
-          existing={(editing.kind === 'team' ? team : contacts).map((m) => m.name)}
+          existing={(editing.kind === 'contact' ? contacts : team).map((m) => m.name)}
           onClose={() => setEditing(null)}
           onDelete={() => {
             if (editing.kind === 'team') save({ team: team.filter((_, j) => j !== editing.index) })
@@ -262,7 +266,9 @@ export function TeamView(): JSX.Element {
             setEditing(null)
           }}
           onSave={(p) => {
-            if (editing.kind === 'contact') {
+            if (editing.kind === 'profile') {
+              void saveProfile(p).then((ok) => ok && toast('Profiel opgeslagen: bijgewerkt in al je organisaties'))
+            } else if (editing.kind === 'contact') {
               const { color: _c, ...contact } = p
               save({ contacts: editing.index < 0 ? [...contacts, contact] : contacts.map((x, j) => (j === editing.index ? contact : x)) })
               if (editing.index >= 0) renameInEvents(contacts[editing.index].name, contact.name)
@@ -286,12 +292,13 @@ export function TeamView(): JSX.Element {
 
 function PersonEditor(props: { editing: Editing; existing: string[]; onClose(): void; onSave(p: TeamMember): void; onDelete(): void }): JSX.Element {
   const { kind, index, person } = props.editing
-  const isNew = index < 0
+  const isNew = index < 0 && kind !== 'profile'
   const [p, setP] = useState<TeamMember>({ ...person })
   const name = p.name.trim()
   const duplicate = name !== person.name && props.existing.includes(name)
   const valid = !!name && !duplicate
   const clean = (v?: string): string | undefined => v?.trim() || undefined
+  const withColor = kind !== 'contact'
   const save = (): void => {
     if (!valid) return
     props.onSave({
@@ -300,62 +307,33 @@ function PersonEditor(props: { editing: Editing; existing: string[]; onClose(): 
       email: clean(p.email),
       phone: clean(p.phone),
       notes: clean(p.notes),
-      ...(kind === 'team' ? { color: p.color || defaultColor(name) } : {})
+      ...(withColor ? { color: p.color || defaultColor(name) } : {})
     })
   }
-  const title = kind === 'team' ? (isNew ? 'Teamlid toevoegen' : 'Teamlid bewerken') : isNew ? 'Contact toevoegen' : 'Contact bewerken'
+  const title =
+    kind === 'profile'
+      ? 'Je profiel'
+      : kind === 'team'
+        ? isNew
+          ? 'Teamlid toevoegen'
+          : 'Teamlid bewerken'
+        : isNew
+          ? 'Contact toevoegen'
+          : 'Contact bewerken'
   return (
     <Modal onClose={props.onClose} title={title}>
       <div className="modal-body form">
-        <div className="row">
-          {kind === 'team' && <Avatar name={name || '?'} size={44} color={p.color || (name ? defaultColor(name) : undefined)} />}
-          <label style={{ flex: 1 }}>
-            Naam
-            <input className="input" autoFocus value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && save()} />
-          </label>
-        </div>
+        {kind === 'profile' && <p className="muted small">Je profiel geldt voor al je organisaties: je staat ermee in het team van elk bord.</p>}
+        <PersonFields value={p} onChange={setP} onEnter={save} withColor={withColor} autoFocus />
         {duplicate && <div className="danger small">Deze naam bestaat al.</div>}
-        {kind === 'team' && !isNew && name && name !== person.name && (
-          <div className="muted small">Kaarten van {person.name} worden meegenomen naar de nieuwe naam.</div>
-        )}
-        <label>
-          Rol / functie
-          <input className="input" list="roles" value={p.role ?? ''} onChange={(e) => setP({ ...p, role: e.target.value })} />
-          <datalist id="roles">
-            {ROLES.map((r) => (
-              <option key={r} value={r} />
-            ))}
-          </datalist>
-        </label>
-        <div className="row">
-          <label style={{ flex: 1 }}>
-            E-mail
-            <input className="input" type="email" value={p.email ?? ''} onChange={(e) => setP({ ...p, email: e.target.value })} />
-          </label>
-          <label style={{ flex: 1 }}>
-            Telefoon
-            <input className="input" type="tel" value={p.phone ?? ''} onChange={(e) => setP({ ...p, phone: e.target.value })} placeholder="06 12345678" />
-          </label>
-        </div>
-        <label>
-          Notitie
-          <textarea
-            className="input"
-            rows={3}
-            value={p.notes ?? ''}
-            onChange={(e) => setP({ ...p, notes: e.target.value })}
-            placeholder="Bv. bereikbaarheid, kamernummer, voorkeur voor Teams…"
-          />
-        </label>
-        {kind === 'team' && (
-          <div>
-            <div className="prop-label">Kleur (op kaarten)</div>
-            <ColorPicker value={p.color} onChange={(v) => setP({ ...p, color: v || undefined })} />
+        {kind !== 'contact' && !isNew && name && name !== person.name && (
+          <div className="muted small">
+            Kaarten van {person.name} worden meegenomen naar de nieuwe naam{kind === 'profile' ? ', in al je organisaties' : ''}.
           </div>
         )}
       </div>
       <div className="modal-foot">
-        {!isNew && (
+        {!isNew && kind !== 'profile' && (
           <button className="btn danger" onClick={() => confirm(`${person.name} verwijderen?`) && props.onDelete()}>
             {kind === 'team' ? 'Uit team halen' : 'Verwijderen'}
           </button>

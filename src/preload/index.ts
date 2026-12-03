@@ -58,6 +58,10 @@ const api: Api = {
   shell: {
     openExternal: inv('shell:openExternal') as Api['shell']['openExternal']
   },
+  profile: {
+    get: inv('profile:get') as Api['profile']['get'],
+    save: inv('profile:save') as Api['profile']['save']
+  },
   app: {
     getPrefs: inv('app:getPrefs') as Api['app']['getPrefs'],
     setPrefs: inv('app:setPrefs') as Api['app']['setPrefs'],

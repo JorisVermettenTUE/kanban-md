@@ -9,6 +9,7 @@ import { boardToMarkdown } from './storage/exchange'
 import { personalStore, readConfig, readPrefs, updateConfig, writeConfig } from './config'
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, workspaceRefs } from './background'
 import { shareCheck } from './share'
+import { ensureMe } from './profile'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -222,7 +223,8 @@ function registerIpc(): void {
   h('ws:shareCheck', async () => shareCheck(need().root, await workspaceRefs()))
 
   h('board:create', (title: string) => need().createBoard(title))
-  h('board:load', (slug: string) => need().loadBoard(slug))
+  // bij het openen van een bord: jij staat altijd in het team
+  h('board:load', async (slug: string) => ensureMe(need(), await need().loadBoard(slug)))
   h('board:saveMeta', (meta: BoardMeta) => need().saveBoardMeta(meta))
   h('board:delete', (slug: string) => need().deleteBoard(slug))
   h('board:duplicate', (slug: string, withCards: boolean) => need().duplicateBoard(slug, withCards))

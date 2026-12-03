@@ -1,4 +1,5 @@
 // Kleine helpers die zowel main als renderer gebruiken.
+import type { BoardMeta, TeamMember } from './types'
 
 export function slugify(input: string, fallback = 'item'): string {
   const s = input
@@ -40,6 +41,41 @@ export function orderBetween(before?: number, after?: number): number {
   if (before === undefined) return (after as number) - 1000
   if (after === undefined) return before + 1000
   return (before + after) / 2
+}
+
+// ---------- Jouw profiel in het team ----------
+
+/** Alleen de ingevulde velden van een profiel/teamlid (lege velden weg). */
+export function cleanMember(p: TeamMember): TeamMember {
+  const out: TeamMember = { name: p.name.trim() }
+  for (const k of ['role', 'email', 'phone', 'notes', 'color'] as const) {
+    const v = p[k]?.trim()
+    if (v) out[k] = v
+  }
+  return out
+}
+
+function sameMember(a: TeamMember, b: TeamMember): boolean {
+  const x = cleanMember(a)
+  const y = cleanMember(b)
+  return (['name', 'role', 'email', 'phone', 'notes', 'color'] as const).every((k) => x[k] === y[k])
+}
+
+/**
+ * Bord met jou in het team, met de gegevens uit je profiel. Geeft hetzelfde object terug als er niets verandert.
+ * `oldName`: je vorige naam (na hernoemen); die vermelding wordt vervangen.
+ */
+export function withMember(meta: BoardMeta, me: TeamMember, oldName?: string): BoardMeta {
+  const entry = cleanMember(me)
+  if (!entry.name) return meta
+  let team = meta.team
+  if (oldName && oldName !== entry.name && team.some((m) => m.name === oldName)) {
+    team = team.some((m) => m.name === entry.name) ? team.filter((m) => m.name !== oldName) : team.map((m) => (m.name === oldName ? entry : m))
+  }
+  const i = team.findIndex((m) => m.name === entry.name)
+  if (i < 0) team = [entry, ...team]
+  else if (!sameMember(team[i], entry)) team = team.map((m, j) => (j === i ? entry : m))
+  return team === meta.team ? meta : { ...meta, team }
 }
 
 // ---------- Mijn dag: planning per persoon ----------

@@ -13,6 +13,13 @@ buiten de app, dan werkt het bord live bij.
 - Een aparte werkruimte per organisatie, bijvoorbeeld Werk, TU/e of Persoonlijk. Elke werkruimte is een eigen map met eigen borden.
 - Wisselen gaat linksboven in de zijbalk of met **Ctrl+O**. Elke organisatie heeft een eigen naam, kleur en icoon.
 
+**👤 Je profiel**
+- Eén profiel voor al je organisaties: naam, rol, e-mail, telefoon, notitie en kleur (Instellingen → **Profiel**). Je maakt het
+  één keer aan; bestaat er al een naam en teamkaart van je, dan neemt de app die over.
+- Je staat met je profiel in het team van elk bord, bovenaan met "ik", en je kunt jezelf er niet uit halen.
+- Pas je je profiel aan, dan wordt het overal bijgewerkt. Verander je je naam, dan gaan je kaarten, afspraken en Mijn dag mee.
+- Je profiel staat op je eigen pc (`config.json` in de app-gegevens).
+
 **Borden & kolommen**
 - Meerdere borden per werkmap, met een eigen icoon, achtergrondkleur of achtergrondafbeelding
 - Kolommen toevoegen, hernoemen, kleuren, slepen, inklappen en sorteren
@@ -92,8 +99,8 @@ genoeg. Elke kaart is een eigen bestand en de app ziet wijzigingen van anderen v
    Zet hem daarna in Verkenner op **Altijd behouden op dit apparaat**.
 2. Installeer Kanban MD (de installer uit `npm run dist`, bijvoorbeeld via een gedeelde map). Windows waarschuwt omdat de installer
    niet ondertekend is: kies **Meer info → Toch uitvoeren**.
-3. Kies linksboven bij de organisaties **Bestaande map openen…** en open de gedeelde map. De app vraagt je naam; gebruik
-   dezelfde naam als in de Team-tab van de borden.
+3. Maak je profiel aan (de app vraagt erom bij de eerste start) en kies linksboven bij de organisaties **Bestaande map openen…**
+   om de gedeelde map te openen. Je komt dan vanzelf in het team van elk bord.
 
 Google Drive (15 GB gratis, zet de map op *offline beschikbaar*) en Dropbox (2 GB gratis) werken op dezelfde manier.
 Gebruik wel allemaal hetzelfde soort account: delen tussen een persoonlijk Microsoft-account en een werk- of TU/e-account
@@ -103,8 +110,8 @@ synchroniseert vaak niet naar de pc. Werk- en schoolaccounts kunnen delen met me
 - Alleen de map die je deelt is zichtbaar voor anderen. Je andere organisaties blijven gewoon van jou.
 - Zet een persoonlijke organisatie nooit binnen de gedeelde map, en ook niet andersom.
 - Je lijst met organisaties, Mijn dag over alle organisaties en Snel vastleggen bestaan alleen op je eigen pc.
-- Bij een gedeelde organisatie staan je naam, thema, sneltoetsen en geluid op je eigen pc (`config.json` in de app-gegevens),
-  niet in `workspace.md`. Zet je delen weer uit, dan gaan ze terug in `workspace.md`.
+- Je profiel staat op je eigen pc. Bij een gedeelde organisatie staan ook je thema, sneltoetsen en geluid op je eigen pc
+  (`config.json` in de app-gegevens), niet in `workspace.md`. Zet je delen weer uit, dan gaan ze terug in `workspace.md`.
 - Wat je op je dag zet, staat als `planned: { Joris: … }` in het kaartbestand. Anderen zien dat niet in de app, wel als ze het
   bestand zelf openen.
 

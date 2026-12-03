@@ -2,12 +2,13 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
-import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, WorkspaceRef } from '@shared/types'
+import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, TeamMember, WorkspaceRef } from '@shared/types'
 import { checklistStats } from '@shared/body'
 import { myPlan, todayIso, withMyPlan } from '@shared/util'
 import { WorkspaceStore } from './storage/workspace'
 import { parseWorkspace } from './storage/markdown'
 import { personalStore, readConfig, readPrefs, updateConfig } from './config'
+import { getProfile, saveProfile } from './profile'
 
 export interface BackgroundDeps {
   getWin(): BrowserWindow | null
@@ -280,6 +281,9 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
   const h = <A extends unknown[], R>(channel: string, fn: (...args: A) => Promise<R> | R): void => {
     ipcMain.handle(channel, (_e, ...args) => fn(...(args as A)))
   }
+
+  h('profile:get', () => getProfile(storeFor))
+  h('profile:save', async (p: TeamMember) => saveProfile(p, storeFor, (await readConfig()).recent))
 
   h('app:getPrefs', () => readPrefs())
   h('app:setPrefs', async (p: AppPrefs) => {

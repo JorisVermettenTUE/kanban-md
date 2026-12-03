@@ -8,6 +8,7 @@ import type {
   DeletedCard,
   MyDayItem,
   Sprint,
+  TeamMember,
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
@@ -54,8 +55,11 @@ interface State {
   settingsTab: string
   undoStack: UndoEntry[]
   toasts: Toast[]
+  /** jouw profiel (voor alle organisaties); null = nog niet aangemaakt */
+  profile: TeamMember | null
 
   init(): Promise<void>
+  saveProfile(p: TeamMember): Promise<boolean>
   pickWorkspace(): Promise<void>
   createWorkspace(): Promise<void>
   openWorkspace(path: string): Promise<void>
@@ -185,6 +189,7 @@ export const useStore = create<State>((set, get) => {
     settingsTab: 'look',
     undoStack: [],
     toasts: [],
+    profile: null,
 
     async init() {
       unsubscribe?.()
@@ -194,11 +199,25 @@ export const useStore = create<State>((set, get) => {
         else void get().refreshWorkspace()
       })
       try {
+        // eerst je profiel (en eenmalig overnemen uit je bestaande naam), zodat je meteen in het team staat
+        set({ profile: await api.profile.get() })
         await afterOpen(await api.workspace.current())
       } catch (e) {
         fail(e)
       }
       set({ loading: false })
+    },
+
+    async saveProfile(p) {
+      try {
+        await api.profile.save(p)
+        set({ profile: await api.profile.get() })
+        await get().refreshWorkspace()
+        return true
+      } catch (e) {
+        fail(e)
+        return false
+      }
     },
 
     async pickWorkspace() {

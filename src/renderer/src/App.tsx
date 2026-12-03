@@ -16,7 +16,7 @@ import { CardDetail } from './components/CardDetail'
 import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
 import { ArchiveModal } from './components/ArchiveModal'
-import { NamePrompt } from './components/NamePrompt'
+import { ProfilePrompt } from './components/ProfilePrompt'
 import { Toasts } from './components/ui'
 import { moveSelectedCard, moveSelection } from './nav'
 import { isTyping, matches } from './shortcuts'
@@ -135,9 +135,9 @@ function useShortcuts(): void {
 }
 
 export default function App(): JSX.Element {
-  const { ws, loading, board, view, openCardId, modal, init, focusOpen, myDay } = useStore()
-  // "Later" bij de naamvraag geldt per werkruimte, tot de app opnieuw start
-  const [nameLater, setNameLater] = useState<Set<string>>(new Set())
+  const { ws, loading, board, view, openCardId, modal, init, focusOpen, myDay, profile } = useStore()
+  // "Later" bij het profiel aanmaken geldt tot de app opnieuw start
+  const [profileLater, setProfileLater] = useState(false)
   useFocusEngine()
   useTheme(ws?.settings)
   useShortcuts()
@@ -186,9 +186,7 @@ export default function App(): JSX.Element {
       {modal === 'palette' && <CommandPalette />}
       {modal === 'archive' && <ArchiveModal />}
       {focusOpen && <FocusMode />}
-      {ws.settings.shared && !ws.settings.userName && !modal && !nameLater.has(ws.path) && (
-        <NamePrompt onLater={() => setNameLater((s) => new Set(s).add(ws.path))} />
-      )}
+      {!profile && !modal && !profileLater && <ProfilePrompt onLater={() => setProfileLater(true)} />}
       <FocusMini />
       <CardMenu />
       <Toasts />

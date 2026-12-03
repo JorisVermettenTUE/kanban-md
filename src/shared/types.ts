@@ -424,6 +424,11 @@ export interface Api {
   shell: {
     openExternal(url: string): Promise<void>
   }
+  /** jouw profiel: één keer per pc, geldt voor alle organisaties (je staat ermee in elk team) */
+  profile: {
+    get(): Promise<TeamMember | null>
+    save(p: TeamMember): Promise<void>
+  }
   app: {
     getPrefs(): Promise<AppPrefs>
     setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>

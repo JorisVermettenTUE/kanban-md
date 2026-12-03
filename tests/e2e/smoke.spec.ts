@@ -11,6 +11,8 @@ let userData: string
 test.beforeAll(async () => {
   ws = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-'))
   userData = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-ud-'))
+  // een bestaand profiel, zodat de vraag "Maak je profiel" de andere tests niet blokkeert
+  await fs.writeFile(path.join(userData, 'config.json'), JSON.stringify({ recent: [], profile: { name: 'Tester', color: '#22c55e' } }))
   app = await electron.launch({
     args: [path.join(__dirname, '../..')],
     env: { ...process.env, KANBAN_WORKSPACE: ws, KANBAN_USER_DATA: userData }
@@ -620,7 +622,7 @@ test('zoeken en filters per tab: alleen waar het zin heeft', async () => {
   await expect(search).toBeVisible()
 })
 
-test('gedeelde organisatie: schakelaar, 👥, naam vragen en eigen instellingen per pc', async () => {
+test('gedeelde organisatie: schakelaar, 👥 en eigen instellingen per pc', async () => {
   const wsFile = path.join(ws, 'workspace.md')
   await page.keyboard.press('Control+,')
   await page.locator('.settings-nav .board-link', { hasText: 'Algemeen' }).click()
@@ -636,26 +638,59 @@ test('gedeelde organisatie: schakelaar, 👥, naam vragen en eigen instellingen 
   await page.keyboard.press('Escape')
   await expect(page.locator('.org-current .org-shared')).toBeVisible()
 
-  // naam leegmaken (als op een nieuwe pc) → de app vraagt je naam
+  // je eigen instellingen staan op deze pc
   const cfgFile = path.join(userData, 'config.json')
-  const cfg = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
-  for (const k of Object.keys(cfg.personal)) cfg.personal[k].userName = ''
-  await fs.writeFile(cfgFile, JSON.stringify(cfg))
-  await fs.appendFile(wsFile, '\n') // laat de app de werkruimte opnieuw inlezen
-  const prompt = page.locator('.name-prompt')
-  await expect(prompt).toBeVisible({ timeout: 10_000 })
-  await prompt.locator('input').fill('Sanne')
-  await prompt.locator('.btn.primary').click()
-  await expect(prompt).toHaveCount(0)
-  await expect.poll(async () => JSON.stringify(JSON.parse(await fs.readFile(cfgFile, 'utf8')).personal)).toContain('Sanne')
-  expect(await fs.readFile(wsFile, 'utf8')).not.toContain('Sanne')
+  expect(Object.keys(JSON.parse(await fs.readFile(cfgFile, 'utf8')).personal ?? {})).toHaveLength(1)
 
   // weer uitzetten: alles terug in workspace.md
   await page.keyboard.press('Control+,')
   await page.locator('.settings-nav .board-link', { hasText: 'Algemeen' }).click()
   await page.locator('.share-section .switch').click()
-  await expect.poll(async () => (await fs.readFile(wsFile, 'utf8')).includes('userName: Sanne')).toBe(true)
+  await expect.poll(async () => (await fs.readFile(wsFile, 'utf8')).includes('userName: Tester')).toBe(true)
   expect(await fs.readFile(wsFile, 'utf8')).not.toContain('shared')
   await page.keyboard.press('Escape')
   await expect(page.locator('.org-current .org-shared')).toHaveCount(0)
+})
+
+test('team: jij staat er altijd in (bovenaan, niet te verwijderen) en je profiel geldt overal', async () => {
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  const me = page.locator('.member-card.is-me')
+  await expect(me).toContainText('Tester')
+  await expect(me.locator('.tag', { hasText: 'ik' })).toBeVisible()
+  await expect(page.locator('.member-card').first()).toHaveClass(/is-me/)
+  // bewerken = je profiel, zonder "Uit team halen"
+  await me.locator('.icon-btn', { hasText: '✎' }).click()
+  const modal = page.locator('.modal', { hasText: 'Je profiel' })
+  await expect(modal).toBeVisible()
+  await expect(modal.locator('button', { hasText: 'Uit team halen' })).toHaveCount(0)
+  await modal.locator('label', { hasText: 'Rol' }).locator('input').fill('Projectleider')
+  await modal.locator('.btn.primary').click()
+  await expect(me).toContainText('Projectleider')
+  await page.screenshot({ path: 'test-results/team-ik.png' })
+  // in het profiel (op deze pc) en op elk bord bijgewerkt
+  await expect.poll(async () => JSON.parse(await fs.readFile(path.join(userData, 'config.json'), 'utf8')).profile.role).toBe('Projectleider')
+  for (const slug of await fs.readdir(path.join(ws, 'boards'))) {
+    await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', slug, 'board.md'), 'utf8')).includes('role: Projectleider')).toBe(true)
+  }
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+})
+
+test('profiel eenmalig aanmaken (nieuwe pc)', async () => {
+  // geen profiel en geen naam in de werkruimte: niets om over te nemen
+  const cfgFile = path.join(userData, 'config.json')
+  const cfg = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
+  delete cfg.profile
+  await fs.writeFile(cfgFile, JSON.stringify(cfg))
+  const wsFile = path.join(ws, 'workspace.md')
+  await fs.writeFile(wsFile, (await fs.readFile(wsFile, 'utf8')).replace(/^userName:.*\r?\n/m, ''))
+  await page.reload()
+  const prompt = page.locator('.profile-prompt')
+  await expect(prompt).toBeVisible({ timeout: 10_000 })
+  await page.screenshot({ path: 'test-results/profiel-aanmaken.png' })
+  await prompt.locator('input').first().fill('Sanne')
+  await prompt.locator('.btn.primary').click()
+  await expect(prompt).toHaveCount(0)
+  await expect.poll(async () => JSON.parse(await fs.readFile(cfgFile, 'utf8')).profile?.name).toBe('Sanne')
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  await expect(page.locator('.member-card.is-me')).toContainText('Sanne')
 })

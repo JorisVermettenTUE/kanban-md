@@ -17,7 +17,8 @@ import { PersonalStore, WorkspaceStore, uniqueName } from '../src/main/storage/w
 import { boardToMarkdown } from '../src/main/storage/exchange'
 import { cloudServiceFor, shareCheck } from '../src/main/share'
 import { addChecklistItem, addComment, checklistStats, splitBody, toggleChecklistItem } from '../src/shared/body'
-import { myPlan, orderBetween, slugify, withMyPlan } from '../src/shared/util'
+import { myPlan, orderBetween, slugify, withMember, withMyPlan } from '../src/shared/util'
+import type { BoardMeta } from '../src/shared/types'
 
 describe('frontmatter', () => {
   it('splitst frontmatter en body', () => {
@@ -480,6 +481,41 @@ describe('gedeelde organisatie', () => {
     expect(check.cloud).toBe('OneDrive')
     expect(check.inside.map((o) => o.name)).toEqual(['Privé'])
     expect(check.around.map((o) => o.name)).toEqual(['Alles'])
+  })
+})
+
+describe('jouw profiel in het team', () => {
+  const meta = (): BoardMeta => ({ ...newBoardMeta('b', 'Bord'), team: [{ name: 'Sanne', role: 'Ontwerper' }] })
+
+  it('zet jou bovenaan in het team, met je profielgegevens', () => {
+    const m = meta()
+    const out = withMember(m, { name: 'Joris', role: 'Projectleider', email: ' ', color: '#22c55e' })
+    expect(out.team).toEqual([{ name: 'Joris', role: 'Projectleider', color: '#22c55e' }, { name: 'Sanne', role: 'Ontwerper' }])
+    // niets veranderd: hetzelfde object (dan wordt board.md niet opnieuw geschreven)
+    expect(withMember(out, { name: 'Joris', role: 'Projectleider', color: '#22c55e' })).toBe(out)
+  })
+
+  it('werkt je gegevens bij en vervangt je oude naam na hernoemen', () => {
+    const m = withMember(meta(), { name: 'Joris' })
+    const updated = withMember(m, { name: 'Joris', phone: '0612345678' })
+    expect(updated.team[0]).toEqual({ name: 'Joris', phone: '0612345678' })
+    const renamed = withMember(updated, { name: 'Joris V.' }, 'Joris')
+    expect(renamed.team.map((t) => t.name)).toEqual(['Joris V.', 'Sanne'])
+  })
+
+  it('je profielnaam geldt in elke organisatie', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-profile-'))
+    try {
+      const store = new WorkspaceStore(dir, undefined, {
+        get: async () => undefined,
+        set: async () => undefined,
+        profileName: async () => 'Joris'
+      })
+      await store.init()
+      expect((await store.readSettings()).userName).toBe('Joris')
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

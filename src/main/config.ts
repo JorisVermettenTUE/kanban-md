@@ -2,7 +2,7 @@
 import { app } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
-import type { AppPrefs, PersonalSettings } from '@shared/types'
+import type { AppPrefs, PersonalSettings, TeamMember } from '@shared/types'
 import type { PersonalStore } from './storage/workspace'
 
 export interface AppConfig {
@@ -14,6 +14,8 @@ export interface AppConfig {
   trayHintShown?: boolean
   /** jouw instellingen (naam, thema, …) per gedeelde werkruimte, sleutel = pad van de map */
   personal?: Record<string, Partial<PersonalSettings>>
+  /** jouw profiel (naam, rol, contactgegevens, kleur) voor alle organisaties */
+  profile?: TeamMember
 }
 
 export const DEFAULT_PREFS: AppPrefs = {
@@ -63,5 +65,8 @@ export const personalStore: PersonalStore = {
     await updateConfig((c) => {
       c.personal = { ...c.personal, [wsKey(root)]: values }
     })
+  },
+  async profileName() {
+    return (await readConfig()).profile?.name || undefined
   }
 }

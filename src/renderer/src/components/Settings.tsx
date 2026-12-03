@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, WorkspaceSettings } from '@shared/types'
+import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, TeamMember, WorkspaceSettings } from '@shared/types'
 import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
+import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, Switch, textColorFor } from './ui'
 import { OrgBadge } from './OrgSwitcher'
+import { defaultColor, PersonFields } from './PersonFields'
 import { eventToShortcut } from '../shortcuts'
 
 const WS_TABS = [
@@ -25,6 +27,10 @@ export function Settings(): JSX.Element {
     <Modal onClose={() => setModal(null)} wide title="Instellingen">
       <div className="settings">
         <nav className="settings-nav">
+          <div className="sidebar-section">Jij</div>
+          <button className={`board-link ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>
+            👤 Profiel
+          </button>
           <div className="sidebar-section">Werkruimte</div>
           {WS_TABS.map(([id, label]) => (
             <button key={id} className={`board-link ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
@@ -43,6 +49,7 @@ export function Settings(): JSX.Element {
           )}
         </nav>
         <div className="settings-body">
+          {tab === 'profile' && <ProfileTab />}
           {tab === 'look' && <LookTab />}
           {tab === 'shortcuts' && <ShortcutsTab />}
           {tab === 'general' && <GeneralTab />}
@@ -143,6 +150,43 @@ function ShortcutsTab(): JSX.Element {
   )
 }
 
+/** Jouw profiel: één keer, voor al je organisaties. Je staat ermee in het team van elk bord. */
+function ProfileTab(): JSX.Element {
+  const profile = useStore((s) => s.profile)
+  const saveProfile = useStore((s) => s.saveProfile)
+  const toast = useStore((s) => s.toast)
+  const [p, setP] = useState<TeamMember>(profile ?? { name: '' })
+  const name = p.name.trim()
+  const changed = JSON.stringify(cleanMember(p)) !== JSON.stringify(profile ? cleanMember(profile) : { name: '' })
+  const save = async (): Promise<void> => {
+    if (!name || !changed) return
+    const next = { ...p, color: p.color || defaultColor(name) }
+    if (await saveProfile(next)) {
+      setP(next)
+      toast('Profiel opgeslagen: bijgewerkt in al je organisaties')
+    }
+  }
+  return (
+    <div className="form profile-tab">
+      <h3>Je profiel</h3>
+      <p className="muted small">
+        Eén profiel voor al je organisaties. Je staat ermee in het team van elk bord (bovenaan, en je kunt jezelf er niet uit halen). Je
+        naam staat bij je opmerkingen en bepaalt wat "van mij" is in Mijn dag. Je profiel staat op deze pc.
+      </p>
+      <PersonFields value={p} onChange={setP} onEnter={() => void save()} withColor />
+      {profile && name && name !== profile.name && (
+        <p className="muted small">Je kaarten, afspraken en Mijn dag gaan mee naar de nieuwe naam, in al je organisaties.</p>
+      )}
+      <div className="row">
+        <span className="spacer" />
+        <button className="btn primary" disabled={!name || !changed} onClick={() => void save()}>
+          {profile ? 'Opslaan' : 'Profiel aanmaken'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** Schakelaar "Gedeelde organisatie" met uitleg en controles (cloudmap, andere organisaties in dezelfde map). */
 function ShareSection(): JSX.Element {
   const [s, set] = useWs()
@@ -194,7 +238,7 @@ function ShareSection(): JSX.Element {
               ⚠ Deze map staat binnen je organisatie "{o.name}". Deel alleen deze map, niet "{o.name}".
             </p>
           ))}
-          <p className="muted small">Je naam, thema, sneltoetsen en Mijn dag blijven van jou: die staan op deze pc, niet in de gedeelde map.</p>
+          <p className="muted small">Je profiel, thema, sneltoetsen en Mijn dag blijven van jou: die staan op deze pc, niet in de gedeelde map.</p>
         </div>
       )}
     </div>
@@ -205,7 +249,6 @@ function GeneralTab(): JSX.Element {
   const [s, set] = useWs()
   const ws = useStore((st) => st.ws!)
   const closeWorkspace = useStore((st) => st.closeWorkspace)
-  const [name, setName] = useState(s.userName)
   const [org, setOrg] = useState(s.orgName)
   const orgFallback = ws.path.split(/[\\/]/).pop() ?? ''
   return (
@@ -236,14 +279,13 @@ function GeneralTab(): JSX.Element {
         </div>
       </div>
       <ShareSection />
-      <label>
-        Jouw naam (voor opmerkingen en "aan mij toewijzen")
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => set({ userName: name.trim() })} />
-      </label>
       <label className="check-row">
         <input type="checkbox" checked={s.autoAssignMe} onChange={(e) => set({ autoAssignMe: e.target.checked })} />
-        Nieuwe kaarten automatisch aan mij toewijzen{name.trim() ? ` (${name.trim()})` : ' (vul eerst je naam in)'}
+        Nieuwe kaarten automatisch aan mij toewijzen{s.userName ? ` (${s.userName})` : ' (maak eerst je profiel aan)'}
       </label>
+      <p className="muted small">
+        Je naam en gegevens staan in je profiel (bovenaan bij <b>👤 Profiel</b>) en gelden voor al je organisaties.
+      </p>
       <BackgroundPrefs />
       <h3>Focus</h3>
       <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een focusronde of pauze</label>

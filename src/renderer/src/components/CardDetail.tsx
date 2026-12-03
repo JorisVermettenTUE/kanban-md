@@ -416,7 +416,7 @@ export function CardDetail(): JSX.Element | null {
               <textarea
                 className="input"
                 rows={2}
-                placeholder={userName ? `Opmerking als ${userName}… (Ctrl+Enter)` : 'Opmerking… (stel je naam in bij Instellingen) (Ctrl+Enter)'}
+                placeholder={userName ? `Opmerking als ${userName}… (Ctrl+Enter)` : 'Opmerking… (maak je profiel aan bij Instellingen → Profiel) (Ctrl+Enter)'}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 onKeyDown={(e) => {
