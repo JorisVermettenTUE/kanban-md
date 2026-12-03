@@ -9,6 +9,8 @@ buiten de app, dan werkt het bord live bij.
 
 **⬇ [Download de nieuwste versie](https://github.com/JorisVermettenTUE/kanban-md/releases/latest)**: gratis, voor Windows 10 en 11 (64-bit).
 
+**📖 [Korte handleiding met plaatjes](HANDLEIDING.md)**: installeren en de eerste stappen.
+
 > **Belangrijk: al je borden komen in een map die je zelf kiest.** De app heeft geen account en geen server. Maak daarom
 > eerst een **nieuwe, lege map**, bijvoorbeeld `Documenten\Kanban\Werk`, en kies die in de app. Alles wat je maakt
 > (borden, kaarten, bijlagen) staat daarna als gewone bestanden in die map. Wil je een back-up? Kopieer die map, of zet hem

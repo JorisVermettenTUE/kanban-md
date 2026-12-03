@@ -1,0 +1,80 @@
+# Kanban MD: korte handleiding
+
+Kanban MD is een gratis takenbord voor Windows. Je zet je taken als kaartjes in kolommen (*Te doen → Bezig → Review → Klaar*)
+en schuift ze door als je verder komt. Er is geen account en geen internet nodig: **alles staat in een map op je eigen pc.**
+
+---
+
+## 1. Installeren
+
+1. Download **`Kanban-MD-Setup-….exe`** via deze link: **[nieuwste versie](https://github.com/JorisVermettenTUE/kanban-md/releases/latest)**
+   (onder *Assets*).
+   - Zegt je browser dat het bestand "niet vaak wordt gedownload"? Kies **⋯ → Behouden** (Edge) of **Toch downloaden** (Chrome).
+2. Open het bestand. Windows zegt waarschijnlijk **"Windows heeft uw pc beschermd"**. Dat is normaal: het programma is niet
+   betaald ondertekend. Klik op **Meer informatie** en dan op **Toch uitvoeren**.
+3. Kies **Alleen voor mij** en klik door tot **Installeren**. Je krijgt een snelkoppeling op je bureaublad.
+
+## 2. Maak eerst een lege map ⚠️
+
+**Dit is het belangrijkste om te weten.** De app bewaart al je borden en kaarten in een map die **jij zelf aanmaakt**.
+
+- Maak in Verkenner een **nieuwe, lege map**, bijvoorbeeld `Documenten\Kanban\Werk`.
+- Kies **niet** je hele `Documenten`-map of een map waar al andere bestanden in staan.
+- Alles wat je in de app maakt, komt in die map. **Back-up nodig?** Kopieer de map. **Map weggegooid?** Dan zijn je borden ook weg.
+- Wil je je borden op meer plekken hebben of veilig bewaren? Zet de map in **OneDrive**.
+
+## 3. De eerste keer openen
+
+**a. Maak je profiel.** Klik rechtsboven op **Maak je profiel** en vul je naam in. Een foto en kleur mogen ook, maar hoeven niet.
+
+<img src="docs/handleiding/1-startscherm.png" alt="Startscherm bij de eerste keer" width="720">
+
+**b. Klik op ＋ Organisatie toevoegen** en kies de lege map uit stap 2. Geef hem een naam (bijvoorbeeld *Werk*), een kleur en
+een icoon. Sluit het venster met het kruisje.
+
+<img src="docs/handleiding/3-organisatie.png" alt="Naam, kleur en icoon van de organisatie" width="720">
+
+Je krijgt meteen een voorbeeldbord met een paar uitlegkaartjes. Die kun je gewoon weggooien.
+
+## 4. Werken met je bord
+
+<img src="docs/handleiding/4-bord.png" alt="Een bord met kaarten" width="720">
+
+- **Nieuwe kaart:** klik op **＋ Kaart toevoegen** onder een kolom (of druk op **N**) en typ een titel.
+- **Kaart verplaatsen:** sleep hem naar een andere kolom.
+- **Kaart openen:** klik erop. Je kunt dan een beschrijving, checklist, deadline (met knopjes *Vandaag / Morgen / Over 1 week*),
+  prioriteit, labels en bijlagen toevoegen. Alles wordt vanzelf opgeslagen.
+- **Snelle acties:** klik met **rechts** op een kaart om hem te verplaatsen, een deadline of prioriteit te kiezen, of hem te
+  archiveren of te verwijderen.
+- **Nieuw bord:** links op **＋ Nieuw bord**.
+
+<img src="docs/handleiding/5-kaart.png" alt="Een geopende kaart" width="720">
+
+## 5. Handig om te weten
+
+| Wat | Hoe |
+| --- | --- |
+| Je planning voor vandaag | **☀️ Mijn dag** links in het menu |
+| Snel iets vastleggen, ook als de app op de achtergrond staat | **Ctrl + Alt + K** |
+| Iets ongedaan maken | **Ctrl + Z** |
+| Zoeken naar een kaart of actie | **Ctrl + K** |
+| Licht of donker | het zonnetje/maantje linksboven, of **Ctrl + Shift + L** |
+| Werk, studie en privé gescheiden | maak per onderdeel een eigen lege map en voeg die toe als organisatie; wisselen doe je linksboven |
+| Profiel aanpassen | **⇄ Startscherm** (links onderin) → je naam rechtsboven |
+
+## 6. Samen met anderen in hetzelfde bord
+
+Dat kan gratis via een gedeelde map in **OneDrive**, **Google Drive** of **Dropbox**:
+
+- **Krijg je een gedeelde map van iemand?** Open de uitnodiging, kies in OneDrive **Snelkoppeling toevoegen aan Mijn bestanden**
+  en klik in de app op **＋ Organisatie toevoegen**. Kies daar die gedeelde map. Je staat dan vanzelf in het team.
+- **Wil je zelf iets delen?** Zet je organisatiemap in OneDrive, zet in de app **Instellingen → Algemeen → Gedeelde organisatie**
+  aan en deel de map in Verkenner (rechtsklik → **Delen**).
+
+Meer uitleg staat in de [README](README.md#samen-werken).
+
+## 7. Bijwerken en verwijderen
+
+- **Nieuwe versie?** Download de nieuwe installer via dezelfde link en installeer hem over de oude heen. Je borden blijven staan.
+- **Verwijderen?** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je map met borden blijft bestaan; die gooi
+  je zelf weg als je hem niet meer nodig hebt.
