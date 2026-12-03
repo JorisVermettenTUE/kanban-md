@@ -244,6 +244,7 @@ npm run dev          # app starten met hot reload
 npm test             # unit tests (opslaglaag)
 npm run test:e2e     # end-to-end test met de echte Electron-app
 npm run typecheck
+npm run docs:screenshots  # screenshots voor HANDLEIDING.md opnieuw maken
 npm run dist         # Windows-installer bouwen in release/
 ```
 

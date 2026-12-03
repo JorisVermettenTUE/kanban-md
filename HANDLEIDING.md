@@ -44,25 +44,37 @@ Je krijgt meteen een voorbeeldbord met een paar uitlegkaartjes. Die kun je gewoo
 - **Kaart verplaatsen:** sleep hem naar een andere kolom.
 - **Kaart openen:** klik erop. Je kunt dan een beschrijving, checklist, deadline (met knopjes *Vandaag / Morgen / Over 1 week*),
   prioriteit, labels en bijlagen toevoegen. Alles wordt vanzelf opgeslagen.
-- **Snelle acties:** klik met **rechts** op een kaart om hem te verplaatsen, een deadline of prioriteit te kiezen, of hem te
-  archiveren of te verwijderen.
+- **Snelle acties:** klik met **rechts** op een kaart (of op de **⋯** die verschijnt als je erover beweegt) om hem op Mijn dag
+  te zetten, te verplaatsen, een prioriteit of deadline te kiezen, of hem te archiveren of te verwijderen.
+- **Kaart op Mijn dag zetten:** houd **Ctrl** ingedrukt en klik op de kaart. Nog een keer Ctrl + klik haalt hem er weer af.
 - **Nieuw bord:** links op **＋ Nieuw bord**.
 
 <img src="docs/handleiding/5-kaart.png" alt="Een geopende kaart" width="720">
 
-## 5. Handig om te weten
+## 5. Je dag plannen met ☀️ Mijn dag
+
+<img src="docs/handleiding/6-mijn-dag.png" alt="Mijn dag met je plan en suggesties" width="720">
+
+- Links zie je **je plan voor vandaag**: kaarten van al je borden en organisaties bij elkaar. Vink af als iets klaar is
+  (de kaart gaat dan naar *Klaar*) en sleep om de volgorde te veranderen.
+- Rechts staan **suggesties**: kaarten op jouw naam die verlopen zijn, binnenkort af moeten of waar je al mee bezig bent.
+  Klik op **＋** om er een op je plan te zetten. *Later* en *Zonder deadline* staan ingeklapt; klik op de kop om ze te openen.
+- Typ onder je plan een **nieuwe taak voor vandaag** en druk op Enter.
+
+## 6. Handig om te weten
 
 | Wat | Hoe |
 | --- | --- |
-| Je planning voor vandaag | **☀️ Mijn dag** links in het menu |
+| Je planning voor vandaag | **☀️ Mijn dag** links in het menu, of **Ctrl + klik** op een kaart |
 | Snel iets vastleggen, ook als de app op de achtergrond staat | **Ctrl + Alt + K** |
 | Iets ongedaan maken | **Ctrl + Z** |
-| Zoeken naar een kaart of actie | **Ctrl + K** |
+| Zoeken naar een kaart, bord of actie | **Ctrl + K** (of **⌘ Opdrachten** links onderin) |
+| Sneltoets voor snel vastleggen of meestarten met Windows | **Instellingen → Deze pc** |
 | Licht of donker | het zonnetje/maantje linksboven, of **Ctrl + Shift + L** |
 | Werk, studie en privé gescheiden | maak per onderdeel een eigen lege map en voeg die toe als organisatie; wisselen doe je linksboven |
 | Profiel aanpassen | **⇄ Startscherm** (links onderin) → je naam rechtsboven |
 
-## 6. Samen met anderen in hetzelfde bord
+## 7. Samen met anderen in hetzelfde bord
 
 Dat kan gratis via een gedeelde map in **OneDrive**, **Google Drive** of **Dropbox**:
 
@@ -73,7 +85,7 @@ Dat kan gratis via een gedeelde map in **OneDrive**, **Google Drive** of **Dropb
 
 Meer uitleg staat in de [README](README.md#samen-werken).
 
-## 7. Bijwerken en verwijderen
+## 8. Bijwerken en verwijderen
 
 - **Nieuwe versie?** Download de nieuwe installer via dezelfde link en installeer hem over de oude heen. Je borden blijven staan.
 - **Verwijderen?** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je map met borden blijft bestaan; die gooi
