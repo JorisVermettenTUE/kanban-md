@@ -20,6 +20,7 @@ import { Markdown } from './Markdown'
 import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
 import { addToGoogle, addToOutlook } from '../calendar'
+import { DUE_PRESETS, plusDays } from '../quickparse'
 
 const api = window.api
 
@@ -528,14 +529,19 @@ export function CardDetail(): JSX.Element | null {
             </Prop>
 
             <Prop label="Deadline">
-              <div className="row">
-                <input type="date" className="input" value={card.due ?? ''} onChange={(e) => patch({ due: e.target.value || undefined }, 'deadline')} />
+              <div className="due-presets">
+                {DUE_PRESETS.map(([l, n]) => (
+                  <button key={l} className={`chip ${card.due === plusDays(n) ? 'on' : ''}`} onClick={() => patch({ due: plusDays(n) }, 'deadline')}>
+                    {l}
+                  </button>
+                ))}
                 {card.due && (
-                  <button className="icon-btn small" onClick={() => patch({ due: undefined }, 'deadline')} title="Wissen">
-                    ✕
+                  <button className="chip due-clear" onClick={() => patch({ due: undefined }, 'deadline')} title="Deadline wissen">
+                    ✕ wissen
                   </button>
                 )}
               </div>
+              <input type="date" className="input" value={card.due ?? ''} onChange={(e) => patch({ due: e.target.value || undefined }, 'deadline')} />
               {card.due && (
                 <div className="row small">
                   <button className="link-btn small" onClick={() => addToGoogle({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` })}>
@@ -571,15 +577,6 @@ export function CardDetail(): JSX.Element | null {
               </button>
               <button className="btn" onClick={() => void api.cards.reveal(slug, card)}>
                 📄 Toon .md-bestand
-              </button>
-              <button
-                className="btn"
-                onClick={() => {
-                  void navigator.clipboard.writeText(`[[${card.title}]]`)
-                  toast('Kaartlink gekopieerd')
-                }}
-              >
-                🔗 Kopieer kaartlink
               </button>
               {card.archived ? (
                 <button className="btn" onClick={() => void restoreCard(card.id)}>

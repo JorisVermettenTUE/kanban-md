@@ -7,6 +7,13 @@ export function plusDays(n: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Snelkeuzes voor een deadline (kaartmenu en kaartvenster): label en aantal dagen vanaf vandaag. */
+export const DUE_PRESETS = [
+  ['Vandaag', 0],
+  ['Morgen', 1],
+  ['Over 1 week', 7]
+] as const
+
 const PRIO_WORDS: Record<string, Priority> = { laag: 'low', normaal: 'medium', hoog: 'high', urgent: 'urgent' }
 
 /** "Rapport schrijven !hoog @Sanne morgen" → titel + prioriteit + persoon + deadline */

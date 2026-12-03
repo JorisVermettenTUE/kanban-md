@@ -7,12 +7,7 @@ import { AssigneePicker } from './AssigneePicker'
 import { PRIORITY_META, textColorFor } from './ui'
 import { addToGoogle, addToOutlook } from '../calendar'
 import { myPlan, todayIso } from '@shared/util'
-
-function plusDays(n: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+import { DUE_PRESETS, plusDays } from '../quickparse'
 
 /** Menu per kaart: rechtsklik / twee-vingerklik of de ⋯-knop op een kaart. */
 export function CardMenu(): JSX.Element | null {
@@ -127,13 +122,7 @@ export function CardMenu(): JSX.Element | null {
 
           <div className="menu-section">Deadline</div>
           <div className="menu-chips">
-            {(
-              [
-                ['Vandaag', 0],
-                ['Morgen', 1],
-                ['Over 1 week', 7]
-              ] as const
-            ).map(([l, n]) => (
+            {DUE_PRESETS.map(([l, n]) => (
               <button key={l} className={`menu-chip ${card.due === plusDays(n) ? 'on' : ''}`} onClick={run(() => patch({ due: plusDays(n) }, 'deadline'))}>
                 {l}
               </button>
@@ -185,14 +174,6 @@ export function CardMenu(): JSX.Element | null {
             ⑂ Subtaak toevoegen
           </button>
           <button onClick={run(() => void s.duplicateCard(card.id))}>⧉ Dupliceren</button>
-          <button
-            onClick={run(() => {
-              void navigator.clipboard.writeText(`[[${card.title}]]`)
-              s.toast('Kaartlink gekopieerd')
-            })}
-          >
-            🔗 Kaartlink kopiëren
-          </button>
           <button onClick={run(() => s.boardSlug && void window.api.cards.reveal(s.boardSlug, card))}>📄 Toon .md-bestand</button>
           <hr />
           {card.archived ? (

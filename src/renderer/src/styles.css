@@ -722,6 +722,24 @@ input.h1 {
 .chip.saved {
   border-style: dashed;
 }
+/* snelkeuzes voor de deadline in het kaartvenster */
+.due-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.due-presets .chip {
+  padding: 3px 10px;
+}
+.due-presets .chip.due-clear {
+  --chip: var(--muted);
+  color: var(--muted);
+}
+.due-presets .chip.due-clear:hover {
+  --chip: var(--danger);
+  color: var(--danger);
+}
 
 /* ===== Menu ===== */
 .menu-wrap {

@@ -85,8 +85,11 @@ test('kaart slepen naar andere kolom past column aan', async () => {
 })
 
 test('kaartdetail: beschrijving, label en opmerking worden opgeslagen', async () => {
-  await page.locator('.card', { hasText: 'E2E kaart' }).click()
-  await expect(page.locator('.card-detail')).toBeVisible()
+  // vlak na het slepen (vorige test) kan een klik nog in de loslaat-animatie vallen: zo nodig opnieuw klikken
+  await expect(async () => {
+    if (!(await page.locator('.card-detail').count())) await page.locator('.card', { hasText: 'E2E kaart' }).click()
+    await expect(page.locator('.card-detail')).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
   await page.locator('.cm-content').click()
   await page.keyboard.type('Hallo **wereld**')
   await page.locator('.label.toggle', { hasText: 'Bug' }).click()
@@ -919,6 +922,49 @@ test('dropdowns volgen het thema (geen wit Windows-lijstje)', async () => {
     // Escape sluit eerst alleen het lijstje, niet de kaart
     await expect(detail).toBeVisible()
   }
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+})
+
+test('kaartvenster: deadline kiezen met snelkeuzes', async () => {
+  const first = page.locator('.column').first()
+  await first.locator('.quick-add-btn').click()
+  await first.locator('.quick-add-input').fill('Deadline-snelkeuze')
+  await first.locator('.quick-add-input').press('Enter')
+  const detail = page.locator('.card-detail')
+  await expect(detail).toBeVisible()
+  const presets = detail.locator('.due-presets .chip')
+  await expect(presets).toHaveText(['Vandaag', 'Morgen', 'Over 1 week'])
+  const iso = (n: number): string => {
+    const d = new Date()
+    d.setDate(d.getDate() + n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  await presets.filter({ hasText: 'Morgen' }).click()
+  await expect(presets.filter({ hasText: 'Morgen' })).toHaveClass(/\bon\b/)
+  await expect(detail.locator('input[type=date]')).toHaveValue(iso(1))
+  await page.screenshot({ path: 'test-results/deadline-snelkeuzes.png' })
+  const file = async (): Promise<string> => {
+    for (const slug of await fs.readdir(path.join(ws, 'boards'))) {
+      const dir = path.join(ws, 'boards', slug, 'cards')
+      for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
+        const t = await fs.readFile(path.join(dir, f), 'utf8')
+        if (t.includes('title: Deadline-snelkeuze')) return t
+      }
+    }
+    return ''
+  }
+  await expect.poll(async () => (await file()).includes(`due: ${iso(1)}`)).toBe(true)
+  // andere snelkeuze vervangt de datum
+  await presets.filter({ hasText: 'Over 1 week' }).click()
+  await expect(detail.locator('input[type=date]')).toHaveValue(iso(7))
+  await expect(presets.filter({ hasText: 'Morgen' })).not.toHaveClass(/\bon\b/)
+  await expect.poll(async () => (await file()).includes(`due: ${iso(7)}`)).toBe(true)
+  // wissen naast de snelkeuzes
+  await detail.locator('.due-presets .chip', { hasText: 'wissen' }).click()
+  await expect(detail.locator('input[type=date]')).toHaveValue('')
+  await expect(detail.locator('.due-presets .chip', { hasText: 'wissen' })).toHaveCount(0)
+  await expect.poll(async () => (await file()).includes('due:')).toBe(false)
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
 })
