@@ -131,7 +131,11 @@ export const SWATCHES = [
   '#f5d524', '#f5a524', '#ff7a45', '#8b93a7', '#7e868c', '#333333'
 ]
 
-export function ColorPicker(props: { value?: string; onChange(v: string): void; allowNone?: boolean }): JSX.Element {
+/** Een rustig rijtje van 8 kleuren (bv. voor de cover van een kaart). */
+const FEW_SWATCHES = ['#f31260', '#ff4ecd', '#a66cff', '#5b6cff', '#0ec5e8', '#17c964', '#f5d524', '#f5a524']
+
+export function ColorPicker(props: { value?: string; onChange(v: string): void; allowNone?: boolean; few?: boolean }): JSX.Element {
+  const swatches = props.few ? FEW_SWATCHES : SWATCHES
   return (
     <div className="swatches">
       {props.allowNone && (
@@ -139,7 +143,7 @@ export function ColorPicker(props: { value?: string; onChange(v: string): void; 
           ⊘
         </button>
       )}
-      {SWATCHES.map((c) => (
+      {swatches.map((c) => (
         <button
           key={c}
           className={`swatch ${props.value === c ? 'active' : ''}`}
@@ -148,10 +152,12 @@ export function ColorPicker(props: { value?: string; onChange(v: string): void; 
           title={c}
         />
       ))}
-      <label className="swatch custom" title="Eigen kleur">
-        <input type="color" value={props.value || '#888888'} onChange={(e) => props.onChange(e.target.value)} />
-        +
-      </label>
+      {!props.few && (
+        <label className="swatch custom" title="Eigen kleur">
+          <input type="color" value={props.value || '#888888'} onChange={(e) => props.onChange(e.target.value)} />
+          +
+        </label>
+      )}
     </div>
   )
 }

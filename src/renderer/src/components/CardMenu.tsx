@@ -3,13 +3,11 @@ import type { Card, Priority } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
 import { useStore } from '../store'
 import { ContextMenu } from './ContextMenu'
-import { AssigneePicker } from './AssigneePicker'
-import { PRIORITY_META, textColorFor } from './ui'
-import { addToGoogle, addToOutlook } from '../calendar'
+import { PRIORITY_META } from './ui'
 import { myPlan, todayIso } from '@shared/util'
 import { DUE_PRESETS, plusDays } from '../quickparse'
 
-/** Menu per kaart: rechtsklik / twee-vingerklik of de ⋯-knop op een kaart. */
+/** Snelmenu per kaart (rechtsklik / twee-vingerklik of ⋯): alleen de snelle acties; de rest staat in het kaartvenster. */
 export function CardMenu(): JSX.Element | null {
   const menu = useStore((s) => s.cardMenu)
   const board = useStore((s) => s.board)
@@ -57,9 +55,11 @@ export function CardMenu(): JSX.Element | null {
       ) : (
         <>
           <button onClick={run(() => s.openCard(card.id))}>↗ Openen</button>
-          <button onClick={run(() => void s.toggleMyDay(card.id))}>
-            ☀️ {myPlan(card, s.ws?.settings.userName ?? '')?.date === todayIso() ? 'Van mijn dag halen' : 'Op mijn dag zetten'}
-          </button>
+          {!card.archived && (
+            <button onClick={run(() => void s.toggleMyDay(card.id))}>
+              ☀️ {myPlan(card, s.ws?.settings.userName ?? '')?.date === todayIso() ? 'Van mijn dag halen' : 'Op mijn dag zetten'}
+            </button>
+          )}
 
           <div className="menu-section">Verplaatsen naar</div>
           <div className="menu-chips">
@@ -94,32 +94,6 @@ export function CardMenu(): JSX.Element | null {
             ))}
           </div>
 
-          <div className="menu-section">Toewijzen aan</div>
-          <div className="menu-pad">
-            <AssigneePicker value={card.assignee} onChange={(a) => { patch({ assignee: a }, 'toewijzen'); onClose() }} />
-          </div>
-
-          {meta.labels.length > 0 && (
-            <>
-              <div className="menu-section">Labels</div>
-              <div className="menu-chips">
-                {meta.labels.map((l) => {
-                  const on = card.labels.includes(l.id)
-                  return (
-                    <button
-                      key={l.id}
-                      className="label toggle"
-                      style={on ? { background: l.color, color: textColorFor(l.color), borderColor: l.color } : { borderColor: l.color }}
-                      onClick={() => patch({ labels: on ? card.labels.filter((x) => x !== l.id) : [...card.labels, l.id] }, 'labels')}
-                    >
-                      {l.name}
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          )}
-
           <div className="menu-section">Deadline</div>
           <div className="menu-chips">
             {DUE_PRESETS.map(([l, n]) => (
@@ -134,47 +108,6 @@ export function CardMenu(): JSX.Element | null {
               </button>
             )}
           </div>
-          {card.due && (
-            <div className="menu-chips">
-              <button className="menu-chip" onClick={run(() => addToGoogle({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }))}>
-                📅 Google Agenda
-              </button>
-              <button className="menu-chip" onClick={run(() => addToOutlook({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }, card.id))}>
-                📥 Outlook (.ics)
-              </button>
-            </div>
-          )}
-
-          {meta.settings.sprintsEnabled && board.sprints.some((x) => x.status !== 'completed') && (
-            <>
-              <div className="menu-section">Sprint</div>
-              <div className="menu-chips">
-                <button className={`menu-chip ${!card.sprint ? 'on' : ''}`} onClick={run(() => patch({ sprint: undefined }, 'sprint'))}>
-                  Niet ingepland
-                </button>
-                {board.sprints
-                  .filter((x) => x.status !== 'completed')
-                  .map((x) => (
-                    <button key={x.slug} className={`menu-chip ${card.sprint === x.slug ? 'on' : ''}`} onClick={run(() => patch({ sprint: x.slug }, 'sprint'))}>
-                      {x.status === 'active' ? '▶ ' : ''}
-                      {x.name}
-                    </button>
-                  ))}
-              </div>
-            </>
-          )}
-
-          <hr />
-          <button
-            onClick={run(async () => {
-              const sub = await s.createCard({ title: 'Nieuwe subtaak', column: meta.columns[0]?.id, parent: card.id, sprint: card.sprint })
-              if (sub) s.openCard(sub.id)
-            })}
-          >
-            ⑂ Subtaak toevoegen
-          </button>
-          <button onClick={run(() => void s.duplicateCard(card.id))}>⧉ Dupliceren</button>
-          <button onClick={run(() => s.boardSlug && void window.api.cards.reveal(s.boardSlug, card))}>📄 Toon .md-bestand</button>
           <hr />
           {card.archived ? (
             <button onClick={run(() => void s.restoreCard(card.id))}>↺ Herstellen uit archief</button>

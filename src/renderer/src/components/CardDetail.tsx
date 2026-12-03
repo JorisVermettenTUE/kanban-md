@@ -560,7 +560,7 @@ export function CardDetail(): JSX.Element | null {
 
 
             <Prop label="Cover">
-              <ColorPicker allowNone value={card.cover && !isImage(card.cover) ? card.cover : ''} onChange={(v) => patch({ cover: v || undefined }, 'cover')} />
+              <ColorPicker allowNone few value={card.cover && !isImage(card.cover) ? card.cover : ''} onChange={(v) => patch({ cover: v || undefined }, 'cover')} />
             </Prop>
 
 
@@ -574,9 +574,6 @@ export function CardDetail(): JSX.Element | null {
               </button>
               <button className="btn" onClick={() => void duplicateCard(card.id)}>
                 ⧉ Dupliceren
-              </button>
-              <button className="btn" onClick={() => void api.cards.reveal(slug, card)}>
-                📄 Toon .md-bestand
               </button>
               {card.archived ? (
                 <button className="btn" onClick={() => void restoreCard(card.id)}>

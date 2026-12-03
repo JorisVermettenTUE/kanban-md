@@ -44,14 +44,13 @@ export function CommandPalette(): JSX.Element {
     cmd('org-new', '🏢 Organisatie toevoegen (nieuwe of bestaande map)', () => void s.pickWorkspace())
     cmd('org-edit', '🏢 Naam/kleur van deze organisatie', () => s.setModal('settings', 'general'))
     if (board) {
-      const auto = board.meta.settings.autoArchiveDays
       const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
       const doneCards = board.cards.filter((c) => doneCols.has(c.column))
       if (doneCards.length)
         cmd('archive-done', `🗄 Alle ${doneCards.length} afgeronde kaarten archiveren`, () =>
           void s.updateCards(doneCards.map((c) => ({ ...c, archived: true })), 'afgeronde kaarten archiveren')
         )
-      cmd('auto-archive', auto ? `🗄 Auto-archiveren (nu ${auto} dagen) wijzigen` : '🗄 Auto-archiveren van afgeronde kaarten instellen', () => s.setModal('boardSettings', 'board'))    }
+    }
     cmd('theme', '🌓 Licht/donker wisselen', () => s.toggleTheme(), s.ws?.settings.shortcuts.toggleTheme)
     cmd('focus', '🎯 Focusmodus (geen afleiding)', () => s.openFocus(), s.ws?.settings.shortcuts.focus)
     cmd('reveal', '📂 Werkmap openen in Verkenner', () => void window.api.workspace.reveal())

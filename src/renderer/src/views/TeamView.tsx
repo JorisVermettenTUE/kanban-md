@@ -81,14 +81,6 @@ export function TeamView(): JSX.Element {
     toast(`${what} gekopieerd`)
   }
 
-  const copyFrom = async (slug: string): Promise<void> => {
-    const other = await window.api.boards.load(slug)
-    const newTeam = other.meta.team.filter((m) => !team.some((t) => t.name === m.name))
-    const newContacts = other.meta.contacts.filter((m) => !contacts.some((t) => t.name === m.name))
-    save({ team: [...team, ...newTeam], contacts: [...contacts, ...newContacts] })
-    toast(`${newTeam.length} teamlid(den) en ${newContacts.length} contact(en) overgenomen van "${other.meta.title}"`)
-  }
-
   const details = (p: Contact): JSX.Element => (
     <div className="person-details">
       {p.email && (
@@ -123,22 +115,9 @@ export function TeamView(): JSX.Element {
       <div className="deadlines-top">
         <h2>👥 Team &amp; contacten</h2>
         <span className="spacer" />
-        {ws.boards.filter((b) => b.slug !== meta.slug).length > 0 && (
-          <select className="select" value="" onChange={(e) => e.target.value && void copyFrom(e.target.value)} title="Team en contacten kopiëren van een ander bord">
-            <option value="">⧉ Kopiëren van ander bord…</option>
-            {ws.boards
-              .filter((b) => b.slug !== meta.slug)
-              .map((b) => (
-                <option key={b.slug} value={b.slug}>
-                  {b.title}
-                </option>
-              ))}
-          </select>
-        )}
       </div>
       <p className="muted small">
-        Staat in <code>board.md</code> van dit bord{ws.settings.shared ? ', dus je teamgenoten zien het ook' : ''}. Jij staat altijd in het team; je
-        eigen gegevens pas je aan in je profiel.
+        Jij staat altijd in het team; je eigen gegevens pas je aan in je profiel.{ws.settings.shared ? ' Je teamgenoten zien deze gegevens ook.' : ''}
       </p>
 
       {/* ---------- Team ---------- */}

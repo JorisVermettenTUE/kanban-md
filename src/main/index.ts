@@ -382,7 +382,13 @@ function buildMenu(): void {
     Menu.buildFromTemplate([
       {
         label: 'Bestand',
-        submenu: [{ role: 'reload', label: 'Herladen' }, { role: 'toggleDevTools', label: 'Ontwikkelaarstools' }, { label: 'Snel vastleggen…', click: () => void openCapture() }, { type: 'separator' }, { role: 'quit', label: 'Afsluiten' }]
+        submenu: [
+          // herladen en ontwikkelaarstools alleen tijdens het ontwikkelen
+          ...(app.isPackaged ? [] : ([{ role: 'reload', label: 'Herladen' }, { role: 'toggleDevTools', label: 'Ontwikkelaarstools' }] as const)),
+          { label: 'Snel vastleggen…', click: () => void openCapture() },
+          { type: 'separator' },
+          { role: 'quit', label: 'Afsluiten' }
+        ]
       },
       {
         label: 'Bewerken',

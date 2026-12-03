@@ -334,7 +334,7 @@ function CollapsedColumn(props: { column: Column; board: BoardData; count: numbe
 function ColumnHeader(props: { column: Column; board: BoardData; count: number }): JSX.Element {
   const { column, board } = props
   const meta = board.meta
-  const { saveMeta, createCard, updateCards, setModal } = useStore.getState()
+  const { saveMeta, updateCards, setModal } = useStore.getState()
   const patchCol = (p: Partial<Column>): void =>
     void saveMeta({ ...meta, columns: meta.columns.map((c) => (c.id === column.id ? { ...c, ...p } : c)) })
   const sortBy = (key: 'priority' | 'due' | 'title' | 'created'): void => {
@@ -361,12 +361,6 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
         {props.count}
       </span>
       <span className="spacer" />
-      <button className="icon-btn small" title="Kaart bovenaan toevoegen" onPointerDown={(e) => e.stopPropagation()} onClick={() => {
-        const first = board.cards.filter((c) => c.column === column.id).sort((a, b) => a.order - b.order)[0]
-        void createCard({ column: column.id, title: 'Nieuwe kaart', order: orderBetween(undefined, first?.order) }, true)
-      }}>
-        ＋
-      </button>
       <div onPointerDown={(e) => e.stopPropagation()}>
         <Menu button="⋯" title="Kolommenu">
           {column.collapsed ? (

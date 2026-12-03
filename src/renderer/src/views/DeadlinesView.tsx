@@ -192,8 +192,7 @@ export function DeadlinesView(): JSX.Element {
         </button>
       </div>
       <p className="muted small">
-        Belangrijke data voor dit bord, zoals inleverdeadlines, tentamens, presentaties of afspraken. Ze staan als Markdown in{' '}
-        <code>boards/{board.meta.slug}/events/</code> en verschijnen ook in de kalender.
+        Belangrijke data voor dit bord, zoals inleverdeadlines, tentamens, presentaties of afspraken. Ze verschijnen ook in de kalender en in Mijn dag.
       </p>
 
       {!hasAny && (
