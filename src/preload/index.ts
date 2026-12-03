@@ -31,13 +31,9 @@ const api: Api = {
   },
   cards: {
     create: inv('card:create') as Api['cards']['create'],
-    save: inv('card:save') as Api['cards']['save'],
     saveMany: inv('card:saveMany') as Api['cards']['saveMany'],
     delete: inv('card:delete') as Api['cards']['delete'],
     undelete: inv('card:undelete') as Api['cards']['undelete'],
-    archive: inv('card:archive') as Api['cards']['archive'],
-    restore: inv('card:restore') as Api['cards']['restore'],
-    reveal: inv('card:reveal') as Api['cards']['reveal']
   },
   attachments: {
     add: inv('att:add') as Api['attachments']['add'],

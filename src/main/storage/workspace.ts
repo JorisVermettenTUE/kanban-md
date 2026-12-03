@@ -317,7 +317,7 @@ export class WorkspaceStore {
     await this.writeFile(path.join(this.boardDir(meta.slug), 'board.md'), serializeBoard(meta))
   }
 
-  /** Kopie van een bord; zonder kaarten = alleen kolommen, labels, velden en instellingen. */
+  /** Kopie van een bord; zonder kaarten = alleen kolommen, labels en instellingen. */
   async duplicateBoard(slug: string, withCards: boolean): Promise<BoardSummary> {
     const meta = await this.readBoardMeta(slug)
     if (!meta) throw new Error(`Bord "${slug}" niet gevonden`)

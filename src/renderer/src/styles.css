@@ -35,9 +35,6 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
-:root.compact {
-  --col-width: 240px;
-}
 
 * {
   box-sizing: border-box;
@@ -408,16 +405,6 @@ textarea.input {
   gap: 6px;
   margin-bottom: 8px;
 }
-.ws-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.logo-sm {
-  color: var(--accent);
-}
 .sidebar-section {
   font-size: 0.72em;
   text-transform: uppercase;
@@ -699,12 +686,6 @@ input.h1 {
   margin-top: 8px;
   border-top: 1px dashed var(--border);
 }
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
 .chip {
   --chip: var(--accent);
   border: 1px solid color-mix(in srgb, var(--chip) 50%, var(--border));
@@ -830,10 +811,6 @@ input.h1 {
   padding: 10px 10px 6px;
   font-weight: 600;
 }
-.column-head.wip-over {
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-  border-radius: var(--radius) var(--radius) 0 0;
-}
 .col-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -895,9 +872,6 @@ input.col-name {
   width: var(--col-width);
   padding: 0 8px;
 }
-.compact .card {
-  padding: 6px 8px;
-}
 .card-cover {
   height: 8px;
   margin: -9px -10px 8px;
@@ -935,9 +909,6 @@ input.col-name {
   font-weight: 500;
   word-break: break-word;
 }
-.card-parent {
-  margin-bottom: 2px;
-}
 .card-desc {
   margin-top: 4px;
   overflow: hidden;
@@ -972,9 +943,6 @@ input.col-name {
 }
 .badge.due.soon {
   color: var(--warn);
-}
-.badge.timer-on {
-  animation: pulse 1.2s infinite;
 }
 @keyframes pulse {
   50% {
@@ -1030,15 +998,6 @@ input.col-name {
 }
 .quick-add {
   padding: 0 8px 8px;
-}
-.quick-add textarea {
-  width: 100%;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--card);
-  resize: none;
-  outline: none;
 }
 .quick-add .row {
   margin-top: 6px;
@@ -1569,22 +1528,6 @@ input.col-name {
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
-.var-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
-}
-.var-row {
-  flex-direction: row !important;
-  align-items: center;
-}
-.var-row input {
-  width: 32px;
-  height: 24px;
-  border: none;
-  padding: 0;
-  background: none;
-}
 .kbd-btn {
   font-family: var(--mono);
   border: 1px solid var(--border);
@@ -1866,128 +1809,6 @@ td.due.overdue {
   cursor: pointer;
 }
 
-/* Statistiek */
-.stats-view {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-}
-.kpi {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-}
-.kpi-val {
-  font-size: 1.7em;
-  font-weight: 700;
-}
-.kpi.danger .kpi-val {
-  color: var(--danger);
-}
-.kpi-label {
-  color: var(--muted);
-  font-size: 0.85em;
-}
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 14px;
-}
-.hbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.hbar-label {
-  width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.9em;
-}
-.hbar-track {
-  flex: 1;
-  height: 10px;
-  background: var(--hover);
-  border-radius: 5px;
-  overflow: hidden;
-}
-.hbar-track > div {
-  height: 100%;
-  border-radius: 5px;
-}
-.hbar-val {
-  width: 50px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9em;
-}
-.hbar-val.wide {
-  width: auto;
-  margin-left: auto;
-}
-.vbars {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 150px;
-  padding-bottom: 20px;
-}
-.vbar {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  position: relative;
-}
-.vbar-fill {
-  width: 100%;
-  background: var(--accent);
-  border-radius: 4px 4px 0 0;
-  min-height: 2px;
-}
-.vbar-val {
-  font-size: 0.75em;
-  position: absolute;
-  top: -2px;
-}
-.vbar-label {
-  position: absolute;
-  bottom: -20px;
-  font-size: 0.7em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.burndown {
-  width: 100%;
-  max-height: 260px;
-}
-.burndown .axis {
-  stroke: var(--border);
-}
-.burndown .ideal {
-  stroke: var(--muted);
-  stroke-dasharray: 5 5;
-}
-.burndown .actual {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-.burndown .tick {
-  fill: var(--muted);
-  font-size: 11px;
-}
-
 @media (max-width: 900px) {
   .detail-body {
     grid-template-columns: 1fr;
@@ -2111,10 +1932,6 @@ td.due.overdue {
   align-items: center;
   gap: 12px;
 }
-.row.center {
-  justify-content: center;
-  margin: 18px 0 6px;
-}
 
 /* ===== Selectie met toetsenbord ===== */
 .sortable-card.selected > .card {
@@ -2122,7 +1939,7 @@ td.due.overdue {
   outline-offset: 1px;
 }
 
-/* ===== Timer / pomodoro ===== */
+/* ===== Focus-widget rechtsonder ===== */
 .timer-widget {
   position: fixed;
   right: 18px;
@@ -2139,9 +1956,6 @@ td.due.overdue {
   box-shadow: var(--shadow-lg);
   max-width: 340px;
   animation: fade 0.15s;
-}
-.timer-widget.pomo {
-  border-left-color: var(--danger);
 }
 .timer-widget.break {
   border-left-color: var(--ok);
@@ -2162,9 +1976,6 @@ td.due.overdue {
 }
 .timer-time {
   font-size: 1.15em;
-}
-.timer-widget .progress {
-  margin-top: 4px;
 }
 
 /* ===== Subtaken / families ===== */
@@ -2268,7 +2079,7 @@ td.due.overdue {
   min-width: 0;
 }
 
-/* knoppenrij die nooit afbreekt (prioriteit, story points) */
+/* knoppenrij die nooit afbreekt (prioriteit) */
 .seg-grid {
   display: grid;
   border: 1px solid var(--border);
@@ -2277,9 +2088,6 @@ td.due.overdue {
 }
 .seg-grid.cols-5 {
   grid-template-columns: repeat(5, 1fr);
-}
-.seg-grid.cols-8 {
-  grid-template-columns: repeat(8, 1fr);
 }
 .seg-grid button {
   border: none;
@@ -2560,7 +2368,6 @@ td.due.overdue {
   text-decoration: line-through;
 }
 
-
 /* ===== Werkbalk blijft op één regel ===== */
 .toolbar-row {
   flex-wrap: nowrap;
@@ -2681,9 +2488,6 @@ td.due.overdue {
   border-radius: 0;
   text-align: center;
 }
-.menu-pad {
-  padding: 0 8px 4px;
-}
 .input.tiny-date {
   width: 130px;
   padding: 2px 6px;
@@ -2777,32 +2581,12 @@ td.due.overdue {
   font-weight: 700;
   font-size: 1.05em;
 }
-.member-stats {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.member-stats > div {
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-}
-.member-stats strong {
-  font-size: 1.3em;
-}
-.member-stats .danger strong {
-  color: var(--danger);
-}
 .member-bar {
   display: flex;
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
   gap: 2px;
-}
-.member-cards {
-  display: flex;
-  flex-direction: column;
 }
 .panel.notice {
   flex-direction: row;
@@ -2879,12 +2663,6 @@ td.due.overdue {
   font-size: clamp(42px, 7vw, 64px);
   font-weight: 700;
   letter-spacing: 1px;
-}
-.focus-controls {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 .btn.big.danger {
   background: var(--danger);
@@ -3013,54 +2791,6 @@ body.capture-body {
   margin: 4px 0 0;
   text-transform: none;
 }
-.myday-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 14px 0 4px;
-}
-.myday-list {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.myday-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-}
-.myday-row:last-child {
-  border-bottom: none;
-}
-.myday-row:hover {
-  background: var(--hover);
-}
-.myday-check {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--muted);
-  background: transparent;
-  cursor: pointer;
-  flex-shrink: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-}
-.myday-check:hover:not(.event) {
-  border-color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 25%, transparent);
-}
-.myday-check.event {
-  border: none;
-  cursor: default;
-}
 .myday-main {
   flex: 1;
   min-width: 0;
@@ -3077,17 +2807,6 @@ body.capture-body {
   border: 1px solid var(--col);
   border-radius: 8px;
   padding: 0 6px;
-}
-.myday-when {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-.myday-hint {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 400;
 }
 .cal-btn {
   font-size: 15px;
@@ -3345,10 +3064,6 @@ body.capture-body {
   font-size: 0.95em;
 }
 
-.focus-mini:has(~ .timer-widget) {
-  bottom: 84px;
-}
-
 .focus-buttons {
   display: flex;
   gap: 10px;
@@ -3467,8 +3182,6 @@ body.capture-body {
 .btn.fclear:disabled {
   opacity: 0.45;
 }
-
-
 
 /* ===== Schuifschakelaar ===== */
 .switch {

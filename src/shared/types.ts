@@ -412,13 +412,9 @@ export interface Api {
   }
   cards: {
     create(board: string, card: Partial<Card>): Promise<Card>
-    save(board: string, card: Card): Promise<Card>
     saveMany(board: string, cards: Card[]): Promise<Card[]>
     delete(board: string, id: string): Promise<DeletedCard | null>
     undelete(board: string, card: Card, token: DeletedCard | null): Promise<Card>
-    archive(board: string, id: string): Promise<Card>
-    restore(board: string, id: string): Promise<Card>
-    reveal(board: string, card: Card): Promise<void>
   }
   attachments: {
     add(board: string, cardId: string, paths: string[]): Promise<string[]>

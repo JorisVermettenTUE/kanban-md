@@ -304,7 +304,7 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
       try {
         const st = await storeFor(wsForTheme).readSettings()
         accent = st.accent
-        theme = st.theme === 'light' ? 'light' : st.theme === 'dark' ? 'dark' : 'dark'
+        theme = st.theme === 'light' ? 'light' : 'dark'
         if (st.theme === 'system') theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
       } catch {
         /* standaard */

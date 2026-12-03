@@ -377,7 +377,7 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
           <button onClick={() => sortBy('title')}>Sorteren op titel</button>
           <button onClick={() => sortBy('created')}>Sorteren op aanmaakdatum</button>
           <hr />
-          <button onClick={() => setModal('boardSettings', 'columns')}>🎨 Kleur & WIP-limiet…</button>
+          <button onClick={() => setModal('boardSettings', 'columns')}>🎨 Kolommen beheren…</button>
           <button
             onClick={() => {
               const cards = board.cards.filter((c) => c.column === column.id)

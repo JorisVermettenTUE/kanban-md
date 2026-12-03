@@ -41,7 +41,6 @@ interface State {
   selectedCardId: string | null
   hoverFamily: string | null
   cardMenu: { id: string; x: number; y: number } | null
-  /** focusmodus open; cardId null = nog een kaart kiezen */
   /** focusscherm open */
   focusOpen: boolean
   /** focus als klein zwevend venster */
@@ -675,6 +674,3 @@ export const useStore = create<State>((set, get) => {
   }
 })
 
-export function useBoard(): BoardData | null {
-  return useStore((s) => s.board)
-}

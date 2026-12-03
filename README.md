@@ -46,7 +46,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
    - Klik op **＋ Kaart toevoegen** onder een kolom (of druk op **N**) en typ een titel.
    - Klik op een kaart om hem te openen: beschrijving, checklist, deadline, prioriteit, labels, toewijzen en bijlagen.
    - **Sleep** kaarten naar een andere kolom, bijvoorbeeld van *Te doen* naar *Bezig* en *Klaar*.
-   - **Rechtsklik** op een kaart voor snelle acties: verplaatsen, deadline, prioriteit, archiveren en verwijderen.
+   - **Rechtsklik** op een kaart voor snelle acties: openen, op Mijn dag zetten, verplaatsen, prioriteit, deadline, archiveren en verwijderen. Met **Ctrl + klik** zet je een kaart direct op Mijn dag (of haal je hem eraf).
 5. **Meer borden of organisaties:**
    - Een nieuw bord maak je links met **＋ Nieuw bord**.
    - Wil je Werk, Studie en Privé gescheiden houden? Maak dan per onderdeel een eigen lege map en voeg die toe als organisatie.
@@ -116,28 +116,29 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 **Snel vastleggen (overal in Windows)**
 - Druk **Ctrl+Alt+K** in elk programma: er verschijnt een mini-venster om direct een kaart toe te voegen, met keuze van organisatie, bord en kolom
 - Snelle notatie in de titel: `!hoog`, `@naam` en `morgen`, bijvoorbeeld *Verslag nakijken !hoog @Sanne morgen*
-- Bij sluiten blijft de app in het systeemvak draaien, zodat de sneltoets blijft werken; optioneel start hij mee met Windows (Instellingen → Algemeen)
+- Bij sluiten blijft de app in het systeemvak draaien, zodat de sneltoets blijft werken; optioneel start hij mee met Windows (Instellingen → Deze pc → Snel vastleggen & opstarten)
 
 **☀️ Mijn dag: plan je dag**
 - **Mijn plan voor vandaag**: zet kaarten van alle borden en organisaties op je plan, sleep de volgorde, vink af (gaat naar Klaar) en zie je voortgang
-- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week, later en zonder deadline; met ＋ op je plan. Via de dropdown **Organisaties** kies je welke organisaties meedoen
+- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week, later en zonder deadline (die laatste twee staan ingeklapt; klik op de kop om ze te openen); met ＋ op je plan. Via de dropdown **Organisaties** kies je welke organisaties meedoen
 - **Vandaag in je agenda** (afspraken en deadlines) en **Binnenkort**; taken van een eerdere dag die niet af zijn haal je met één knop naar vandaag
 - Inplannen kan ook vanuit een kaart (☀️ Op mijn dag zetten); opgeslagen als `planned:` in de kaart, per persoon (`planned: { Joris: 2026-12-02 }`)
 
 **Agenda**
-- Bij deadlines, events en kaarten met een deadline: **📅 Google Agenda** (opent Google Agenda met alles ingevuld) of
-  **📥 Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
+- Bij deadlines, afspraken en kaarten met een deadline: **＋ Google Agenda** (opent Google Agenda met alles ingevuld) of
+  **＋ Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
 
 **Focusmodus**
 - Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of een timer die optelt), met pauzeren en hervatten
-- Meldingen staan uit; na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
+- Geen meldingen of geluiden; na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
 
 **Aanpasbaarheid**
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
 - Lettergrootte
 - Per bord instellen welke info op een kaart staat
 - Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling), met één knop om alles te wissen
-- **Command palette** (Ctrl+K) en **aanpasbare sneltoetsen**
+- **Opdrachten** (Ctrl+K: zoek naar elke kaart, elk bord en elke actie) en **aanpasbare sneltoetsen**
+- Instellingen in twee delen: **Deze organisatie** (uiterlijk, sneltoetsen, algemeen) en **Deze pc** (snel vastleggen, systeemvak, opstarten en het versienummer)
 
 **👥 Samen werken**
 - Deel een organisatie gratis met anderen via een gedeelde OneDrive-, Google Drive- of Dropbox-map (zie [Samen werken](#samen-werken))
@@ -196,6 +197,8 @@ synchroniseert vaak niet naar de pc. Werk- en schoolaccounts kunnen delen met me
     archive/*.md                 # gearchiveerde kaarten
     attachments/<kaart-id>/...   # bijlagen
     sprints/<sprint>.md          # sprints (als ingeschakeld)
+    events/*.md                  # deadlines en afspraken
+  photos/                        # profielfoto's van teamleden
   .trash/                        # verwijderde items (handmatig te herstellen)
 ```
 
@@ -246,7 +249,7 @@ npm run dist         # Windows-installer bouwen in release/
 
 Projectstructuur:
 
-- `src/main/`: Electron-hoofdproces. `storage/` doet alle Markdown-I/O, de watcher, export en import.
+- `src/main/`: Electron-hoofdproces. `storage/` doet alle Markdown-I/O, de watcher en de export.
 - `src/preload/`: de veilige API (`window.api`) naar de renderer
 - `src/renderer/`: de React-UI (`views/`, `components/`, `store.ts`)
 - `src/shared/`: types en helpers die main en renderer allebei gebruiken
@@ -256,7 +259,7 @@ Projectstructuur:
 
 | Actie | Toets |
 | --- | --- |
-| Command palette | Ctrl+K |
+| Opdrachten (zoeken naar alles) | Ctrl+K |
 | Nieuwe kaart | N |
 | Zoeken | / |
 | Ongedaan maken | Ctrl+Z |

@@ -91,7 +91,7 @@ export function BoardMenu(props: { board: BoardSummary; x: number; y: number; on
           </div>
           <hr />
           <button onClick={run(() => void s.duplicateBoard(board.slug, true))}>⧉ Dupliceren met kaarten</button>
-          <button onClick={run(() => void s.duplicateBoard(board.slug, false))} title="Zelfde kolommen, labels en velden, zonder kaarten">
+          <button onClick={run(() => void s.duplicateBoard(board.slug, false))} title="Zelfde kolommen en labels, zonder kaarten">
             ⧉ Dupliceren als leeg bord
           </button>
           <hr />

@@ -4,12 +4,12 @@ import type { BoardData, Card } from '@shared/types'
 import { checklistStats, splitBody } from '@shared/body'
 import { myPlan, todayIso } from '@shared/util'
 import { Avatar, formatDate, hueFor, isImage, PRIORITY_META, textColorFor } from './ui'
+import { dueState } from '../filter'
 
 /** Vaste kleur per "familie" (hoofdtaak + subtaken), zodat je ze over kolommen heen herkent. */
 export function familyColor(familyId: string): string {
   return `hsl(${hueFor(familyId)} 70% 50%)`
 }
-import { dueState } from '../filter'
 
 export const CardTile = memo(function CardTile(props: {
   card: Card

@@ -279,15 +279,9 @@ function registerIpc(): void {
   })
 
   h('card:create', (board: string, card: Partial<Card>) => need().createCard(board, card))
-  h('card:save', (board: string, card: Card) => need().saveCard(board, card))
   h('card:saveMany', (board: string, cards: Card[]) => need().saveCards(board, cards))
   h('card:delete', (board: string, id: string) => need().deleteCard(board, id))
   h('card:undelete', (board: string, card: Card, token: DeletedCard | null) => need().undeleteCard(board, card, token))
-  h('card:archive', (board: string, id: string) => need().setArchived(board, id, true))
-  h('card:restore', (board: string, id: string) => need().setArchived(board, id, false))
-  h('card:reveal', (board: string, card: Card) => {
-    shell.showItemInFolder(need().cardPath(board, card))
-  })
 
   h('att:add', (board: string, cardId: string, paths: string[]) => need().addAttachments(board, cardId, paths))
   h('att:addData', (board: string, cardId: string, name: string, data: ArrayBuffer) =>

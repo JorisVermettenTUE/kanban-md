@@ -29,16 +29,6 @@ export function checklistStats(markdown: string): ChecklistStats {
   return { done, total }
 }
 
-/** Alle checklist-items uit de beschrijving, in volgorde (index past bij toggleChecklistItem). */
-export function checklistItems(markdown: string): { text: string; done: boolean }[] {
-  const out: { text: string; done: boolean }[] = []
-  for (const line of splitBody(markdown).description.split('\n')) {
-    const m = TASK_RE.exec(line)
-    if (m) out.push({ text: m[4].trim(), done: m[2] !== ' ' })
-  }
-  return out
-}
-
 /** Zet de n-de checkbox (0-based, binnen de beschrijving) om. */
 export function toggleChecklistItem(markdown: string, index: number): string {
   const { description, comments } = splitBody(markdown)
@@ -106,15 +96,6 @@ export function removeComment(markdown: string, index: number): string {
     description,
     comments.filter((_, i) => i !== index)
   )
-}
-
-/** Vindt [[wiki-links]] naar andere kaarten. */
-export function findWikiLinks(markdown: string): string[] {
-  const out: string[] = []
-  const re = /\[\[([^\]]+)\]\]/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(markdown))) out.push(m[1].trim())
-  return out
 }
 
 export function formatCommentDate(d = new Date()): string {

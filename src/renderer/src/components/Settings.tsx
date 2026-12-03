@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, TeamMember, WorkspaceSettings } from '@shared/types'
-import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
+import { DEFAULT_SHORTCUTS, SHORTCUT_LABELS } from '@shared/types'
 import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
-import { ColorPicker, Modal, PRIORITY_META, Switch, textColorFor } from './ui'
+import { ColorPicker, Modal, Switch, textColorFor } from './ui'
+import { BOARD_ICONS } from './BoardMenu'
 import { OrgBadge, ORG_ICONS } from './OrgSwitcher'
 import { defaultColor, PersonFields } from './PersonFields'
 import { eventToShortcut } from '../shortcuts'
@@ -400,8 +401,6 @@ function BackgroundPrefs(): JSX.Element {
 }
 
 
-const ICONS = ['▤', '🚀', '💼', '🏠', '📚', '🎯', '🛠', '🎨', '💡', '🧪', '📦', '🌱', '🔥', '⭐', '🎮', '🧭']
-
 function BoardTab(): JSX.Element {
   const [meta, save] = useMeta()
   const slug = useStore((s) => s.boardSlug)!
@@ -414,7 +413,7 @@ function BoardTab(): JSX.Element {
       <div>
         <div className="prop-label">Icoon</div>
         <div className="swatches">
-          {ICONS.map((i) => (
+          {BOARD_ICONS.map((i) => (
             <button key={i} className={`swatch icon ${meta.icon === i || (!meta.icon && i === '▤') ? 'active' : ''}`} onClick={() => save({ ...meta, icon: i === '▤' ? undefined : i })}>{i}</button>
           ))}
         </div>
@@ -423,7 +422,7 @@ function BoardTab(): JSX.Element {
       <h3>Sprints</h3>
       <label className="check-row">
         <input type="checkbox" checked={st.sprintsEnabled} onChange={(e) => save({ ...meta, settings: { ...st, sprintsEnabled: e.target.checked } })} />
-        Sprints gebruiken op dit bord (Sprints-tab met planning en burndown)
+        Sprints gebruiken op dit bord (Sprints-tab om werk in te plannen)
       </label>
 
       <h3>Archiveren</h3>

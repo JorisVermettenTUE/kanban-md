@@ -136,9 +136,3 @@ export function withMyPlan<T extends Plannable>(card: T, me: string, date: strin
 /** Toegestaan pad voor een profielfoto (map `photos/`, alleen .jpg). */
 export const PHOTO_RE = /^photos\/[a-z0-9-]+\.jpg$/
 
-export function formatDuration(ms: number): string {
-  const totalMin = Math.round(ms / 60000)
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  return h > 0 ? `${h}u ${pad(m)}m` : `${m}m`
-}

@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { dueState, visibleCards } from '../filter'
 import { Avatar, formatDate, PRIORITY_META, textColorFor } from '../components/ui'
 
-type SortKey = 'title' | 'column' | 'priority' | 'due' | 'assignee' | 'updated' | string
+type SortKey = 'title' | 'column' | 'priority' | 'due' | 'assignee' | 'updated'
 
 export function ListView(): JSX.Element {
   const board = useStore((s) => s.board)!
@@ -29,7 +29,6 @@ export function ListView(): JSX.Element {
         case 'due': return c.due ?? '9999'
         case 'assignee': return (c.assignee ?? '~').toLowerCase()
         case 'updated': return c.updated
-        default: return ''
       }
     }
     return [...list].sort((a, b) => (val(a) < val(b) ? -sort.dir : val(a) > val(b) ? sort.dir : 0))

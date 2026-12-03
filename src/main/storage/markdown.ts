@@ -476,6 +476,7 @@ export const WORKSPACE_README =
   '- `boards/<bord>/attachments/<kaart-id>/` — bijlagen\n' +
   '- `boards/<bord>/archive/` — gearchiveerde kaarten\n' +
   '- `boards/<bord>/sprints/*.md` — sprints (als ingeschakeld)\n' +
+  '- `boards/<bord>/events/*.md` — deadlines en afspraken\n' +
   '- `photos/` — profielfoto\'s van teamleden\n' +
   '\n' +
   'Je kunt deze bestanden gerust zelf bewerken; de app werkt live bij.\n'
