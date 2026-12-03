@@ -155,6 +155,35 @@ export class WorkspaceStore {
     return path.relative(this.root, target)
   }
 
+  /**
+   * Gooit alles weg wat langer dan `days` dagen in .trash staat, net als de Prullenbak van Windows.
+   * De leeftijd komt uit de tijdstempel vooraan de naam (die zet moveToTrash erbij); bestanden zonder
+   * zo'n tijdstempel (bv. er zelf in gezet) blijven staan. Geeft het aantal weggegooide items terug.
+   */
+  async purgeTrash(days = 30, now = Date.now()): Promise<number> {
+    const dir = path.join(this.root, '.trash')
+    let names: string[]
+    try {
+      names = await fs.readdir(dir)
+    } catch {
+      return 0
+    }
+    let removed = 0
+    for (const name of names) {
+      const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z__/.exec(name)
+      if (!m) continue
+      const at = Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z`)
+      if (isNaN(at) || now - at < days * 86_400_000) continue
+      try {
+        await fs.rm(path.join(dir, name), { recursive: true, force: true })
+        removed++
+      } catch {
+        /* bv. even in gebruik door OneDrive: de volgende keer opnieuw */
+      }
+    }
+    return removed
+  }
+
   /** Zet een item uit .trash terug op zijn oorspronkelijke plek. */
   private async restoreFromTrash(trashRel: string, originalAbs: string): Promise<void> {
     const src = this.resolveInside(trashRel)

@@ -56,6 +56,8 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   const s = new WorkspaceStore(abs, (p) => w.markWritten(p), personalStore)
   s.onConflict = (board, title) => win?.webContents.send('ws:change', { kind: 'conflict', board, title })
   const created = await s.init()
+  // oude items uit de prullenbak (.trash) opruimen, op de achtergrond
+  void s.purgeTrash().catch(() => undefined)
   const info = await s.info()
   applyTitleBarTheme(info.settings.theme)
   w.start()

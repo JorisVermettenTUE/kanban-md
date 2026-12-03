@@ -100,7 +100,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
   krijgen een thumbnail en kunnen als cover dienen. Openen gebeurt met de standaard-app van Windows.
 - Cover in een kleur of als afbeelding
 - Subtaken, links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
-- Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug.
+- Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug. Wat langer dan **30 dagen** in `.trash` staat, ruimt de app vanzelf op (net als de Prullenbak van Windows), zodat de map en je OneDrive niet vollopen.
 - **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
   die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
 
@@ -202,7 +202,7 @@ synchroniseert vaak niet naar de pc. Werk- en schoolaccounts kunnen delen met me
     sprints/<sprint>.md          # sprints (als ingeschakeld)
     events/*.md                  # deadlines en afspraken
   photos/                        # profielfoto's van teamleden
-  .trash/                        # verwijderde items (handmatig te herstellen)
+  .trash/                        # verwijderde items; na 30 dagen automatisch opgeruimd
 ```
 
 Voorbeeld van een kaart:

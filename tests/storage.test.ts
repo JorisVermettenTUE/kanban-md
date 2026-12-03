@@ -491,6 +491,36 @@ describe('gedeelde organisatie', () => {
     expect(await fs.readFile(path.join(cardsDir, card.file), 'utf8')).toContain('Alleen hier')
   })
 
+  it('prullenbak: na 30 dagen automatisch weg, recente items en eigen bestanden blijven', async () => {
+    const store = new WorkspaceStore(dir)
+    await store.init()
+    const { slug } = await store.createBoard('Prullenbak')
+    const oud = await store.createCard(slug, { title: 'Oud' })
+    const nieuw = await store.createCard(slug, { title: 'Nieuw' })
+    // een bijlage, zodat ook een map in .trash komt
+    const att = store.attachmentDir(slug, oud.id)
+    await fs.mkdir(att, { recursive: true })
+    await fs.writeFile(path.join(att, 'foto.jpg'), 'x')
+    await store.deleteCard(slug, oud.id)
+    await store.deleteCard(slug, nieuw.id)
+    const trash = path.join(dir, '.trash')
+    await fs.writeFile(path.join(trash, 'zelf-neergezet.txt'), 'blijft')
+    const before = await fs.readdir(trash)
+    // doe alsof "Oud" (kaart + bijlagen) 31 dagen geleden is weggegooid
+    const old = new Date(Date.now() - 31 * 86_400_000).toISOString().replace(/[:.]/g, '-')
+    for (const f of before.filter((f) => f.includes(oud.id))) {
+      await fs.rename(path.join(trash, f), path.join(trash, f.replace(/^[^_]+__/, `${old}__`)))
+    }
+    expect(await store.purgeTrash()).toBe(2)
+    const after = await fs.readdir(trash)
+    expect(after.some((f) => f.includes(oud.id))).toBe(false)
+    expect(after.some((f) => f.includes(nieuw.id))).toBe(true)
+    expect(after).toContain('zelf-neergezet.txt')
+    // geen prullenbak: gewoon niets doen
+    const leeg = new WorkspaceStore(await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-leeg-')))
+    expect(await leeg.purgeTrash()).toBe(0)
+  })
+
   it('kaart tegelijk in cards/ en archive/ (tijdens synchroniseren): alleen de nieuwste tonen', async () => {
     const store = new WorkspaceStore(dir)
     await store.init()
