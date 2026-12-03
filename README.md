@@ -7,6 +7,61 @@ buiten de app, dan werkt het bord live bij.
 
 ![icoon](resources/icon.png)
 
+**⬇ [Download de nieuwste versie](https://github.com/JorisVermettenTUE/kanban-md/releases/latest)**: gratis, voor Windows 10 en 11 (64-bit).
+
+> **Belangrijk: al je borden komen in een map die je zelf kiest.** De app heeft geen account en geen server. Maak daarom
+> eerst een **nieuwe, lege map**, bijvoorbeeld `Documenten\Kanban\Werk`, en kies die in de app. Alles wat je maakt
+> (borden, kaarten, bijlagen) staat daarna als gewone bestanden in die map. Wil je een back-up? Kopieer die map, of zet hem
+> in OneDrive. Gooi je de map weg, dan zijn je borden ook weg.
+
+## Installeren
+
+1. Ga naar **[Releases](https://github.com/JorisVermettenTUE/kanban-md/releases/latest)** en klik onder *Assets* op
+   **`Kanban-MD-Setup-<versie>.exe`** om hem te downloaden.
+   - Waarschuwt je browser dat het bestand "niet vaak wordt gedownload"? Kies dan **⋯ → Behouden** (Edge) of
+     **Toch downloaden** (Chrome).
+2. Open het gedownloade bestand.
+   - Windows toont waarschijnlijk **"Windows heeft uw pc beschermd"**. Dat komt doordat de installer niet ondertekend is
+     (dat kost geld). Klik op **Meer informatie** en dan op **Toch uitvoeren**.
+3. Kies **Alleen voor mij**. Dan heb je geen beheerdersrechten nodig. Klik daarna door de stappen en kies **Installeren**.
+4. Start **Kanban MD** via de snelkoppeling op je bureaublad of in het Startmenu.
+
+**Bijwerken naar een nieuwe versie:** download de nieuwe installer en installeer hem over de oude heen. Je borden en je profiel
+blijven gewoon staan.
+
+**Verwijderen:** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je mappen met borden blijven bestaan; die
+gooi je zelf weg als je ze niet meer nodig hebt.
+
+## Aan de slag
+
+1. **Maak een lege map** voor je borden, bijvoorbeeld `Documenten\Kanban\Werk`. Doe dit in Verkenner, of straks in het
+   venster van de app met **Nieuwe map**. Kies géén map waar al andere bestanden in staan, zoals je hele `Documenten`-map:
+   de app zet er dan zijn eigen bestanden tussen.
+2. **Maak je profiel.** Rechtsboven op het startscherm vul je je naam in. Een foto, rol en kleur kunnen ook, maar dat hoeft niet.
+3. Klik op **＋ Organisatie toevoegen** en kies de lege map uit stap 1. Geef de organisatie een naam, kleur en icoon.
+   Je krijgt meteen een voorbeeldbord met uitleg.
+4. **Werken met kaarten:**
+   - Klik op **＋ Kaart toevoegen** onder een kolom (of druk op **N**) en typ een titel.
+   - Klik op een kaart om hem te openen: beschrijving, checklist, deadline, prioriteit, labels, toewijzen en bijlagen.
+   - **Sleep** kaarten naar een andere kolom, bijvoorbeeld van *Te doen* naar *Bezig* en *Klaar*.
+   - **Rechtsklik** op een kaart voor snelle acties: verplaatsen, deadline, prioriteit, archiveren en verwijderen.
+5. **Meer borden of organisaties:**
+   - Een nieuw bord maak je links met **＋ Nieuw bord**.
+   - Wil je Werk, Studie en Privé gescheiden houden? Maak dan per onderdeel een eigen lege map en voeg die toe als organisatie.
+     Wisselen doe je linksboven of met **Ctrl+O**.
+6. **Handig:**
+   - **☀️ Mijn dag**: zet kaarten van al je borden op je planning voor vandaag.
+   - **Ctrl+Alt+K**: snel een kaart vastleggen, ook als de app op de achtergrond draait.
+   - **Ctrl+K**: zoek een actie of kaart.
+   - **Ctrl+Z**: maak je laatste actie ongedaan.
+   - **Ctrl+Shift+L**: wissel tussen licht en donker.
+
+**Waar staat wat?**
+- Je borden en kaarten staan in de map(pen) die je zelf hebt gekozen, als Markdown-bestanden (zie [Bestandsformaat](#bestandsformaat)).
+- Je profiel, foto en de lijst met je organisaties staan op je eigen pc, in `%APPDATA%\Kanban MD`.
+
+**Samen werken?** Zet de map in OneDrive, Google Drive of Dropbox en deel hem. Zie [Samen werken](#samen-werken).
+
 ## Features
 
 **Organisaties / werkruimtes**
@@ -105,8 +160,7 @@ genoeg. Elke kaart is een eigen bestand en de app ziet wijzigingen van anderen v
 **Meedoen (de anderen)**
 1. Open de uitnodiging en kies in OneDrive bij de map **Snelkoppeling toevoegen aan Mijn bestanden**. De map komt dan op je pc.
    Zet hem daarna in Verkenner op **Altijd behouden op dit apparaat**.
-2. Installeer Kanban MD (de installer uit `npm run dist`, bijvoorbeeld via een gedeelde map). Windows waarschuwt omdat de installer
-   niet ondertekend is: kies **Meer info → Toch uitvoeren**.
+2. Installeer Kanban MD zoals beschreven bij [Installeren](#installeren).
 3. Maak je profiel aan (de app vraagt erom bij de eerste start) en kies linksboven bij de organisaties **Organisatie toevoegen…**
    met de gedeelde map. Je komt dan vanzelf in het team van elk bord.
 
