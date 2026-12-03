@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { BoardEvent, Card, Contact, EventKind } from '@shared/types'
 import { plusDays as plus, todayIso } from '@shared/util'
 import { useStore } from '../store'
@@ -8,7 +8,7 @@ import { addToGoogle, addToOutlook } from '../calendar'
 
 export const KIND_META: Record<EventKind, { label: string; icon: string; color: string }> = {
   deadline: { label: 'Deadline', icon: '⏰', color: '#f31260' },
-  event: { label: 'Event', icon: '📅', color: '#006fee' },
+  event: { label: 'Gebeurtenis', icon: '📌', color: '#006fee' },
   meeting: { label: 'Afspraak', icon: '👥', color: '#17c964' }
 }
 const KINDS = Object.keys(KIND_META) as EventKind[]
@@ -59,6 +59,14 @@ export function DeadlinesView(): JSX.Element {
   const board = useStore((s) => s.board)!
   const { saveEvent, openCard } = useStore.getState()
   const [editing, setEditing] = useState<BoardEvent | null>(null)
+  // vanuit Kalender of Mijn dag op een afspraak geklikt: meteen openen
+  const openEventId = useStore((s) => s.openEventId)
+  useEffect(() => {
+    if (!openEventId) return
+    const ev = board.events.find((e) => e.id === openEventId)
+    if (ev) setEditing(ev)
+    useStore.getState().openEvent(null)
+  }, [openEventId, board.events])
   const [showCards, setShowCards] = useState(() => pref.get('dl:showCards', false))
   const [showDone, setShowDone] = useState(() => pref.get('dl:showDone', true))
   const doneCols = useMemo(() => new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id)), [board.meta.columns])
@@ -167,7 +175,7 @@ export function DeadlinesView(): JSX.Element {
   return (
     <div className="deadlines-view">
       <div className="deadlines-top">
-        <h2>⏰ Deadlines &amp; events</h2>
+        <h2>⏰ Deadlines &amp; afspraken</h2>
         <span className="spacer" />
         <Switch
           on={showCards}
@@ -185,10 +193,10 @@ export function DeadlinesView(): JSX.Element {
             pref.set('dl:showDone', on)
           }}
           label="Afgerond"
-          title="Afgeronde deadlines en events tonen of verbergen"
+          title="Afgeronde deadlines en afspraken tonen of verbergen"
         />
         <button className="btn primary" onClick={() => setEditing(newEvent())}>
-          ＋ Nieuwe deadline / event
+          ＋ Nieuwe deadline of afspraak
         </button>
       </div>
       <p className="muted small">
@@ -197,7 +205,7 @@ export function DeadlinesView(): JSX.Element {
 
       {!hasAny && (
         <div className="dl-empty">
-          <p>Nog geen deadlines of events.</p>
+          <p>{q ? 'Niets gevonden voor je zoekopdracht.' : 'Nog geen deadlines of afspraken.'}</p>
           <button className="btn primary" onClick={() => setEditing(newEvent())}>
             ＋ Eerste deadline toevoegen
           </button>
@@ -251,7 +259,7 @@ export function CalendarButtons(props: { ev: BoardEvent; boardTitle: string; lab
           addToGoogle(item)
         }}
       >
-        📅{props.labels ? ' Google Agenda' : ''}
+        {props.labels ? '＋ Google Agenda' : 'Google'}
       </button>
       <button
         className={props.labels ? 'btn' : 'icon-btn small cal-btn'}
@@ -261,7 +269,7 @@ export function CalendarButtons(props: { ev: BoardEvent; boardTitle: string; lab
           addToOutlook(item, ev.id)
         }}
       >
-        📥{props.labels ? ' Outlook (.ics)' : ''}
+        {props.labels ? '＋ Outlook (.ics)' : 'Outlook'}
       </button>
     </>
   )
@@ -331,7 +339,7 @@ export function EventEditor(props: { event: BoardEvent; onClose(): void }): JSX.
   const allPeople = [...board.meta.team, ...board.meta.contacts]
 
   return (
-    <Modal onClose={props.onClose} title={isNew ? 'Nieuwe deadline / event' : KIND_META[ev.kind].label + ' bewerken'}>
+    <Modal onClose={props.onClose} title={isNew ? 'Nieuwe deadline of afspraak' : KIND_META[ev.kind].label + ' bewerken'}>
       <div className="modal-body form">
         <label>
           Titel

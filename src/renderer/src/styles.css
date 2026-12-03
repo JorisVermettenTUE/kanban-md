@@ -2596,7 +2596,7 @@ td.due.overdue {
 .toolbar .menu-wrap {
   flex-shrink: 0;
 }
-@media (max-width: 1450px) {
+@media (max-width: 1250px) {
   .view-label {
     display: none;
   }
@@ -2604,7 +2604,7 @@ td.due.overdue {
     display: inline;
   }
 }
-@media (max-width: 1150px) {
+@media (max-width: 980px) {
   .view-tab.active .view-label {
     display: none;
   }
@@ -3810,4 +3810,23 @@ body.capture-body {
 .choice.danger-choice.active {
   border-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 6%, transparent);
+}
+
+/* Mijn dag: in- en uitklapbare suggestiegroepen */
+button.suggest-title {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.suggest-title:hover {
+  color: var(--text);
+}
+.suggest-caret {
+  display: inline-block;
+  width: 1em;
 }

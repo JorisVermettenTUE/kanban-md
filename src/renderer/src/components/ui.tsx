@@ -257,6 +257,24 @@ export function formatDate(iso: string | undefined): string {
   return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined })
 }
 
+/** "3 dec, 15:45" (jaartal alleen als het niet dit jaar is) */
+export function formatDateTime(iso: string | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return iso
+  return `${formatDate(iso)}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+/** Eén vraag voor elke plek waar je een kaart verwijdert. */
+export function confirmDeleteCard(title: string): boolean {
+  return confirm(`"${title}" verwijderen?\n\nDe kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.`)
+}
+
+/** "1 kaart" / "3 kaarten" */
+export function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 export function isImage(name: string): boolean {
   return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(name)
 }

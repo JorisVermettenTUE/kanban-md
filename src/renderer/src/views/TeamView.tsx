@@ -41,7 +41,7 @@ export function TeamView(): JSX.Element {
         {list.map((e) => {
           const cd = countdown(e.date, e.endDate, false)
           return (
-            <button key={e.id} className="person-event" onClick={() => setNewEvent(e)} title="Afspraak bewerken">
+            <button key={e.id} className="person-event" onClick={() => setNewEvent(e)} title="Openen">
               <span>{KIND_META[e.kind].icon}</span>
               <span className="person-event-title">{e.title}</span>
               <span className={`small dl-countdown ${cd.cls}`}>{cd.text}</span>

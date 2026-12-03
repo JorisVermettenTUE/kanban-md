@@ -141,7 +141,7 @@ export function ListView(): JSX.Element {
                 <td className={`due ${dueState(c.due, !!col?.done) ?? ''}`}>{formatDate(c.due)}</td>
                 <td>{c.assignee && <><Avatar name={c.assignee} size={18} /> {c.assignee}</>}</td>
                 <td>{cl.total ? `${cl.done}/${cl.total}` : ''}</td>
-                <td className="muted small">{new Date(c.updated).toLocaleDateString('nl-NL')}</td>
+                <td className="muted small">{formatDate(c.updated)}</td>
               </tr>
             )
           })}

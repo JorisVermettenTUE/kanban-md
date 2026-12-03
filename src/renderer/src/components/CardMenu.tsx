@@ -42,7 +42,7 @@ export function CardMenu(): JSX.Element | null {
           <p>
             <strong>{card.title}</strong> verwijderen?
           </p>
-          <p className="muted small">Het bestand en de bijlagen gaan naar .trash; Ctrl+Z zet ze terug.</p>
+          <p className="muted small">De kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.</p>
           <div className="row">
             <button className="btn small" onClick={() => setConfirmDelete(false)}>
               Annuleren

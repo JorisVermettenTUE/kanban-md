@@ -310,6 +310,7 @@ function registerIpc(): void {
 
   h('app:focusWindow', (mode: FocusWindowMode) => setFocusWindow(mode))
   h('app:theme', (theme: string) => applyTitleBarTheme(theme))
+  h('app:version', () => app.getVersion())
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
   })

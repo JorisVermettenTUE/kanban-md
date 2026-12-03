@@ -51,6 +51,8 @@ interface State {
   focusBreak: { until: number; minutes: number; long: boolean } | null
   /** "Mijn dag" open i.p.v. een bord */
   myDay: boolean
+  /** deadline/afspraak die de Deadlines-tab meteen moet openen */
+  openEventId: string | null
   modal: Modal
   settingsTab: string
   undoStack: UndoEntry[]
@@ -100,6 +102,7 @@ interface State {
   openFocus(): void
   setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak' | 'focusCompact'>>): void
   setMyDay(on: boolean): void
+  openEvent(id: string | null): void
   openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
   toggleTheme(): void
@@ -189,6 +192,7 @@ export const useStore = create<State>((set, get) => {
     focusSession: null,
     focusBreak: null,
     myDay: false,
+    openEventId: null,
     modal: null,
     settingsTab: 'look',
     undoStack: [],
@@ -322,7 +326,7 @@ export const useStore = create<State>((set, get) => {
         await get().refreshWorkspace()
         const ws = get().ws
         if (wasOpen) await get().selectBoard(ws?.boards[0]?.slug ?? null)
-        get().toast('Bord verplaatst naar .trash in je werkmap')
+        get().toast('Bord verplaatst naar de prullenbak (.trash) van deze organisatie')
       } catch (e) {
         fail(e)
       }
@@ -614,11 +618,12 @@ export const useStore = create<State>((set, get) => {
     closeFocus: () => set({ focusOpen: false, focusCompact: false }),
     setFocus: (p) => set(p),
     setMyDay: (myDay) => set({ myDay, openCardId: null }),
+    openEvent: (openEventId) => (openEventId ? set({ openEventId, view: 'deadlines', myDay: false }) : set({ openEventId })),
     async openItem(item) {
       if (get().ws?.path !== item.wsPath) await get().openWorkspace(item.wsPath)
       if (get().boardSlug !== item.board.slug) await get().selectBoard(item.board.slug)
       set({ myDay: false })
-      if (item.kind === 'event') set({ view: 'deadlines' })
+      if (item.kind === 'event') get().openEvent(item.id)
       else {
         if (get().view !== 'board' && get().view !== 'list') set({ view: 'board' })
         set({ openCardId: item.id, selectedCardId: item.id })

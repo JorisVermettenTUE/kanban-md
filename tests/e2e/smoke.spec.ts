@@ -432,7 +432,11 @@ test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async 
   await expect.poll(async () => new RegExp(`planned:\\n\\s+Tester: '?${today}`).test(await file('mijndag.md'))).toBe(true)
   // ook kaarten zonder deadline worden voorgesteld
   await fs.writeFile(path.join(cards, 'zonder.md'), `---\nid: zonder1\ntitle: Zonder deadline klusje\ncolumn: todo\nassignee: Tester\n---\n`)
-  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible({ timeout: 10_000 })
+  // "Zonder deadline" staat standaard ingeklapt
+  await expect(view.locator('.suggest-group.nodue .suggest-title')).toBeVisible({ timeout: 10_000 })
+  await expect(view.locator('.suggest-group.nodue .suggest-row')).toHaveCount(0)
+  await view.locator('.suggest-group.nodue .suggest-title').click()
+  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible()
   // per organisatie te kiezen
   const orgs = view.locator('.fdrop', { hasText: 'Organisaties' })
   await orgs.locator('.fdrop-btn').click()

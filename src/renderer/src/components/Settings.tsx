@@ -31,12 +31,16 @@ export function Settings(): JSX.Element {
           <button className={`board-link ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>
             👤 Profiel
           </button>
-          <div className="sidebar-section">Werkruimte</div>
+          <div className="sidebar-section">Deze organisatie</div>
           {WS_TABS.map(([id, label]) => (
             <button key={id} className={`board-link ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
               {label}
             </button>
           ))}
+          <div className="sidebar-section">Deze pc</div>
+          <button className={`board-link ${tab === 'pc' ? 'active' : ''}`} onClick={() => setTab('pc')}>
+            💻 Snel vastleggen &amp; opstarten
+          </button>
           {board && (
             <>
               <div className="sidebar-section">Bord: {board.meta.title}</div>
@@ -53,6 +57,7 @@ export function Settings(): JSX.Element {
           {tab === 'look' && <LookTab />}
           {tab === 'shortcuts' && <ShortcutsTab />}
           {tab === 'general' && <GeneralTab />}
+          {tab === 'pc' && <PcTab />}
           {board && tab === 'board' && <BoardTab />}
           {board && tab === 'columns' && <ColumnsTab />}
           {board && tab === 'labels' && <LabelsTab />}
@@ -249,14 +254,13 @@ function ShareSection(): JSX.Element {
 function GeneralTab(): JSX.Element {
   const [s, set] = useWs()
   const ws = useStore((st) => st.ws!)
-  const closeWorkspace = useStore((st) => st.closeWorkspace)
   const [org, setOrg] = useState(s.orgName)
   const orgFallback = ws.path.split(/[\\/]/).pop() ?? ''
   return (
     <div className="form">
-      <h3>Organisatie / werkruimte</h3>
+      <h3>Organisatie</h3>
       <p className="muted small">
-        Gebruik een aparte werkruimte per organisatie (bv. Werk, TU/e, Persoonlijk). Wisselen doe je linksboven in de zijbalk of met{' '}
+        Gebruik een aparte organisatie voor bv. Werk, TU/e of Persoonlijk. Wisselen doe je linksboven in de zijbalk of met{' '}
         <kbd>{s.shortcuts.switchOrg}</kbd>.
       </p>
       <div className="row">
@@ -287,14 +291,12 @@ function GeneralTab(): JSX.Element {
       <p className="muted small">
         Je naam en gegevens staan in je profiel (bovenaan bij <b>👤 Profiel</b>) en gelden voor al je organisaties.
       </p>
-      <BackgroundPrefs />
       <h3>Focus</h3>
       <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een focusronde of pauze</label>
-      <h3>Werkmap</h3>
+      <h3>Map</h3>
       <div className="row">
         <code className="path">{ws.path}</code>
-        <button className="btn small" onClick={() => void window.api.workspace.reveal()}>Openen</button>
-        <button className="btn small" onClick={() => void closeWorkspace()}>Wisselen</button>
+        <button className="btn small" onClick={() => void window.api.workspace.reveal()}>Openen in Verkenner</button>
       </div>
       <h3>Organisatie verwijderen</h3>
       <div className="row">
@@ -315,6 +317,21 @@ function GeneralTab(): JSX.Element {
   )
 }
 
+
+/** Instellingen van deze pc (gelden voor al je organisaties) + versienummer. */
+function PcTab(): JSX.Element {
+  const [version, setVersion] = useState('')
+  useEffect(() => {
+    void window.api.app.version().then(setVersion)
+  }, [])
+  return (
+    <div className="form">
+      <p className="muted small">Deze instellingen gelden op deze pc, voor al je organisaties.</p>
+      <BackgroundPrefs />
+      <p className="muted small app-version">Kanban MD versie {version}</p>
+    </div>
+  )
+}
 
 /** Pc-instellingen: globale sneltoets voor Snel vastleggen, systeemvak en meestarten met Windows. */
 function BackgroundPrefs(): JSX.Element {
@@ -455,7 +472,7 @@ function BoardTab(): JSX.Element {
       <button
         className="btn danger"
         onClick={() => {
-          if (confirm(`Bord "${meta.title}" verwijderen? De map gaat naar .trash in je werkmap.`)) {
+          if (confirm(`Bord "${meta.title}" verwijderen? Het bord gaat naar de prullenbak (.trash) van deze organisatie.`)) {
             setModal(null)
             void deleteBoard(meta.slug)
           }

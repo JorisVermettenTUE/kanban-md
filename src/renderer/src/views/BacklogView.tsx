@@ -3,7 +3,7 @@ import type { Card, Sprint } from '@shared/types'
 import { addDays, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { matchesFilter } from '../filter'
-import { Avatar, formatDate, Modal, PRIORITY_META, textColorFor } from '../components/ui'
+import { Avatar, count, formatDate, Modal, PRIORITY_META, textColorFor } from '../components/ui'
 import { Markdown } from '../components/Markdown'
 
 export function BacklogView(): JSX.Element {
@@ -128,14 +128,14 @@ export function BacklogView(): JSX.Element {
             {s.status === 'active'
               ? daysLeft === null
                 ? '–'
-                : daysLeft < 0
-                  ? `${-daysLeft} d over tijd`
-                  : `${daysLeft} d`
+                : count(Math.abs(daysLeft), 'dag', 'dagen')
               : startsIn !== null && startsIn > 0
-                ? `over ${startsIn} d`
+                ? count(startsIn, 'dag', 'dagen')
                 : '–'}
           </strong>
-          <span className="muted small">{s.status === 'active' ? 'te gaan' : 'start'}</span>
+          <span className="muted small">
+            {s.status === 'active' ? (daysLeft !== null && daysLeft < 0 ? 'over tijd' : 'te gaan') : startsIn !== null && startsIn > 0 ? 'tot de start' : 'nog niet gestart'}
+          </span>
         </div>
         <div className="sprint-stat wide">
           <div className="sprint-progress-label">
@@ -212,7 +212,7 @@ export function BacklogView(): JSX.Element {
                 {s.status === 'active' && <span className="tag accent">actief</span>} {s.name}
               </h3>
               <span className="muted small">
-                {s.start ? formatDate(s.start) : '?'} – {s.end ? formatDate(s.end) : '?'} · {list.length} kaarten · {done.length} af
+                {s.start ? formatDate(s.start) : '?'} – {s.end ? formatDate(s.end) : '?'} · {count(list.length, 'kaart', 'kaarten')} · {done.length} af
               </span>
               <span className="spacer" />
               {s.status === 'planned' && <button className="btn small primary" onClick={() => void startSprint(s)}>▶ Starten</button>}
@@ -236,7 +236,7 @@ export function BacklogView(): JSX.Element {
       <section className={`sprint backlog ${over === '__backlog' ? 'drop-over' : ''}`} {...dropProps('__backlog', undefined)}>
         <div className="sprint-head">
           <h3>📥 Nog niet ingepland</h3>
-          <span className="muted small">{backlog.length} kaarten</span>
+          <span className="muted small">{count(backlog.length, 'kaart', 'kaarten')}</span>
           <span className="spacer" />
           <button className="btn small" onClick={() => void createCard({ title: 'Nieuwe kaart', sprint: undefined }, true)}>＋ Kaart</button>
         </div>
@@ -256,7 +256,7 @@ export function BacklogView(): JSX.Element {
                 <div key={s.slug} className="completed-sprint" onClick={() => setEditing(s)}>
                   <strong>{s.name}</strong>
                   <span className="muted small">
-                    {formatDate(s.start)} – {formatDate(s.end)} · {list.length} kaarten
+                    {formatDate(s.start)} – {formatDate(s.end)} · {count(list.length, 'kaart', 'kaarten')}
                   </span>
                 </div>
               )

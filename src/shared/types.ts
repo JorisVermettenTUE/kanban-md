@@ -320,7 +320,7 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
 }
 
 export const SHORTCUT_LABELS: Record<string, string> = {
-  palette: 'Command palette openen',
+  palette: 'Opdrachten openen (zoeken naar alles)',
   newCard: 'Nieuwe kaart (eerste kolom)',
   search: 'Zoeken',
   undo: 'Ongedaan maken',
@@ -338,7 +338,7 @@ export const SHORTCUT_LABELS: Record<string, string> = {
   moveDown: 'Kaart omlaag',
   archiveCard: 'Geselecteerde kaart archiveren',
   deleteCard: 'Geselecteerde kaart verwijderen',
-  switchOrg: 'Andere organisatie/werkruimte kiezen',
+  switchOrg: 'Andere organisatie kiezen',
   focus: 'Focusmodus (geen afleiding)',
   toggleTheme: 'Licht/donker wisselen',
   myDay: 'Mijn dag'
@@ -452,6 +452,8 @@ export interface Api {
     focusWindow(mode: 'normal' | 'full' | 'compact'): Promise<void>
     /** titelbalk van het venster licht/donker laten meekleuren */
     theme(theme: string): Promise<void>
+    /** versienummer van de app, bv. 0.1.0 */
+    version(): Promise<string>
   }
   capture: {
     context(): Promise<CaptureContext>

@@ -63,7 +63,7 @@ export function BoardMenu(props: { board: BoardSummary; x: number; y: number; on
           <p>
             Bord <strong>{board.title}</strong> met {board.cardCount} kaart{board.cardCount === 1 ? '' : 'en'} verwijderen?
           </p>
-          <p className="muted small">De map gaat naar .trash in je werkmap en is daar terug te halen.</p>
+          <p className="muted small">Het bord gaat naar de prullenbak (.trash) van deze organisatie en is daar terug te halen.</p>
           <div className="row">
             <button className="btn small" onClick={() => setConfirmDelete(false)}>
               Annuleren

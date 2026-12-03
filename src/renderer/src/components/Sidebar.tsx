@@ -161,7 +161,7 @@ export function Sidebar(): JSX.Element {
           </nav>
           <div className="sidebar-foot">
             <button className="board-link" onClick={() => setModal('palette')}>
-              ⌘ Command palette <kbd>{ws.settings.shortcuts.palette}</kbd>
+              ⌘ Opdrachten <kbd>{ws.settings.shortcuts.palette}</kbd>
             </button>
             <button className="board-link" onClick={() => setModal('settings', 'look')}>
               ⚙ Instellingen

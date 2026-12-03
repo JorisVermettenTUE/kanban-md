@@ -17,7 +17,7 @@ import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
 import { ArchiveModal } from './components/ArchiveModal'
 import { ProfilePrompt } from './components/ProfilePrompt'
-import { Toasts } from './components/ui'
+import { confirmDeleteCard, Toasts } from './components/ui'
 import { moveSelectedCard, moveSelection } from './nav'
 import { isTyping, matches } from './shortcuts'
 import type { WorkspaceSettings } from '@shared/types'
@@ -145,7 +145,7 @@ function useShortcuts(): void {
         } else if (sel && matches(e, sc.deleteCard)) {
           e.preventDefault()
           const c = s.board.cards.find((x) => x.id === sel)
-          if (c && confirm(`"${c.title}" verwijderen?`)) void s.deleteCard(sel)
+          if (c && confirmDeleteCard(c.title)) void s.deleteCard(sel)
         } else if (e.key === 'Escape' && sel) s.selectCard(null)
       }
     }

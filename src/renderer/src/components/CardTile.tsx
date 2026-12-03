@@ -116,7 +116,7 @@ export const CardTile = memo(function CardTile(props: {
         )}
         {d.due && card.due && (
           <span className={`badge due ${due ?? ''}`} title="Deadline">
-            🕑 {formatDate(card.due)}
+            ⏰ {formatDate(card.due)}
           </span>
         )}
         {d.checklist && cl.total > 0 && (

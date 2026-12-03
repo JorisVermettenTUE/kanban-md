@@ -119,7 +119,7 @@ export function QuickCapture(): JSX.Element {
   if (ctx && ctx.workspaces.length === 0)
     return (
       <div className="capture">
-        <p>Open eerst Kanban MD en maak een werkruimte aan.</p>
+        <p>Open eerst Kanban MD en voeg een organisatie toe.</p>
         <button className="btn" onClick={() => void api.capture.close()}>
           Sluiten
         </button>

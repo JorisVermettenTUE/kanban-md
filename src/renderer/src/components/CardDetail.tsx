@@ -17,7 +17,7 @@ import {
 import { myPlan, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
-import { Avatar, ColorPicker, fileIcon, formatDate, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
+import { Avatar, ColorPicker, confirmDeleteCard, fileIcon, formatDate, formatDateTime, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
 import { addToGoogle, addToOutlook } from '../calendar'
 import { DUE_PRESETS, plusDays } from '../quickparse'
@@ -212,7 +212,7 @@ export function CardDetail(): JSX.Element | null {
               </a>
             </>
           )}
-          {' '}· aangemaakt {formatDate(card.created)} · bijgewerkt {new Date(card.updated).toLocaleString('nl-NL')}
+          {' '}· aangemaakt {formatDate(card.created)} · bijgewerkt {formatDateTime(card.updated)}
         </div>
 
         <div className="detail-body">
@@ -545,10 +545,10 @@ export function CardDetail(): JSX.Element | null {
               {card.due && (
                 <div className="row small">
                   <button className="link-btn small" onClick={() => addToGoogle({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` })}>
-                    📅 Google Agenda
+                    ＋ Google Agenda
                   </button>
                   <button className="link-btn small" onClick={() => addToOutlook({ title: card.title, date: card.due!, details: `Kaart op bord ${meta.title} (Kanban MD)` }, card.id)}>
-                    📥 Outlook (.ics)
+                    ＋ Outlook (.ics)
                   </button>
                 </div>
               )}
@@ -587,7 +587,7 @@ export function CardDetail(): JSX.Element | null {
               <button
                 className="btn danger"
                 onClick={() => {
-                  if (confirm(`"${card.title}" verwijderen? (Het bestand gaat naar .trash in je werkmap.)`)) void deleteCard(card.id)
+                  if (confirmDeleteCard(card.title)) void deleteCard(card.id)
                 }}
               >
                 🗑 Verwijderen

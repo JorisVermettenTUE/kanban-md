@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { Modal } from './ui'
+import { confirmDeleteCard, formatDate, Modal } from './ui'
 
 export function ArchiveModal(): JSX.Element {
   const board = useStore((s) => s.board)!
@@ -18,10 +18,10 @@ export function ArchiveModal(): JSX.Element {
         {list.map((c) => (
           <div key={c.id} className="list-row">
             <a className="wiki-link" onClick={() => { setModal(null); openCard(c.id) }}>{c.title}</a>
-            <span className="muted small">{new Date(c.updated).toLocaleDateString('nl-NL')}</span>
+            <span className="muted small">{formatDate(c.updated)}</span>
             <span className="spacer" />
             <button className="btn small" onClick={() => void restoreCard(c.id)}>↺ Herstellen</button>
-            <button className="btn small danger" onClick={() => confirm(`"${c.title}" definitief naar .trash verplaatsen?`) && void deleteCard(c.id)}>🗑</button>
+            <button className="btn small danger" onClick={() => confirmDeleteCard(c.title) && void deleteCard(c.id)}>Verwijderen</button>
           </div>
         ))}
       </div>

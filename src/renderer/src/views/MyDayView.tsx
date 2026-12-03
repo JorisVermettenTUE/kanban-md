@@ -48,6 +48,14 @@ export function MyDayView(): JSX.Element {
   })
   const [orgList, setOrgList] = useState<WorkspaceRef[]>([])
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
+  // "Later" en "Zonder deadline" standaard ingeklapt, zodat de lijst rustig blijft
+  const [shut, setShut] = useState<Set<string>>(new Set(['later', 'nodue']))
+  const toggleShut = (key: string): void => {
+    const n = new Set(shut)
+    if (n.has(key)) n.delete(key)
+    else n.add(key)
+    setShut(n)
+  }
   useEffect(() => {
     void window.api.capture.context().then((c) => setOrgList(c.workspaces))
   }, [])
@@ -169,7 +177,7 @@ export function MyDayView(): JSX.Element {
       )}
       {i.date && (
         <span className={`dl-countdown ${countdown(i.date, undefined, !!i.done).cls}`}>
-          🕑 {formatDate(i.date)}
+          ⏰ {formatDate(i.date)}
         </span>
       )}
       {i.checklist && (
@@ -340,10 +348,10 @@ export function MyDayView(): JSX.Element {
               .filter((s) => s.items.length)
               .map((s) => (
                 <div key={s.key} className={`suggest-group ${s.key}`}>
-                  <div className="suggest-title">
-                    {s.title} <span className="count">{s.items.length}</span>
-                  </div>
-                  {(openGroups.has(s.key) ? s.items : s.items.slice(0, 8)).map((i) => (
+                  <button className="suggest-title" onClick={() => toggleShut(s.key)} title={shut.has(s.key) ? 'Uitklappen' : 'Inklappen'}>
+                    <span className="suggest-caret">{shut.has(s.key) ? '▸' : '▾'}</span> {s.title} <span className="count">{s.items.length}</span>
+                  </button>
+                  {!shut.has(s.key) && (openGroups.has(s.key) ? s.items : s.items.slice(0, 8)).map((i) => (
                     <div key={i.key} className="suggest-row">
                       <button className="btn small suggest-add" onClick={() => addToPlan(i)} title="Op mijn plan voor vandaag zetten">
                         ＋
@@ -354,7 +362,7 @@ export function MyDayView(): JSX.Element {
                       </div>
                     </div>
                   ))}
-                  {s.items.length > 8 && (
+                  {!shut.has(s.key) && s.items.length > 8 && (
                     <button
                       className="link-btn small suggest-more"
                       onClick={() => {

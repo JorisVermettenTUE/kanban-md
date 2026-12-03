@@ -103,7 +103,7 @@ export function CalendarView(): JSX.Element {
           <button className="btn small" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Vandaag</button>
           <span className="spacer" />
           <Switch on={showCards} onChange={toggleCards} label="Kaarten" title="Kaarten met een deadline tonen of verbergen" />
-          <Switch on={showEvents} onChange={toggleEvents} label="Deadlines & events" title="Deadlines en events uit de Deadlines-tab tonen of verbergen" />
+          <Switch on={showEvents} onChange={toggleEvents} label="Deadlines & afspraken" title="Deadlines en afspraken uit de Deadlines-tab tonen of verbergen" />
         </div>
         <div className="cal-grid">
           {DAYS.map((d) => (
@@ -135,7 +135,7 @@ export function CalendarView(): JSX.Element {
                     key={ev.id}
                     className={`cal-event ${ev.done ? 'done' : ''}`}
                     style={{ ['--ev' as string]: eventColor(ev) }}
-                    onClick={() => useStore.getState().setView('deadlines')}
+                    onClick={() => useStore.getState().openEvent(ev.id)}
                     title={`${KIND_META[ev.kind].label}: ${ev.title}${ev.time ? ' · ' + ev.time : ''}`}
                   >
                     {KIND_META[ev.kind].icon} {ev.time ? ev.time + ' ' : ''}

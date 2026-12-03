@@ -28,7 +28,7 @@ export function CommandPalette(): JSX.Element {
       cmd('v-list', '☰ Lijstweergave', () => s.setView('list'))
       cmd('v-cal', '📅 Kalender', () => s.setView('calendar'))
       if (board.meta.settings.sprintsEnabled) cmd('v-backlog', '🏃 Sprints', () => s.setView('backlog'))
-      cmd('v-deadlines', '⏰ Deadlines & events', () => s.setView('deadlines'))
+      cmd('v-deadlines', '⏰ Deadlines & afspraken', () => s.setView('deadlines'))
       cmd('archive', '🗄 Archief bekijken', () => s.setModal('archive'))
       cmd('bset', '⚙ Bordinstellingen', () => s.setModal('boardSettings', 'board'))
       cmd('sprints', board.meta.settings.sprintsEnabled ? '🏃 Sprints uitzetten voor dit bord' : '🏃 Sprints aanzetten voor dit bord', () =>
@@ -40,7 +40,7 @@ export function CommandPalette(): JSX.Element {
     }
     cmd('settings', '⚙ Instellingen', () => s.setModal('settings', 'look'))
     cmd('myday', '☀️ Mijn dag', () => s.setMyDay(true), s.ws?.settings.shortcuts.myDay)
-    cmd('org-switch', '🏢 Andere organisatie / werkruimte kiezen', () => window.dispatchEvent(new Event('kanban:switch-org')), s.ws?.settings.shortcuts.switchOrg)
+    cmd('org-switch', '🏢 Andere organisatie kiezen', () => window.dispatchEvent(new Event('kanban:switch-org')), s.ws?.settings.shortcuts.switchOrg)
     cmd('org-new', '🏢 Organisatie toevoegen (nieuwe of bestaande map)', () => void s.pickWorkspace())
     cmd('org-edit', '🏢 Naam/kleur van deze organisatie', () => s.setModal('settings', 'general'))
     if (board) {

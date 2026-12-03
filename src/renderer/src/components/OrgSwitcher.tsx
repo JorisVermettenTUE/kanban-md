@@ -6,7 +6,7 @@ import { OrgDeleteModal } from './OrgDialogs'
 
 export const ORG_ICONS = ['💼', '🎓', '🏠', '🏢', '🧪', '🎨', '⚽', '💰', '❤️', '🌍', '🚀', '📚', '🛠', '🎵', '🐾', '✈️']
 
-/** Logo-tegel van een organisatie/werkruimte: emoji-icoon of initialen op de eigen kleur; 👥 = gedeeld. */
+/** Logo-tegel van een organisatie: emoji-icoon of initialen op de eigen kleur; 👥 = gedeeld. */
 export function OrgBadge(props: { name: string; color: string; icon?: string; size?: number; shared?: boolean }): JSX.Element {
   const size = props.size ?? 28
   return (
@@ -52,7 +52,7 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
   }, [])
 
   const s = ws?.settings
-  const name = s?.orgName || ws?.path.split(/[\\/]/).pop() || 'Werkruimte'
+  const name = s?.orgName || ws?.path.split(/[\\/]/).pop() || 'Organisatie'
   const current: WorkspaceRef | null = ws && s ? { path: ws.path, name, color: s.orgColor, icon: s.orgIcon, shared: s.shared || undefined } : null
   // "Organisatie verwijderen…" vanuit Instellingen
   useEffect(() => {
@@ -80,7 +80,7 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
       </button>
       {open && (
         <div className="menu org-menu">
-          <div className="sidebar-section">Organisaties / werkruimtes</div>
+          <div className="sidebar-section">Organisaties</div>
           {list.map((w) => (
             <div key={w.path} className={`org-item ${w.path === ws.path ? 'active' : ''}`}>
               <button
