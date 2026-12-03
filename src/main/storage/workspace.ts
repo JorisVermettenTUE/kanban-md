@@ -163,7 +163,8 @@ export class WorkspaceStore {
   }
 
   // ----- werkruimte -----
-  async init(): Promise<void> {
+  /** Map klaarzetten als werkruimte. Geeft `true` als hier nog geen organisatie stond (nieuw aangemaakt). */
+  async init(): Promise<boolean> {
     await fs.mkdir(this.root, { recursive: true })
     const wsFile = path.join(this.root, 'workspace.md')
     const isNew = !(await exists(wsFile))
@@ -173,6 +174,7 @@ export class WorkspaceStore {
     }
     const boards = await this.listBoards()
     if (boards.length === 0) await this.createSampleBoard()
+    return isNew
   }
 
   /**

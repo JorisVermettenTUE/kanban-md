@@ -24,7 +24,7 @@ let deps: BackgroundDeps
 const iconPath = (): string => path.join(__dirname, '../../resources/icon.png')
 
 /** Store voor een werkruimte: de geopende (met watcher) of een losse voor een andere organisatie. */
-function storeFor(wsPath: string): WorkspaceStore {
+export function storeFor(wsPath: string): WorkspaceStore {
   const cur = deps.getStore()
   if (cur && path.resolve(cur.root) === path.resolve(wsPath)) return cur
   return new WorkspaceStore(path.resolve(wsPath), undefined, personalStore)

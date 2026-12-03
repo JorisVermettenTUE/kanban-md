@@ -12,13 +12,21 @@ buiten de app, dan werkt het bord live bij.
 **Organisaties / werkruimtes**
 - Een aparte werkruimte per organisatie, bijvoorbeeld Werk, TU/e of Persoonlijk. Elke werkruimte is een eigen map met eigen borden.
 - Wisselen gaat linksboven in de zijbalk of met **Ctrl+O**. Elke organisatie heeft een eigen naam, kleur en icoon.
+- Eén knop **＋ Organisatie toevoegen**: kies een lege map voor een nieuwe organisatie, of een map met een bestaande organisatie
+  (bijvoorbeeld een gedeelde OneDrive-map) om hem te openen.
+- Op het startscherm bewerk (✎) of verwijder (🗑) je een organisatie zonder hem te openen. Verwijderen kan op twee manieren:
+  alleen uit je lijst halen (de map blijft staan) of de hele map naar de Prullenbak. Dat laatste kan alleen als er niets anders
+  in de map staat dan de organisatie zelf.
 
 **👤 Je profiel**
-- Eén profiel voor al je organisaties: naam, rol, e-mail, telefoon, notitie en kleur (Instellingen → **Profiel**). Je maakt het
-  één keer aan; bestaat er al een naam en teamkaart van je, dan neemt de app die over.
+- Eén profiel voor al je organisaties: naam, foto, rol, e-mail, telefoon, notitie en kleur. Bewerken kan rechtsboven op het
+  startscherm, bij Instellingen → **Profiel** en bij jezelf in de Team-tab. Je maakt het één keer aan; bestaat er al een naam en
+  teamkaart van je, dan neemt de app die over.
+- Je **profielfoto** wordt vierkant bijgesneden en verkleind. Hij staat bij je naam op kaarten, in het team en bij opmerkingen.
+  In elke organisatie komt een kopie in de map `photos/`, zodat anderen hem in een gedeelde organisatie ook zien.
 - Je staat met je profiel in het team van elk bord, bovenaan met "ik", en je kunt jezelf er niet uit halen.
 - Pas je je profiel aan, dan wordt het overal bijgewerkt. Verander je je naam, dan gaan je kaarten, afspraken en Mijn dag mee.
-- Je profiel staat op je eigen pc (`config.json` in de app-gegevens).
+- Je profiel staat op je eigen pc (`config.json` en de map `photos` in de app-gegevens).
 
 **Borden & kolommen**
 - Meerdere borden per werkmap, met een eigen icoon, achtergrondkleur of achtergrondafbeelding
@@ -99,8 +107,8 @@ genoeg. Elke kaart is een eigen bestand en de app ziet wijzigingen van anderen v
    Zet hem daarna in Verkenner op **Altijd behouden op dit apparaat**.
 2. Installeer Kanban MD (de installer uit `npm run dist`, bijvoorbeeld via een gedeelde map). Windows waarschuwt omdat de installer
    niet ondertekend is: kies **Meer info → Toch uitvoeren**.
-3. Maak je profiel aan (de app vraagt erom bij de eerste start) en kies linksboven bij de organisaties **Bestaande map openen…**
-   om de gedeelde map te openen. Je komt dan vanzelf in het team van elk bord.
+3. Maak je profiel aan (de app vraagt erom bij de eerste start) en kies linksboven bij de organisaties **Organisatie toevoegen…**
+   met de gedeelde map. Je komt dan vanzelf in het team van elk bord.
 
 Google Drive (15 GB gratis, zet de map op *offline beschikbaar*) en Dropbox (2 GB gratis) werken op dezelfde manier.
 Gebruik wel allemaal hetzelfde soort account: delen tussen een persoonlijk Microsoft-account en een werk- of TU/e-account

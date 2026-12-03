@@ -22,12 +22,32 @@ import { moveSelectedCard, moveSelection } from './nav'
 import { isTyping, matches } from './shortcuts'
 import type { WorkspaceSettings } from '@shared/types'
 
+type Look = Pick<WorkspaceSettings, 'theme' | 'accent' | 'fontSize'>
+const LOOK_KEY = 'lastLook'
+
+/** Het uiterlijk van de laatst geopende organisatie, zodat het startscherm (zonder organisatie) er net zo uitziet. */
+function lastLook(): Partial<Look> | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null') ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 function useTheme(settings: WorkspaceSettings | undefined): void {
   const prefersDark = useMemo(() => window.matchMedia('(prefers-color-scheme: dark)'), [])
   useEffect(() => {
     const root = document.documentElement
+    if (settings) {
+      try {
+        const look: Look = { theme: settings.theme, accent: settings.accent, fontSize: settings.fontSize }
+        localStorage.setItem(LOOK_KEY, JSON.stringify(look))
+      } catch {
+        /* negeren */
+      }
+    }
     const apply = (): void => {
-      const s = settings
+      const s = settings ?? lastLook()
       const theme = s?.theme ?? 'system'
       const base = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme
       root.dataset.theme = base
@@ -186,7 +206,7 @@ export default function App(): JSX.Element {
       {modal === 'palette' && <CommandPalette />}
       {modal === 'archive' && <ArchiveModal />}
       {focusOpen && <FocusMode />}
-      {!profile && !modal && !profileLater && <ProfilePrompt onLater={() => setProfileLater(true)} />}
+      {!profile && !modal && !profileLater && <ProfilePrompt onClose={() => setProfileLater(true)} />}
       <FocusMini />
       <CardMenu />
       <Toasts />

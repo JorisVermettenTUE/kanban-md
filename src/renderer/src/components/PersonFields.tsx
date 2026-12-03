@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import type { TeamMember } from '@shared/types'
 import { Avatar, ColorPicker, hueFor, SWATCHES } from './ui'
 
@@ -9,12 +10,101 @@ export function defaultColor(name: string): string {
   return BRIGHT[hueFor(name) % BRIGHT.length]
 }
 
-/** Velden van een persoon: naam, rol, e-mail, telefoon, notitie en (voor teamleden en je profiel) een kleur. */
+/** Afbeelding vierkant bijsnijden (midden) en verkleinen tot een kleine JPEG als data-URL. */
+export async function squarePhoto(file: Blob, size = 256): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = () => reject(new Error('Deze afbeelding kan niet worden gelezen. Kies een JPG, PNG of WebP.'))
+      i.src = url
+    })
+    const s = Math.min(img.naturalWidth, img.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#ffffff' // doorzichtige PNG: witte achtergrond
+    ctx.fillRect(0, 0, size, size)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size)
+    return c.toDataURL('image/jpeg', 0.88)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/** Grote ronde foto met "Foto kiezen" / "Weghalen"; je kunt ook een afbeelding op de cirkel slepen. */
+function PhotoPicker(props: { p: TeamMember; onChange(photo: string | undefined): void }): JSX.Element {
+  const input = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState('')
+  const [over, setOver] = useState(false)
+  const name = props.p.name.trim()
+  const use = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    try {
+      setError('')
+      props.onChange(await squarePhoto(file))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+  return (
+    <div className="photo-picker">
+      <button
+        type="button"
+        className={`photo-circle ${over ? 'over' : ''}`}
+        title="Foto kiezen (of sleep een afbeelding hierheen)"
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setOver(false)
+          void use(e.dataTransfer.files[0])
+        }}
+      >
+        <Avatar name={name || '?'} size={76} color={props.p.color || (name ? defaultColor(name) : undefined)} photo={props.p.photo ?? null} />
+        <span className="photo-overlay">📷</span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+        hidden
+        onChange={(e) => {
+          void use(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      <div className="photo-actions">
+        <button type="button" className="link-btn" onClick={() => input.current?.click()}>
+          {props.p.photo ? 'Andere foto' : 'Foto kiezen'}
+        </button>
+        {props.p.photo && (
+          <button type="button" className="link-btn muted" onClick={() => props.onChange(undefined)}>
+            Weghalen
+          </button>
+        )}
+      </div>
+      {error && <div className="share-warn small">{error}</div>}
+    </div>
+  )
+}
+
+/**
+ * Velden van een persoon: naam, rol, e-mail, telefoon, notitie, (voor teamleden en je profiel) een kleur
+ * en (alleen je profiel) een foto.
+ */
 export function PersonFields(props: {
   value: TeamMember
   onChange(p: TeamMember): void
   onEnter?(): void
   withColor?: boolean
+  withPhoto?: boolean
   autoFocus?: boolean
   namePlaceholder?: string
 }): JSX.Element {
@@ -23,8 +113,12 @@ export function PersonFields(props: {
   const name = p.name.trim()
   return (
     <>
-      <div className="row">
-        {props.withColor && <Avatar name={name || '?'} size={44} color={p.color || (name ? defaultColor(name) : undefined)} />}
+      <div className={`row ${props.withPhoto ? 'person-head' : ''}`}>
+        {props.withPhoto ? (
+          <PhotoPicker p={p} onChange={(photo) => set({ photo })} />
+        ) : (
+          props.withColor && <Avatar name={name || '?'} size={44} color={p.color || (name ? defaultColor(name) : undefined)} />
+        )}
         <label style={{ flex: 1 }}>
           Naam
           <input
@@ -68,7 +162,7 @@ export function PersonFields(props: {
       </label>
       {props.withColor && (
         <div>
-          <div className="prop-label">Kleur (op kaarten)</div>
+          <div className="prop-label">Kleur (op kaarten{props.withPhoto ? ', als je geen foto hebt' : ''})</div>
           <ColorPicker value={p.color} onChange={(v) => set({ color: v || undefined })} />
         </div>
       )}

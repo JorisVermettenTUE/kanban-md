@@ -61,7 +61,6 @@ interface State {
   init(): Promise<void>
   saveProfile(p: TeamMember): Promise<boolean>
   pickWorkspace(): Promise<void>
-  createWorkspace(): Promise<void>
   openWorkspace(path: string): Promise<void>
   closeWorkspace(): Promise<void>
   refreshWorkspace(): Promise<void>
@@ -166,6 +165,11 @@ export const useStore = create<State>((set, get) => {
     const remembered = safeLS.get(lastBoardKey(ws.path))
     const slug = ws.boards.find((b) => b.slug === remembered)?.slug ?? ws.boards[0]?.slug ?? null
     await get().selectBoard(slug)
+    if (ws.created) {
+      // lege map gekozen: meteen naam, kleur en icoon laten kiezen
+      set({ modal: 'settings', settingsTab: 'general' })
+      get().toast('Nieuwe organisatie aangemaakt: geef hem een naam en kleur')
+    }
   }
 
   return {
@@ -224,19 +228,6 @@ export const useStore = create<State>((set, get) => {
       try {
         const ws = await api.workspace.pick()
         if (ws) await afterOpen(ws)
-      } catch (e) {
-        fail(e)
-      }
-    },
-
-    async createWorkspace() {
-      try {
-        const ws = await api.workspace.create()
-        if (ws) {
-          await afterOpen(ws)
-          set({ modal: 'settings', settingsTab: 'general' })
-          get().toast('Nieuwe werkruimte aangemaakt: geef hem een naam en kleur')
-        }
       } catch (e) {
         fail(e)
       }
@@ -315,6 +306,8 @@ export const useStore = create<State>((set, get) => {
       try {
         const summary = await api.boards.create(title)
         await get().refreshWorkspace()
+        // een nieuw bord begint altijd op de Bord-tab (niet op de tab waar je net was, zoals Team)
+        set({ view: 'board' })
         await get().selectBoard(summary.slug)
       } catch (e) {
         fail(e)
@@ -355,6 +348,7 @@ export const useStore = create<State>((set, get) => {
       try {
         const summary = await api.boards.duplicate(slug, withCards)
         await get().refreshWorkspace()
+        set({ view: 'board' })
         await get().selectBoard(summary.slug)
         get().toast(withCards ? `Bord gedupliceerd als "${summary.title}"` : `Leeg bord met dezelfde opzet: "${summary.title}"`)
       } catch (e) {

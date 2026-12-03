@@ -13,7 +13,8 @@ const api: Api = {
     close: inv('ws:close') as Api['workspace']['close'],
     recent: inv('ws:recent') as Api['workspace']['recent'],
     forget: inv('ws:forget') as Api['workspace']['forget'],
-    create: inv('ws:create') as Api['workspace']['create'],
+    updateOrg: inv('ws:updateOrg') as Api['workspace']['updateOrg'],
+    trash: inv('ws:trash') as Api['workspace']['trash'],
     saveSettings: inv('ws:saveSettings') as Api['workspace']['saveSettings'],
     reveal: inv('ws:reveal') as Api['workspace']['reveal'],
     shareCheck: inv('ws:shareCheck') as Api['workspace']['shareCheck']

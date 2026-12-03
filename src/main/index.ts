@@ -2,14 +2,14 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, Notificati
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { BoardEvent, BoardMeta, Card, DeletedCard, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
+import { BoardEvent, BoardMeta, Card, DeletedCard, OrgLook, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
 import { personalStore, readConfig, readPrefs, updateConfig, writeConfig } from './config'
-import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, workspaceRefs } from './background'
+import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, storeFor, workspaceRefs } from './background'
 import { shareCheck } from './share'
-import { ensureMe } from './profile'
+import { ensureMe, userPhotoPath } from './profile'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -53,7 +53,7 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   const abs = path.resolve(root)
   const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
   const s = new WorkspaceStore(abs, (p) => w.markWritten(p), personalStore)
-  await s.init()
+  const created = await s.init()
   const info = await s.info()
   applyTitleBarTheme(info.settings.theme)
   w.start()
@@ -64,7 +64,42 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   cfg.last = abs
   await writeConfig(cfg)
   win?.setTitle(`Kanban MD — ${path.basename(abs)}`)
-  return info
+  return created ? { ...info, created } : info
+}
+
+// Wat de app zelf in een organisatiemap zet (plus wat Windows en sync-diensten er neerzetten)
+const OWN_ENTRIES = new Set(['workspace.md', 'boards', 'photos', '.trash', 'desktop.ini', 'thumbs.db', '.ds_store', '.dropbox', '.dropbox.attr'])
+
+/**
+ * Organisatie verwijderen: de hele map naar de Prullenbak (terug te zetten). Alleen als het echt een
+ * organisatiemap is en er geen andere bestanden in staan, zodat je nooit per ongeluk bv. je Documenten weggooit.
+ */
+async function trashWorkspace(p: string): Promise<{ ok: boolean; error?: string }> {
+  const abs = path.resolve(p)
+  const exists = await fs.access(path.join(abs, 'workspace.md')).then(() => true, () => false)
+  if (!exists) return { ok: false, error: 'Deze map is geen Kanban-organisatie (workspace.md ontbreekt). Haal hem alleen uit de lijst.' }
+  const others = (await fs.readdir(abs)).filter((e) => !OWN_ENTRIES.has(e.toLowerCase()) && !e.startsWith('~$') && !e.endsWith('.tmp'))
+  if (others.length)
+    return {
+      ok: false,
+      error: `In deze map staat ook iets anders dan de organisatie (${others.slice(0, 3).join(', ')}${others.length > 3 ? ', …' : ''}). Verwijder de map zelf via Verkenner, of haal hem alleen uit de lijst.`
+    }
+  if (store && path.resolve(store.root) === abs) {
+    await watcher?.stop()
+    store = null
+    watcher = null
+    win?.setTitle('Kanban MD')
+  }
+  try {
+    await shell.trashItem(abs)
+  } catch (e) {
+    return { ok: false, error: `Verwijderen lukte niet: ${e instanceof Error ? e.message : String(e)}` }
+  }
+  await updateConfig((c) => {
+    c.recent = c.recent.filter((r) => path.resolve(r) !== abs)
+    if (c.last && path.resolve(c.last) === abs) c.last = undefined
+  })
+  return { ok: true }
 }
 
 function need(): WorkspaceStore {
@@ -181,9 +216,11 @@ function registerIpc(): void {
   }
 
   h('ws:current', async () => (store ? store.info() : null))
+  // één knop voor nieuw én bestaand: een lege map wordt een nieuwe organisatie, een bestaande wordt geopend
   h('ws:pick', async () => {
     const res = await dialog.showOpenDialog(win!, {
-      title: 'Kies of maak een map voor je Kanban-werkruimte',
+      title: 'Kies een map: een lege map wordt een nieuwe organisatie, een bestaande organisatie wordt geopend',
+      buttonLabel: 'Deze map gebruiken',
       properties: ['openDirectory', 'createDirectory']
     })
     if (res.canceled || !res.filePaths[0]) return null
@@ -205,15 +242,12 @@ function registerIpc(): void {
     cfg.recent = cfg.recent.filter((r) => r !== p)
     await writeConfig(cfg)
   })
-  h('ws:create', async () => {
-    const res = await dialog.showOpenDialog(win!, {
-      title: 'Kies of maak een (lege) map voor de nieuwe organisatie',
-      buttonLabel: 'Deze map gebruiken',
-      properties: ['openDirectory', 'createDirectory']
-    })
-    if (res.canceled || !res.filePaths[0]) return null
-    return openWorkspace(res.filePaths[0])
+  h('ws:updateOrg', async (p: string, look: OrgLook) => {
+    const s = storeFor(p)
+    const cur = await s.readSettings()
+    await s.saveSettings({ ...cur, orgName: look.orgName.trim(), orgColor: look.orgColor || cur.orgColor, orgIcon: look.orgIcon })
   })
+  h('ws:trash', async (p: string) => trashWorkspace(p))
   h('ws:saveSettings', async (s: WorkspaceSettings) => {
     await need().saveSettings(s)
   })
@@ -374,8 +408,12 @@ function buildMenu(): void {
 
 app.whenReady().then(async () => {
   protocol.handle('kanban', async (req) => {
-    // kanban://ws/<relatief pad binnen werkruimte>
+    // kanban://ws/<relatief pad binnen werkruimte>, kanban://me/photos/<foto> = je eigen profielfoto op deze pc
     const url = new URL(req.url)
+    if (url.host === 'me') {
+      const abs = userPhotoPath(decodeURIComponent(url.pathname.replace(/^\//, '')))
+      return abs ? net.fetch(pathToFileURL(abs).toString()) : new Response('Verboden', { status: 403 })
+    }
     if (!store || url.host !== 'ws') return new Response('Niet gevonden', { status: 404 })
     const rel = decodeURIComponent(url.pathname.replace(/^\//, ''))
     const abs = store.resolveInside(rel)

@@ -63,6 +63,11 @@ export interface Contact {
 /** Teamlid van een bord (opgeslagen onder `team:` in board.md); kaarten kun je aan teamleden toewijzen */
 export interface TeamMember extends Contact {
   color?: string
+  /**
+   * Profielfoto: pad binnen de werkruimte (bv. `photos/joris-1a2b3c4d.jpg`); bij je eigen profiel binnen de app-map van
+   * deze pc. Bij opslaan van je profiel mag het ook een nieuwe foto zijn als `data:image/jpeg;base64,…`.
+   */
+  photo?: string
 }
 
 export interface BoardMeta {
@@ -161,6 +166,12 @@ export interface WorkspaceRef {
   shared?: boolean
 }
 
+export interface OrgLook {
+  orgName: string
+  orgColor: string
+  orgIcon: string
+}
+
 /** Controle bij een gedeelde organisatie: staat de map in een cloudmap en overlapt hij met andere organisaties? */
 export interface ShareCheck {
   /** 'OneDrive' | 'Google Drive' | 'Dropbox', of null als de map daar niet in lijkt te staan */
@@ -243,6 +254,8 @@ export interface WorkspaceInfo {
   path: string
   settings: WorkspaceSettings
   boards: BoardSummary[]
+  /** Alleen direct na openen: in deze map stond nog geen organisatie, hij is nu aangemaakt. */
+  created?: boolean
 }
 
 export type EventKind = 'deadline' | 'event' | 'meeting'
@@ -379,7 +392,10 @@ export interface Api {
     close(): Promise<void>
     recent(): Promise<WorkspaceRef[]>
     forget(path: string): Promise<void>
-    create(): Promise<WorkspaceInfo | null>
+    /** Naam, kleur en icoon van een (niet per se geopende) organisatie aanpassen. */
+    updateOrg(path: string, look: OrgLook): Promise<void>
+    /** Map van een organisatie naar de Prullenbak van Windows (alleen als er niets anders in staat). */
+    trash(path: string): Promise<{ ok: boolean; error?: string }>
     saveSettings(settings: WorkspaceSettings): Promise<void>
     reveal(): Promise<void>
     shareCheck(): Promise<ShareCheck>

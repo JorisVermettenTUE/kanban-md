@@ -173,6 +173,17 @@ describe('WorkspaceStore (op schijf)', () => {
     await fs.rm(dir, { recursive: true, force: true })
   })
 
+  it('init meldt of de organisatie nieuw is (één knop voor nieuw en bestaand)', async () => {
+    // beforeEach heeft hem net aangemaakt; nog een keer openen = bestaande organisatie
+    expect(await new WorkspaceStore(dir).init()).toBe(false)
+    const other = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-test-'))
+    try {
+      expect(await new WorkspaceStore(other).init()).toBe(true)
+    } finally {
+      await fs.rm(other, { recursive: true, force: true })
+    }
+  })
+
   it('maakt een werkruimte met voorbeeldbord', async () => {
     const info = await store.info()
     expect(info.boards).toHaveLength(1)
@@ -493,6 +504,18 @@ describe('jouw profiel in het team', () => {
     expect(out.team).toEqual([{ name: 'Joris', role: 'Projectleider', color: '#22c55e' }, { name: 'Sanne', role: 'Ontwerper' }])
     // niets veranderd: hetzelfde object (dan wordt board.md niet opnieuw geschreven)
     expect(withMember(out, { name: 'Joris', role: 'Projectleider', color: '#22c55e' })).toBe(out)
+  })
+
+  it('je profielfoto staat bij je teamvermelding en blijft bewaard in board.md', () => {
+    const withPhoto = withMember(meta(), { name: 'Joris', photo: 'photos/joris-1a2b3c4d.jpg' })
+    expect(withPhoto.team[0]).toEqual({ name: 'Joris', photo: 'photos/joris-1a2b3c4d.jpg' })
+    // nieuwe foto = nieuwe naam: de vermelding wordt bijgewerkt
+    expect(withMember(withPhoto, { name: 'Joris', photo: 'photos/joris-99999999.jpg' }).team[0].photo).toBe('photos/joris-99999999.jpg')
+    const back = parseBoard(serializeBoard(withPhoto), 'b')
+    expect(back.team[0].photo).toBe('photos/joris-1a2b3c4d.jpg')
+    // een vreemd pad (buiten photos/) wordt genegeerd
+    const evil = parseBoard(serializeBoard({ ...withPhoto, team: [{ name: 'X', photo: '../../geheim.jpg' }] }), 'b')
+    expect(evil.team[0].photo).toBeUndefined()
   })
 
   it('werkt je gegevens bij en vervangt je oude naam na hernoemen', () => {

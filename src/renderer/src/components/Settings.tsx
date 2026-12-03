@@ -4,7 +4,7 @@ import { DEFAULT_SHORTCUTS, PRIORITIES, SHORTCUT_LABELS } from '@shared/types'
 import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
 import { ColorPicker, Modal, PRIORITY_META, Switch, textColorFor } from './ui'
-import { OrgBadge } from './OrgSwitcher'
+import { OrgBadge, ORG_ICONS } from './OrgSwitcher'
 import { defaultColor, PersonFields } from './PersonFields'
 import { eventToShortcut } from '../shortcuts'
 
@@ -162,7 +162,8 @@ function ProfileTab(): JSX.Element {
     if (!name || !changed) return
     const next = { ...p, color: p.color || defaultColor(name) }
     if (await saveProfile(next)) {
-      setP(next)
+      // opgeslagen foto heeft nu een pad in plaats van een data-URL
+      setP({ ...next, photo: useStore.getState().profile?.photo })
       toast('Profiel opgeslagen: bijgewerkt in al je organisaties')
     }
   }
@@ -173,7 +174,7 @@ function ProfileTab(): JSX.Element {
         Eén profiel voor al je organisaties. Je staat ermee in het team van elk bord (bovenaan, en je kunt jezelf er niet uit halen). Je
         naam staat bij je opmerkingen en bepaalt wat "van mij" is in Mijn dag. Je profiel staat op deze pc.
       </p>
-      <PersonFields value={p} onChange={setP} onEnter={() => void save()} withColor />
+      <PersonFields value={p} onChange={setP} onEnter={() => void save()} withColor withPhoto />
       {profile && name && name !== profile.name && (
         <p className="muted small">Je kaarten, afspraken en Mijn dag gaan mee naar de nieuwe naam, in al je organisaties.</p>
       )}
@@ -218,7 +219,7 @@ function ShareSection(): JSX.Element {
             </li>
             <li>
               De anderen kiezen in OneDrive bij de gedeelde map <b>Snelkoppeling toevoegen aan Mijn bestanden</b>, installeren Kanban MD en
-              kiezen linksboven bij de organisaties <b>Bestaande map openen…</b>
+              kiezen linksboven bij de organisaties <b>Organisatie toevoegen…</b> met de gedeelde map
             </li>
           </ol>
           <button className="btn small" onClick={() => void window.api.workspace.reveal()}>
@@ -295,6 +296,21 @@ function GeneralTab(): JSX.Element {
         <button className="btn small" onClick={() => void window.api.workspace.reveal()}>Openen</button>
         <button className="btn small" onClick={() => void closeWorkspace()}>Wisselen</button>
       </div>
+      <h3>Organisatie verwijderen</h3>
+      <div className="row">
+        <p className="muted small" style={{ flex: 1, margin: 0 }}>
+          Haal deze organisatie uit je lijst (de map blijft staan) of gooi de hele map in de Prullenbak.
+        </p>
+        <button
+          className="btn small danger"
+          onClick={() => {
+            useStore.getState().setModal(null)
+            window.dispatchEvent(new Event('kanban:delete-org'))
+          }}
+        >
+          Verwijderen…
+        </button>
+      </div>
     </div>
   )
 }
@@ -366,7 +382,6 @@ function BackgroundPrefs(): JSX.Element {
   )
 }
 
-const ORG_ICONS = ['💼', '🎓', '🏠', '🏢', '🧪', '🎨', '⚽', '💰', '❤️', '🌍', '🚀', '📚', '🛠', '🎵', '🐾', '✈️']
 
 const ICONS = ['▤', '🚀', '💼', '🏠', '📚', '🎯', '🛠', '🎨', '💡', '🧪', '📦', '🌱', '🔥', '⭐', '🎮', '🧭']
 

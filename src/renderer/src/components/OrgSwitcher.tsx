@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { WorkspaceRef } from '@shared/types'
 import { useStore } from '../store'
 import { initials, textColorFor } from './ui'
+import { OrgDeleteModal } from './OrgDialogs'
+
+export const ORG_ICONS = ['💼', '🎓', '🏠', '🏢', '🧪', '🎨', '⚽', '💰', '❤️', '🌍', '🚀', '📚', '🛠', '🎵', '🐾', '✈️']
 
 /** Logo-tegel van een organisatie/werkruimte: emoji-icoon of initialen op de eigen kleur; 👥 = gedeeld. */
 export function OrgBadge(props: { name: string; color: string; icon?: string; size?: number; shared?: boolean }): JSX.Element {
@@ -24,9 +27,10 @@ export function OrgBadge(props: { name: string; color: string; icon?: string; si
 
 export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
   const ws = useStore((s) => s.ws)
-  const { openWorkspace, createWorkspace, pickWorkspace, setModal } = useStore.getState()
+  const { openWorkspace, pickWorkspace, setModal, closeWorkspace } = useStore.getState()
   const [open, setOpen] = useState(false)
   const [list, setList] = useState<WorkspaceRef[]>([])
+  const [deleting, setDeleting] = useState<WorkspaceRef | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -47,9 +51,17 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
     return () => window.removeEventListener('kanban:switch-org', onOpen)
   }, [])
 
-  if (!ws) return null
-  const s = ws.settings
-  const name = s.orgName || ws.path.split(/[\\/]/).pop() || 'Werkruimte'
+  const s = ws?.settings
+  const name = s?.orgName || ws?.path.split(/[\\/]/).pop() || 'Werkruimte'
+  const current: WorkspaceRef | null = ws && s ? { path: ws.path, name, color: s.orgColor, icon: s.orgIcon, shared: s.shared || undefined } : null
+  // "Organisatie verwijderen…" vanuit Instellingen
+  useEffect(() => {
+    const onDelete = (): void => setDeleting(current)
+    window.addEventListener('kanban:delete-org', onDelete)
+    return () => window.removeEventListener('kanban:delete-org', onDelete)
+  })
+
+  if (!ws || !s) return null
 
   return (
     <div className="org-switcher" ref={ref}>
@@ -92,22 +104,39 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
               {w.path !== ws.path && (
                 <button
                   className="icon-btn small"
-                  title="Uit deze lijst halen (bestanden blijven staan)"
-                  onClick={async () => {
-                    await window.api.workspace.forget(w.path)
-                    setList(await window.api.workspace.recent())
+                  title="Uit de lijst halen of verwijderen…"
+                  onClick={() => {
+                    setOpen(false)
+                    setDeleting(w)
                   }}
                 >
-                  ✕
+                  🗑
                 </button>
               )}
             </div>
           ))}
           <hr />
-          <button onClick={() => { setOpen(false); void createWorkspace() }}>＋ Nieuwe organisatie…</button>
-          <button onClick={() => { setOpen(false); void pickWorkspace() }}>📂 Bestaande map openen…</button>
+          <button
+            onClick={() => { setOpen(false); void pickWorkspace() }}
+            title="Kies een map: een lege map wordt een nieuwe organisatie, een bestaande organisatie wordt geopend"
+          >
+            ＋ Organisatie toevoegen…
+          </button>
           <button onClick={() => { setOpen(false); setModal('settings', 'general') }}>✎ Naam, kleur en icoon van "{name}"</button>
+          <button onClick={() => { setOpen(false); setDeleting(current) }}>🗑 "{name}" verwijderen…</button>
         </div>
+      )}
+      {deleting && (
+        <OrgDeleteModal
+          org={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={() => {
+            const wasOpen = deleting.path === ws.path
+            setDeleting(null)
+            // de geopende organisatie weg: terug naar het startscherm
+            if (wasOpen) void closeWorkspace()
+          }}
+        />
       )}
     </div>
   )

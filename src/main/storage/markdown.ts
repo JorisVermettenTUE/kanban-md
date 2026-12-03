@@ -20,7 +20,7 @@ import {
   defaultCardDisplay,
   defaultWorkspaceSettings
 } from '@shared/types'
-import { newId, nowIso } from '@shared/util'
+import { newId, nowIso, PHOTO_RE } from '@shared/util'
 
 type Data = Record<string, unknown>
 
@@ -264,12 +264,17 @@ export function parseBoard(text: string, slug: string): BoardMeta {
         ...(isPlainObject(settingsIn.cardDisplay) ? withoutKey(settingsIn.cardDisplay, 'points') : {})
       }
     } as BoardMeta['settings'],
-    team: parsePeople(data.team).map((m) => ({ ...m.contact, color: str(m.raw.color) })),
+    team: parsePeople(data.team).map((m) => ({ ...m.contact, color: str(m.raw.color), photo: photoPath(m.raw.photo) })),
     contacts: parsePeople(data.contacts).map((m) => m.contact),
     notes: body.replace(/\s+$/, ''),
     created: str(data.created),
     extra: pickExtra(data, BOARD_KEYS)
   }
+}
+
+function photoPath(v: unknown): string | undefined {
+  const s = str(v)
+  return s && PHOTO_RE.test(s) ? s : undefined
 }
 
 function parsePeople(v: unknown): { contact: Contact; raw: Data }[] {
@@ -471,5 +476,6 @@ export const WORKSPACE_README =
   '- `boards/<bord>/attachments/<kaart-id>/` — bijlagen\n' +
   '- `boards/<bord>/archive/` — gearchiveerde kaarten\n' +
   '- `boards/<bord>/sprints/*.md` — sprints (als ingeschakeld)\n' +
+  '- `photos/` — profielfoto\'s van teamleden\n' +
   '\n' +
   'Je kunt deze bestanden gerust zelf bewerken; de app werkt live bij.\n'

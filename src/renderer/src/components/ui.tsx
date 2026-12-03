@@ -198,17 +198,32 @@ export function hueFor(name: string): number {
   return h
 }
 
-export function Avatar(props: { name: string; size?: number; color?: string }): JSX.Element {
+/**
+ * Adres van een profielfoto voor <img>: een nieuwe foto (data-URL) zoals hij is, je eigen foto van deze pc,
+ * of de foto van een teamlid in de geopende organisatie.
+ */
+export function photoUrl(photo: string | undefined, mine: boolean): string | undefined {
+  if (!photo) return undefined
+  if (photo.startsWith('data:image/')) return photo
+  return `kanban://${mine ? 'me' : 'ws'}/${photo}`
+}
+
+export function Avatar(props: { name: string; size?: number; color?: string; photo?: string | null }): JSX.Element {
   const size = props.size ?? 22
   const member = useStore((s) => s.board?.meta.team.find((m) => m.name === props.name))
+  const me = useStore((s) => (s.profile?.name === props.name ? s.profile : null))
   const bg = props.color ?? member?.color ?? `hsl(${hueFor(props.name)} 55% 45%)`
+  // photo: null = bewust zonder foto; anders je eigen foto (van deze pc) of die van het teamlid
+  const src = props.photo === null ? undefined : props.photo !== undefined ? photoUrl(props.photo, true) : me?.photo ? photoUrl(me.photo, true) : photoUrl(member?.photo, false)
+  const [failed, setFailed] = useState<string | null>(null)
+  const role = member?.role ?? me?.role
   return (
     <span
-      className="avatar"
-      title={member?.role ? `${props.name} · ${member.role}` : props.name}
+      className={`avatar ${src && failed !== src ? 'has-photo' : ''}`}
+      title={role ? `${props.name} · ${role}` : props.name}
       style={{ width: size, height: size, fontSize: size * 0.45, background: bg, color: textColorFor(bg.startsWith('#') ? bg : '#555555') }}
     >
-      {initials(props.name)}
+      {src && failed !== src ? <img src={src} alt="" draggable={false} onError={() => setFailed(src)} /> : initials(props.name)}
     </span>
   )
 }

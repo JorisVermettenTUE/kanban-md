@@ -687,10 +687,197 @@ test('profiel eenmalig aanmaken (nieuwe pc)', async () => {
   const prompt = page.locator('.profile-prompt')
   await expect(prompt).toBeVisible({ timeout: 10_000 })
   await page.screenshot({ path: 'test-results/profiel-aanmaken.png' })
-  await prompt.locator('input').first().fill('Sanne')
+  await prompt.locator('input.input').first().fill('Sanne')
   await prompt.locator('.btn.primary').click()
   await expect(prompt).toHaveCount(0)
   await expect.poll(async () => JSON.parse(await fs.readFile(cfgFile, 'utf8')).profile?.name).toBe('Sanne')
   await page.locator('.view-tab', { hasText: 'Team' }).click()
   await expect(page.locator('.member-card.is-me')).toContainText('Sanne')
+})
+
+test('nieuw bord opent op de Bord-tab, ook als je op Team stond', async () => {
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  await expect(page.locator('.view-tab.active', { hasText: 'Team' })).toBeVisible()
+  await page.locator('.board-link.add').click()
+  await page.locator('.sidebar .inline-input').fill('Vers bord')
+  await page.locator('.sidebar .inline-input').press('Enter')
+  await expect(page.locator('.h1')).toHaveText('Vers bord')
+  await expect(page.locator('.view-tab.active', { hasText: 'Bord' })).toBeVisible()
+  await expect(page.locator('.column').first()).toBeVisible()
+})
+
+test('startscherm: zelfde licht/donker als de app en profiel bewerken', async () => {
+  // thema expliciet anders dan het systeem, zodat het niet toevallig klopt
+  const system = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  for (let i = 0; i < 2 && (await page.evaluate(() => document.documentElement.dataset.theme)) === system; i++) {
+    await page.locator('.theme-toggle').click()
+  }
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme)
+  expect(theme).not.toBe(system)
+  await page.locator('.board-link', { hasText: 'Startscherm' }).click()
+  await expect(page.locator('.welcome')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
+  await expect.poll(() => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe(theme)
+  // ook na opnieuw starten van het venster (zonder organisatie)
+  await page.reload()
+  await expect(page.locator('.welcome')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
+
+  // profiel bewerken op het startscherm
+  const me = page.locator('.welcome .me-chip')
+  await expect(me).toContainText('Sanne')
+  await me.click()
+  const modal = page.locator('.profile-prompt')
+  await expect(modal).toContainText('Je profiel')
+  await modal.locator('label', { hasText: 'Rol' }).locator('input').fill('Docent')
+  await modal.locator('.btn.primary').click()
+  await expect(modal).toHaveCount(0)
+  await expect(me).toContainText('Docent')
+  await page.screenshot({ path: 'test-results/startscherm.png' })
+  await expect.poll(async () => JSON.parse(await fs.readFile(path.join(userData, 'config.json'), 'utf8')).profile.role).toBe('Docent')
+})
+
+test('één knop: lege map wordt een nieuwe organisatie, bestaande map wordt geopend', async () => {
+  await expect(page.locator('.welcome')).toBeVisible()
+  const add = page.locator('.welcome button', { hasText: 'Organisatie toevoegen' })
+  await expect(add).toHaveCount(1)
+  // lege map: nieuwe organisatie, meteen naam en kleur kiezen
+  const fresh = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-nieuw-'))
+  try {
+    await pickDir(fresh)
+    await add.click()
+    await expect(page.locator('.settings')).toBeVisible()
+    await expect(page.locator('.toast', { hasText: 'Nieuwe organisatie' })).toBeVisible()
+    await expect.poll(() => fs.stat(path.join(fresh, 'workspace.md')).then(() => true, () => false)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.settings')).toHaveCount(0)
+
+    // bestaande organisatie (via de knop in de organisatiewisselaar): gewoon openen, geen instellingen
+    await pickDir(ws)
+    await page.locator('.board-link', { hasText: 'Startscherm' }).click()
+    await add.click()
+    await expect(page.locator('.column').first()).toBeVisible()
+    await expect(page.locator('.settings')).toHaveCount(0)
+  } finally {
+    await fs.rm(fresh, { recursive: true, force: true }).catch(() => undefined)
+  }
+})
+
+/** Volgende mapkeuze (Organisatie toevoegen) geeft deze map, zonder venster. */
+const pickDir = (dir: string): Promise<void> =>
+  app.evaluate(({ dialog }, d) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [d] })) as typeof dialog.showOpenDialog
+  }, dir)
+
+async function toWelcome(): Promise<void> {
+  if (await page.locator('.welcome').count()) return
+  await page.locator('.board-link', { hasText: 'Startscherm' }).click()
+  await expect(page.locator('.welcome')).toBeVisible()
+}
+
+test('profielfoto: kiezen, overal zichtbaar en weer weghalen', async () => {
+  await toWelcome()
+  // een "foto" van 300x200: wordt vierkant bijgesneden en verkleind
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 300
+    c.height = 200
+    const x = c.getContext('2d')!
+    x.fillStyle = '#e33'
+    x.fillRect(0, 0, 300, 200)
+    x.fillStyle = '#33e'
+    x.fillRect(100, 50, 100, 100)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('.welcome .me-chip').click()
+  const modal = page.locator('.profile-prompt')
+  await modal.locator('input[type=file]').setInputFiles({ name: 'ik.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await expect(modal.locator('.photo-circle img')).toHaveAttribute('src', /^data:image\/jpeg/)
+  await page.screenshot({ path: 'test-results/profielfoto-kiezen.png' })
+  await modal.locator('.btn.primary').click()
+  await expect(modal).toHaveCount(0)
+
+  // opgeslagen op deze pc en zichtbaar op het startscherm (via kanban://me)
+  const cfgFile = path.join(userData, 'config.json')
+  await expect.poll(async () => JSON.parse(await fs.readFile(cfgFile, 'utf8')).profile.photo ?? '').toMatch(/^photos\/sanne-[0-9a-f]{8}\.jpg$/)
+  const photo: string = JSON.parse(await fs.readFile(cfgFile, 'utf8')).profile.photo
+  await fs.access(path.join(userData, photo))
+  const chipImg = page.locator('.welcome .me-chip .avatar img')
+  await expect(chipImg).toHaveAttribute('src', `kanban://me/${photo}`)
+  await expect.poll(() => chipImg.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(256)
+  await page.screenshot({ path: 'test-results/startscherm-foto.png' })
+
+  // in de organisatie: foto gekopieerd naar photos/ en bij jou in het team
+  await page.locator('.org-row-main').filter({ hasText: path.basename(ws) }).first().click()
+  await expect(page.locator('.column').first()).toBeVisible()
+  await page.locator('.view-tab', { hasText: 'Team' }).click()
+  await expect(page.locator('.member-card.is-me .avatar img')).toBeVisible()
+  await expect.poll(() => fs.access(path.join(ws, photo)).then(() => true, () => false)).toBe(true)
+  await expect.poll(async () => (await fs.readFile(path.join(ws, 'boards', 'mijn-eerste-bord', 'board.md'), 'utf8')).includes(`photo: ${photo}`)).toBe(true)
+
+  // weghalen via je profiel in de Team-tab: overal weg, ook de bestanden
+  await page.locator('.member-card.is-me .icon-btn', { hasText: '✎' }).click()
+  const editor = page.locator('.modal', { hasText: 'Je profiel' })
+  await editor.locator('button', { hasText: 'Weghalen' }).click()
+  await editor.locator('.btn.primary').click()
+  await expect(page.locator('.member-card.is-me .avatar img')).toHaveCount(0)
+  await expect.poll(async () => JSON.parse(await fs.readFile(cfgFile, 'utf8')).profile.photo).toBeUndefined()
+  await expect.poll(() => fs.access(path.join(userData, photo)).then(() => true, () => false)).toBe(false)
+  await expect.poll(() => fs.access(path.join(ws, photo)).then(() => true, () => false)).toBe(false)
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+})
+
+test('startscherm: organisatie bewerken en verwijderen', async () => {
+  const extra = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-extra-'))
+  try {
+    await toWelcome()
+    await pickDir(extra)
+    await page.locator('.welcome button', { hasText: 'Organisatie toevoegen' }).click()
+    await expect(page.locator('.settings')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await toWelcome()
+    const row = page.locator('.org-row', { hasText: path.basename(extra) })
+    await expect(row).toBeVisible()
+
+    // bewerken: naam en icoon, zonder de organisatie te openen
+    await row.locator('.icon-btn', { hasText: '✎' }).click()
+    const edit = page.locator('.org-edit')
+    await edit.locator('input').first().fill('Testclub')
+    await edit.locator('.swatch.icon', { hasText: '🚀' }).click()
+    await edit.locator('.btn.primary').click()
+    await expect(edit).toHaveCount(0)
+    const club = page.locator('.org-row', { hasText: 'Testclub' })
+    await expect(club).toContainText('🚀')
+    await expect.poll(async () => (await fs.readFile(path.join(extra, 'workspace.md'), 'utf8')).includes('orgName: Testclub')).toBe(true)
+
+    // verwijderen weigert als er ook andere bestanden in de map staan
+    await fs.writeFile(path.join(extra, 'notities.txt'), 'van mij')
+    await club.locator('.icon-btn', { hasText: '🗑' }).click()
+    const del = page.locator('.org-delete')
+    await del.locator('.choice', { hasText: 'Helemaal verwijderen' }).click()
+    await page.screenshot({ path: 'test-results/organisatie-verwijderen.png' })
+    await del.locator('.btn.danger-solid').click()
+    await expect(del).toContainText('notities.txt')
+    await fs.access(extra)
+
+    // zonder die bestanden: naar de Prullenbak (in de test nagebootst) en weg uit de lijst
+    await fs.rm(path.join(extra, 'notities.txt'))
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { trashed: string[] }
+      g.trashed = []
+      shell.trashItem = async (p: string) => {
+        g.trashed.push(p)
+      }
+    })
+    await del.locator('.btn.danger-solid').click()
+    await expect(del).toHaveCount(0)
+    await expect(club).toHaveCount(0)
+    expect(await app.evaluate(() => (globalThis as unknown as { trashed: string[] }).trashed)).toEqual([path.resolve(extra)])
+    await expect(page.locator('.toast', { hasText: 'Prullenbak' })).toBeVisible()
+  } finally {
+    await fs.rm(extra, { recursive: true, force: true }).catch(() => undefined)
+  }
+  // terug naar de gewone organisatie
+  await page.locator('.org-row-main').filter({ hasText: path.basename(ws) }).first().click()
+  await expect(page.locator('.column').first()).toBeVisible()
 })

@@ -48,7 +48,7 @@ export function orderBetween(before?: number, after?: number): number {
 /** Alleen de ingevulde velden van een profiel/teamlid (lege velden weg). */
 export function cleanMember(p: TeamMember): TeamMember {
   const out: TeamMember = { name: p.name.trim() }
-  for (const k of ['role', 'email', 'phone', 'notes', 'color'] as const) {
+  for (const k of ['role', 'email', 'phone', 'notes', 'color', 'photo'] as const) {
     const v = p[k]?.trim()
     if (v) out[k] = v
   }
@@ -58,7 +58,7 @@ export function cleanMember(p: TeamMember): TeamMember {
 function sameMember(a: TeamMember, b: TeamMember): boolean {
   const x = cleanMember(a)
   const y = cleanMember(b)
-  return (['name', 'role', 'email', 'phone', 'notes', 'color'] as const).every((k) => x[k] === y[k])
+  return (['name', 'role', 'email', 'phone', 'notes', 'color', 'photo'] as const).every((k) => x[k] === y[k])
 }
 
 /**
@@ -116,6 +116,9 @@ export function withMyPlan<T extends Plannable>(card: T, me: string, date: strin
     planOrder: Object.keys(planOrder).length ? planOrder : undefined
   }
 }
+
+/** Toegestaan pad voor een profielfoto (map `photos/`, alleen .jpg). */
+export const PHOTO_RE = /^photos\/[a-z0-9-]+\.jpg$/
 
 export function formatDuration(ms: number): string {
   const totalMin = Math.round(ms / 60000)

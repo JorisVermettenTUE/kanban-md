@@ -307,7 +307,9 @@ function PersonEditor(props: { editing: Editing; existing: string[]; onClose(): 
       email: clean(p.email),
       phone: clean(p.phone),
       notes: clean(p.notes),
-      ...(withColor ? { color: p.color || defaultColor(name) } : {})
+      ...(withColor ? { color: p.color || defaultColor(name) } : {}),
+      // je eigen foto kies je hier; die van een ander teamlid (uit diens profiel) blijft gewoon staan
+      ...(kind === 'profile' ? { photo: p.photo } : kind === 'team' && person.photo ? { photo: person.photo } : {})
     })
   }
   const title =
@@ -324,7 +326,7 @@ function PersonEditor(props: { editing: Editing; existing: string[]; onClose(): 
     <Modal onClose={props.onClose} title={title}>
       <div className="modal-body form">
         {kind === 'profile' && <p className="muted small">Je profiel geldt voor al je organisaties: je staat ermee in het team van elk bord.</p>}
-        <PersonFields value={p} onChange={setP} onEnter={save} withColor={withColor} autoFocus />
+        <PersonFields value={p} onChange={setP} onEnter={save} withColor={withColor} withPhoto={kind === 'profile'} autoFocus />
         {duplicate && <div className="danger small">Deze naam bestaat al.</div>}
         {kind !== 'contact' && !isNew && name && name !== person.name && (
           <div className="muted small">
