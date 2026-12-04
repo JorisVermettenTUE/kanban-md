@@ -61,6 +61,42 @@ async function listMd(dir: string): Promise<string[]> {
   }
 }
 
+/**
+ * Eén map- of bestandsnaam binnen de map van de app (bord, kaart-id, sprint): nooit een pad. Zo kan een
+ * vreemd id (bv. "../cards" uit een gesynchroniseerd bestand) nooit een andere map laten verwijderen.
+ */
+export function segment(name: string, what: string): string {
+  // ":" alleen op Windows (daar wijst het naar een verborgen stroom in een bestand); op een Mac mag een map zo heten
+  const bad = process.platform === 'win32' ? /[\\/:\x00]/ : /[\\/\x00]/
+  if (!name || name === '.' || name === '..' || bad.test(name)) throw new Error(`Ongeldige ${what}: "${name}"`)
+  return name
+}
+
+// Eén ding tegelijk per sleutel (een bestand of een kaart), in de volgorde waarin het binnenkwam.
+// Zonder dit kan een oudere opslag die even moest wachten (OneDrive of de virusscanner houdt het bestand
+// vast) een nieuwere overschrijven, of lopen archiveren en terugzetten van dezelfde kaart door elkaar.
+// Gedeeld door alle WorkspaceStores, ook de losse voor andere organisaties (Mijn dag, Snel vastleggen).
+const tails = new Map<string, Promise<unknown>>()
+
+/** Voert `fn` uit zodra alles wat eerder met dezelfde sleutel begon klaar is (gelukt of mislukt). */
+export function exclusive<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const run = (tails.get(key) ?? Promise.resolve()).then(fn)
+  const tail = run.catch(() => undefined)
+  tails.set(key, tail)
+  void tail.then(() => {
+    if (tails.get(key) === tail) tails.delete(key)
+  })
+  return run
+}
+
+/** Sleutel voor een pad: Windows-paden zijn niet hoofdlettergevoelig. */
+const pathKey = (p: string): string => {
+  const abs = path.resolve(p)
+  return process.platform === 'win32' ? abs.toLowerCase() : abs
+}
+
+let tmpSeq = 0
+
 /** Unieke bestandsnaam binnen een map: "foto.png" → "foto (1).png". */
 export async function uniqueName(dir: string, name: string): Promise<string> {
   const safe = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'bestand'
@@ -85,13 +121,13 @@ export class WorkspaceStore {
 
   // ----- paden -----
   boardDir(slug: string): string {
-    return path.join(this.root, 'boards', slug)
+    return path.join(this.root, 'boards', segment(slug, 'bordnaam'))
   }
   private cardsDir(board: string, archived = false): string {
     return path.join(this.boardDir(board), archived ? 'archive' : 'cards')
   }
   attachmentDir(board: string, cardId: string): string {
-    return path.join(this.boardDir(board), 'attachments', cardId)
+    return path.join(this.boardDir(board), 'attachments', segment(cardId, 'kaart-id'))
   }
   private sprintsDir(board: string): string {
     return path.join(this.boardDir(board), 'sprints')
@@ -120,39 +156,45 @@ export class WorkspaceStore {
   }
 
   // ----- schrijven -----
-  async writeFile(abs: string, content: string | Buffer): Promise<void> {
-    await fs.mkdir(path.dirname(abs), { recursive: true })
-    const tmp = `${abs}.${process.pid}.${Date.now()}.tmp`
-    this.onWrite(abs)
-    await fs.writeFile(tmp, content)
-    // Windows/OneDrive houdt een bestand soms even vast (EPERM/EBUSY): een paar keer opnieuw proberen
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await fs.rename(tmp, abs)
-        break
-      } catch (e) {
-        const code = (e as NodeJS.ErrnoException).code
-        if (attempt < 4 && (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) {
-          await new Promise((r) => setTimeout(r, 100 * (attempt + 1)))
-          continue
+  /** Schrijft via een tijdelijk bestand; schrijfacties naar hetzelfde bestand gaan één voor één, op volgorde. */
+  writeFile(abs: string, content: string | Buffer): Promise<void> {
+    return exclusive(`file:${pathKey(abs)}`, async () => {
+      await fs.mkdir(path.dirname(abs), { recursive: true })
+      // eigen naam per keer: twee schrijfacties in dezelfde milliseconde zitten elkaar niet in de weg
+      const tmp = `${abs}.${process.pid}.${++tmpSeq}.tmp`
+      this.onWrite(abs)
+      await fs.writeFile(tmp, content)
+      // Windows/OneDrive houdt een bestand soms even vast (EPERM/EBUSY): een paar keer opnieuw proberen
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await fs.rename(tmp, abs)
+          break
+        } catch (e) {
+          const code = (e as NodeJS.ErrnoException).code
+          if (attempt < 4 && (code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) {
+            await new Promise((r) => setTimeout(r, 100 * (attempt + 1)))
+            continue
+          }
+          await fs.rm(tmp, { force: true }).catch(() => undefined)
+          throw e
         }
-        await fs.rm(tmp, { force: true }).catch(() => undefined)
-        throw e
       }
-    }
-    this.onWrite(abs)
+      this.onWrite(abs)
+    })
   }
 
   /** Verplaatst naar .trash en geeft het trash-pad (relatief) terug, zodat het hersteld kan worden. */
-  private async moveToTrash(abs: string): Promise<string | null> {
-    if (!(await exists(abs))) return null
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    const rel = path.relative(this.root, abs).replace(/[\\/]/g, '__')
-    const target = path.join(this.root, '.trash', `${stamp}__${rel}`)
-    await fs.mkdir(path.dirname(target), { recursive: true })
-    this.onWrite(abs)
-    await fs.rename(abs, target)
-    return path.relative(this.root, target)
+  private moveToTrash(abs: string): Promise<string | null> {
+    return exclusive(`file:${pathKey(abs)}`, async () => {
+      if (!(await exists(abs))) return null
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      const rel = path.relative(this.root, abs).replace(/[\\/]/g, '__')
+      const target = path.join(this.root, '.trash', `${stamp}__${rel}`)
+      await fs.mkdir(path.dirname(target), { recursive: true })
+      this.onWrite(abs)
+      await fs.rename(abs, target)
+      return path.relative(this.root, target)
+    })
   }
 
   /**
@@ -490,23 +532,39 @@ export class WorkspaceStore {
     return this.saveCard(board, card)
   }
 
+  /**
+   * Alles wat één kaart verandert (opslaan, archiveren, verwijderen, terugzetten) gaat één voor één, in de
+   * volgorde waarin het binnenkwam. De plek in de rij wordt meteen bij de aanroep vastgelegd.
+   */
+  private cardLock<T>(board: string, id: string, fn: () => Promise<T>): Promise<T> {
+    return exclusive(`card:${pathKey(this.boardDir(board))}|${id}`, fn)
+  }
+
   async saveCard(board: string, card: Card): Promise<Card> {
+    segment(card.id, 'kaart-id')
+    return this.cardLock(board, card.id, () => this.writeCard(board, card))
+  }
+
+  private async writeCard(board: string, card: Card): Promise<Card> {
     const c: Card = { ...card, updated: nowIso() }
-    if (!c.file) c.file = `${c.id}-${slugify(c.title, 'kaart')}.md`
+    // alleen een bestandsnaam, nooit een pad naar een andere map
+    c.file = path.basename(c.file || '')
+    if (!c.file || c.file === '.' || c.file === '..') c.file = `${c.id}-${slugify(c.title, 'kaart')}.md`
     const target = path.join(this.cardsDir(board, !!c.archived), c.file)
     const other = path.join(this.cardsDir(board, !c.archived), c.file)
     await this.writeFile(target, serializeCard(c))
-    if (await exists(other)) {
-      this.onWrite(other)
-      await fs.unlink(other).catch(() => undefined)
-    }
+    await exclusive(`file:${pathKey(other)}`, async () => {
+      if (await exists(other)) {
+        this.onWrite(other)
+        await fs.unlink(other).catch(() => undefined)
+      }
+    })
     return c
   }
 
-  async saveCards(board: string, cards: Card[]): Promise<Card[]> {
-    const out: Card[] = []
-    for (const c of cards) out.push(await this.saveCard(board, c))
-    return out
+  /** Alle kaarten meteen in de rij zetten (niet pas na de vorige), zodat de volgorde van aanroepen blijft gelden. */
+  saveCards(board: string, cards: Card[]): Promise<Card[]> {
+    return Promise.all(cards.map((c) => this.saveCard(board, c)))
   }
 
   async findCard(board: string, id: string): Promise<{ card: Card; abs: string } | null> {
@@ -527,29 +585,39 @@ export class WorkspaceStore {
   }
 
   async deleteCard(board: string, id: string): Promise<DeletedCard | null> {
-    const found = await this.findCard(board, id)
-    if (!found) return null
-    const cardTrash = await this.moveToTrash(found.abs)
-    const attachmentsTrash = await this.moveToTrash(this.attachmentDir(board, id))
-    return { cardTrash, attachmentsTrash }
+    // eerst controleren, zodat er bij een ongeldig id helemaal niets verplaatst wordt
+    const attachments = this.attachmentDir(board, id)
+    return this.cardLock(board, id, async () => {
+      const found = await this.findCard(board, id)
+      if (!found) return null
+      const cardTrash = await this.moveToTrash(found.abs)
+      const attachmentsTrash = await this.moveToTrash(attachments)
+      return { cardTrash, attachmentsTrash }
+    })
   }
 
   /** Maakt verwijderen ongedaan: kaartbestand én bijlagen komen terug. */
   async undeleteCard(board: string, card: Card, token: DeletedCard | null): Promise<Card> {
-    if (token?.attachmentsTrash) await this.restoreFromTrash(token.attachmentsTrash, this.attachmentDir(board, card.id))
-    if (token?.cardTrash) await this.restoreFromTrash(token.cardTrash, this.cardPath(board, card))
-    // schrijf de bekende staat terug (zekerheid als het trash-bestand ontbrak)
-    return this.saveCard(board, card)
+    const attachments = this.attachmentDir(board, card.id)
+    return this.cardLock(board, card.id, async () => {
+      if (token?.attachmentsTrash) await this.restoreFromTrash(token.attachmentsTrash, attachments)
+      if (token?.cardTrash) await this.restoreFromTrash(token.cardTrash, this.cardPath(board, card))
+      // schrijf de bekende staat terug (zekerheid als het trash-bestand ontbrak)
+      return this.writeCard(board, card)
+    })
   }
 
   async setArchived(board: string, id: string, archived: boolean): Promise<Card> {
-    const found = await this.findCard(board, id)
-    if (!found) throw new Error('Kaart niet gevonden')
-    return this.saveCard(board, { ...found.card, archived: archived ? true : undefined })
+    segment(id, 'kaart-id')
+    return this.cardLock(board, id, async () => {
+      const found = await this.findCard(board, id)
+      if (!found) throw new Error('Kaart niet gevonden')
+      return this.writeCard(board, { ...found.card, archived: archived ? true : undefined })
+    })
   }
 
   cardPath(board: string, card: Card): string {
-    return path.join(this.cardsDir(board, !!card.archived), card.file)
+    return path.join(this.cardsDir(board, !!card.archived), path.basename(card.file))
   }
 
   // ----- bijlagen -----
@@ -595,12 +663,12 @@ export class WorkspaceStore {
       while (await exists(path.join(this.sprintsDir(board), `${slug}.md`))) slug = `${slugify(s.name, 'sprint')}-${i++}`
       s.slug = slug
     }
-    await this.writeFile(path.join(this.sprintsDir(board), `${s.slug}.md`), serializeSprint(s))
+    await this.writeFile(path.join(this.sprintsDir(board), `${segment(s.slug, 'sprintnaam')}.md`), serializeSprint(s))
     return s
   }
 
   async deleteSprint(board: string, slug: string): Promise<void> {
-    await this.moveToTrash(path.join(this.sprintsDir(board), `${slug}.md`))
+    await this.moveToTrash(path.join(this.sprintsDir(board), `${segment(slug, 'sprintnaam')}.md`))
   }
 
 

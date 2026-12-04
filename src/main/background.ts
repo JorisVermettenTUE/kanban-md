@@ -9,6 +9,7 @@ import { WorkspaceStore } from './storage/workspace'
 import { parseWorkspace } from './storage/markdown'
 import { personalStore, readConfig, readPrefs, updateConfig } from './config'
 import { getProfile, saveProfile } from './profile'
+import { appUrl, guardNavigation } from './navigation'
 
 export interface BackgroundDeps {
   getWin(): BrowserWindow | null
@@ -124,6 +125,7 @@ export async function openCapture(): Promise<void> {
     })
     capture.on('blur', () => capture?.hide())
     const target = deps.rendererUrl('capture')
+    guardNavigation(capture.webContents, appUrl(target.url, target.file ?? ''), (url) => shell.openExternal(url))
     if (target.url) await capture.loadURL(`${target.url}#capture`)
     else await capture.loadFile(target.file!, { hash: 'capture' })
   }

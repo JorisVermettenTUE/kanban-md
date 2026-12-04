@@ -85,12 +85,30 @@ const CARD_KEYS = [
   'updated', 'archived'
 ]
 
+/**
+ * Het id van een kaart wordt ook een map- en bestandsnaam (bijlagen, nieuwe kaartbestanden). Een id uit een
+ * bestand dat iemand anders (of een sync-dienst) heeft geschreven, mag dus nooit naar een andere map wijzen:
+ * geen / of \ of : enz., geen "." of "..", geen Windows-apparaatnaam. Lukt dat niet, dan de bestandsnaam.
+ */
+export function cleanId(raw: string | undefined, file: string): string {
+  return cleanIdPart(raw) ?? cleanIdPart(file.replace(/\.md$/i, '')) ?? 'kaart'
+}
+
+function cleanIdPart(v: string | undefined): string | undefined {
+  const id = (v ?? '')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .trim()
+    .replace(/[. ]+$/, '') // Windows haalt punten en spaties aan het eind weg
+  if (!id) return undefined
+  return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(id) ? `${id}_` : id
+}
+
 export function parseCard(text: string, file: string): Card {
   const { data, body } = splitFrontmatter(text)
   const priority = str(data.priority) as Priority | undefined
   const created = str(data.created) ?? nowIso()
   return {
-    id: str(data.id) ?? file.replace(/\.md$/i, ''),
+    id: cleanId(str(data.id), file),
     file,
     title: str(data.title) ?? firstHeading(body) ?? file.replace(/\.md$/i, ''),
     column: str(data.column) ?? '',
@@ -100,7 +118,8 @@ export function parseCard(text: string, file: string): Card {
     due: str(data.due),
     assignee: str(data.assignee),
     sprint: str(data.sprint),
-    parent: str(data.parent),
+    // zelfde opschoning als het id, zodat een subtaak bij zijn hoofdtaak blijft horen
+    parent: cleanIdPart(str(data.parent)),
     ...parsePlan(data.planned, data.planOrder),
     cover: str(data.cover),
     attachments: strArr(data.attachments),

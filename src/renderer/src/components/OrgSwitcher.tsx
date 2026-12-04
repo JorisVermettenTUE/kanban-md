@@ -81,40 +81,42 @@ export function OrgSwitcher(props: { collapsed: boolean }): JSX.Element | null {
       {open && (
         <div className="menu org-menu">
           <div className="sidebar-section">Organisaties</div>
-          {list.map((w) => (
-            <div key={w.path} className={`org-item ${w.path === ws.path ? 'active' : ''}`}>
-              <button
-                className="org-item-main"
-                title={w.path}
-                onClick={() => {
-                  setOpen(false)
-                  if (w.path !== ws.path) void openWorkspace(w.path)
-                }}
-              >
-                <OrgBadge name={w.name} color={w.color} icon={w.icon} shared={w.shared} size={24} />
-                <span className="org-item-text">
-                  <span>
-                    {w.name}
-                    {w.shared && <span className="muted small"> · gedeeld</span>}
-                  </span>
-                  <span className="muted small">{w.path}</span>
-                </span>
-                {w.path === ws.path && <span>✓</span>}
-              </button>
-              {w.path !== ws.path && (
+          <div className="org-list">
+            {list.map((w) => (
+              <div key={w.path} className={`org-item ${w.path === ws.path ? 'active' : ''}`}>
                 <button
-                  className="icon-btn small"
-                  title="Uit de lijst halen of verwijderen…"
+                  className="org-item-main"
+                  title={w.path}
                   onClick={() => {
                     setOpen(false)
-                    setDeleting(w)
+                    if (w.path !== ws.path) void openWorkspace(w.path)
                   }}
                 >
-                  🗑
+                  <OrgBadge name={w.name} color={w.color} icon={w.icon} shared={w.shared} size={24} />
+                  <span className="org-item-text">
+                    <span>
+                      {w.name}
+                      {w.shared && <span className="muted small"> · gedeeld</span>}
+                    </span>
+                    <span className="muted small">{w.path}</span>
+                  </span>
+                  {w.path === ws.path && <span>✓</span>}
                 </button>
-              )}
-            </div>
-          ))}
+                {w.path !== ws.path && (
+                  <button
+                    className="icon-btn small"
+                    title="Uit de lijst halen of verwijderen…"
+                    onClick={() => {
+                      setOpen(false)
+                      setDeleting(w)
+                    }}
+                  >
+                    🗑
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
           <hr />
           <button
             onClick={() => { setOpen(false); void pickWorkspace() }}

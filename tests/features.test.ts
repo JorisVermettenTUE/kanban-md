@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import path from 'path'
 import { parseQuick, plusDays } from '../src/renderer/src/quickparse'
 import { googleCalendarUrl, icsContent } from '../src/renderer/src/calendar'
 
@@ -66,5 +67,102 @@ describe('nieuwe versie herkennen', () => {
     expect(isNewer('0.10.0', '0.9.1')).toBe(true)
     expect(isNewer('v0.1.9', '0.2.0')).toBe(false)
     expect(isNewer('1.0.0', '0.99.99')).toBe(true)
+  })
+})
+
+describe('venster blijft in de app', () => {
+  it('alleen de app zelf mag in het venster; webadressen naar de browser, de rest geblokkeerd', async () => {
+    const { appUrl, navDecision } = await import('../src/main/navigation')
+    const prod = appUrl(undefined, path.resolve('/Program Files/Kanban MD/resources/app/out/renderer/index.html'))
+    expect(prod).toMatch(/^file:\/\/\/.*\/Program%20Files\/Kanban%20MD\/.*\/index\.html$/)
+    expect(navDecision(`${prod}#capture`, prod)).toBe('allow')
+    // Windows: hoofdletters maken niet uit; elders is het een ander bestand
+    expect(navDecision(prod.replace('index.html', 'INDEX.html'), prod)).toBe(process.platform === 'win32' ? 'allow' : 'block')
+    // een losgelaten of gelinkt bestand, ook naast de app
+    expect(navDecision('file:///C:/Users/x/Downloads/evil.html', prod)).toBe('block')
+    expect(navDecision(prod.replace('index.html', 'other.html'), prod)).toBe('block')
+    expect(navDecision('file://server/share/index.html', prod)).toBe('block')
+    expect(navDecision('javascript:alert(1)', prod)).toBe('block')
+    expect(navDecision('kanban://ws/boards/x/attachments/a/b.html', prod)).toBe('block')
+    expect(navDecision('https://example.com/', prod)).toBe('external')
+    expect(navDecision('niet een url', prod)).toBe('block')
+
+    const dev = appUrl('http://localhost:5173', 'onbelangrijk')
+    expect(navDecision('http://localhost:5173/#capture', dev)).toBe('allow')
+    // vroeger was "begint met http://localhost" genoeg
+    expect(navDecision('http://localhost.evil.com/', dev)).toBe('external')
+    expect(navDecision('http://localhost:6666/', dev)).toBe('external')
+    expect(navDecision('file:///C:/x/index.html', dev)).toBe('block')
+  })
+
+  it('bestanden loslaten buiten een dropzone navigeert niet; dropzones en tekst naar invoervelden werken nog', async () => {
+    const { installDropGuard } = await import('../src/renderer/src/dropguard')
+    const handlers: Record<string, (e: DragEvent) => void> = {}
+    installDropGuard({ addEventListener: (type: string, fn: (e: DragEvent) => void) => (handlers[type] = fn) } as unknown as Window)
+    const ev = (types: string[], target: unknown, handled = false): DragEvent & { prevented: boolean } => {
+      const e = {
+        defaultPrevented: handled,
+        prevented: false,
+        target,
+        dataTransfer: { types, dropEffect: 'copy' },
+        preventDefault() {
+          this.prevented = true
+        }
+      }
+      return e as unknown as DragEvent & { prevented: boolean }
+    }
+    const board = { closest: () => null, isContentEditable: false }
+    const textarea = { closest: (sel: string) => (sel.includes('textarea') ? {} : null), isContentEditable: false }
+
+    // bestand boven het bord: geen drop toestaan, en loslaten doet niets
+    const over = ev(['Files'], board)
+    handlers.dragover(over)
+    expect(over.prevented).toBe(true)
+    expect(over.dataTransfer!.dropEffect).toBe('none')
+    const drop = ev(['Files'], board)
+    handlers.drop(drop)
+    expect(drop.prevented).toBe(true)
+    // ook een bestand op een invoerveld opent niet als pagina
+    const dropOnField = ev(['Files'], textarea)
+    handlers.drop(dropOnField)
+    expect(dropOnField.prevented).toBe(true)
+    // een link (bv. uit de browser) op het bord ook niet
+    const link = ev(['text/uri-list'], board)
+    handlers.drop(link)
+    expect(link.prevented).toBe(true)
+
+    // een dropzone die het al afhandelt (bijlagen): niet aankomen
+    const zone = ev(['Files'], board, true)
+    handlers.dragover(zone)
+    expect(zone.dataTransfer!.dropEffect).toBe('copy')
+    // tekst naar een invoerveld: de browser doet het zelf
+    const text = ev(['text/plain'], textarea)
+    handlers.dragover(text)
+    handlers.drop(text)
+    expect(text.prevented).toBe(false)
+  })
+})
+
+describe('lijst met organisaties', () => {
+  it('raakt geen organisatie kwijt, ook niet bij meer dan 8', async () => {
+    const { addRecent, removeRecent } = await import('../src/main/recent')
+    const orgs = Array.from({ length: 12 }, (_, i) => path.resolve(`/orgs/org-${i}`))
+    let list: string[] = []
+    for (const o of orgs) list = addRecent(list, o)
+    expect(list).toHaveLength(12)
+    expect(new Set(list)).toEqual(new Set(orgs))
+    // opnieuw openen: vooraan, niet dubbel
+    list = addRecent(list, orgs[0])
+    expect(list[0]).toBe(orgs[0])
+    expect(list).toHaveLength(12)
+    list = removeRecent(list, orgs[5])
+    expect(list).toHaveLength(11)
+    expect(list).not.toContain(orgs[5])
+  })
+  it.runIf(process.platform === 'win32')('ziet C:\\Map en c:\\map als dezelfde organisatie', async () => {
+    const { addRecent, removeRecent } = await import('../src/main/recent')
+    const list = addRecent(['C:\\Werk\\Org'], 'c:\\werk\\org')
+    expect(list).toEqual(['c:\\werk\\org'])
+    expect(removeRecent(list, 'C:\\WERK\\ORG\\')).toEqual([])
   })
 })
