@@ -2,6 +2,7 @@ import { test, expect, _electron as electron, ElectronApplication, Page } from '
 import { promises as fs } from 'fs'
 import os from 'os'
 import path from 'path'
+import { pathToFileURL } from 'url'
 
 let app: ElectronApplication
 let page: Page
@@ -978,4 +979,125 @@ test('kaartvenster: deadline kiezen met snelkeuzes', async () => {
   await expect.poll(async () => (await file()).includes('due:')).toBe(false)
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
+})
+
+test('bestand op de beschrijving loslaten: alleen een bijlage, de tekst komt niet in de beschrijving', async () => {
+  const first = page.locator('.column').first()
+  await first.locator('.quick-add-btn').click()
+  await first.locator('.quick-add-input').fill('Bestand loslaten')
+  await first.locator('.quick-add-input').press('Enter')
+  const detail = page.locator('.card-detail')
+  await expect(detail.locator('.cm-content')).toBeVisible()
+  const drop = (dt: 'file' | 'text'): Promise<void> =>
+    page.evaluate((kind) => {
+      const el = document.querySelector('.card-detail .cm-content')!
+      const r = el.getBoundingClientRect()
+      const data = new DataTransfer()
+      if (kind === 'file') data.items.add(new File(['INHOUD VAN HET BESTAND'], 'notitie.txt', { type: 'text/plain' }))
+      else data.setData('text/plain', 'gesleepte tekst')
+      const at = { dataTransfer: data, bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 10 }
+      el.dispatchEvent(new DragEvent('dragover', at))
+      el.dispatchEvent(new DragEvent('drop', at))
+    }, dt)
+  const file = async (): Promise<{ text: string; dir: string } | null> => {
+    for (const slug of await fs.readdir(path.join(ws, 'boards'))) {
+      const dir = path.join(ws, 'boards', slug, 'cards')
+      for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
+        const text = await fs.readFile(path.join(dir, f), 'utf8')
+        if (text.includes('title: Bestand loslaten')) return { text, dir: path.join(ws, 'boards', slug) }
+      }
+    }
+    return null
+  }
+
+  await drop('file')
+  await expect(detail).toContainText('notitie.txt')
+  await expect.poll(async () => (await file())?.text.includes('notitie.txt')).toBe(true)
+  const { text, dir } = (await file())!
+  const id = /id: (\S+)/.exec(text)![1]
+  expect(await fs.readFile(path.join(dir, 'attachments', id, 'notitie.txt'), 'utf8')).toBe('INHOUD VAN HET BESTAND')
+  await page.waitForTimeout(500)
+  await expect(detail.locator('.cm-content')).not.toContainText('INHOUD VAN HET BESTAND')
+  expect((await file())!.text).not.toContain('INHOUD VAN HET BESTAND')
+
+  // tekst slepen naar de beschrijving werkt nog gewoon
+  await drop('text')
+  await expect(detail.locator('.cm-content')).toContainText('gesleepte tekst')
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+})
+
+test('het venster blijft in de app: geen andere pagina via een link of een losgelaten bestand', async () => {
+  // een bestand boven het bord slepen en loslaten: geen drop toegestaan, de browser doet er niets mee
+  const r = await page.evaluate(() => {
+    const dt = new DataTransfer()
+    dt.items.add(new File(['<h1>x</h1>'], 'x.html', { type: 'text/html' }))
+    const col = document.querySelector('.column')!
+    const over = new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true })
+    col.dispatchEvent(over)
+    const drop = new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })
+    col.dispatchEvent(drop)
+    return { over: over.defaultPrevented, effect: dt.dropEffect, drop: drop.defaultPrevented }
+  })
+  expect(r).toEqual({ over: true, effect: 'none', drop: true })
+
+  // naar een bestand op schijf navigeren (zoals een losgelaten of gelinkt .html-bestand) wordt tegengehouden
+  const vreemd = path.join(ws, 'vreemd.html')
+  await fs.writeFile(vreemd, '<h1 id="vreemd">Vreemde pagina</h1>')
+  const mainWindow = async (): Promise<{ url: string; vreemd: boolean; columns: number }> =>
+    app.evaluate(async ({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => !x.webContents.getURL().includes('#capture'))!
+      const dom = await w.webContents.executeJavaScript("({ vreemd: !!document.getElementById('vreemd'), columns: document.querySelectorAll('.column').length })")
+      return { url: w.webContents.getURL(), ...dom }
+    })
+  const before = await mainWindow()
+  await page.evaluate((u) => {
+    window.location.href = u
+  }, pathToFileURL(vreemd).href)
+  await page.waitForTimeout(1000)
+  const after = await mainWindow()
+  expect(after.url).toBe(before.url)
+  expect(after.vreemd).toBe(false)
+  expect(after.columns).toBe(before.columns)
+  // Playwright wacht nog op de tegengehouden navigatie: opnieuw laden zodat eventuele volgende tests gewoon werken
+  await page.reload()
+  await expect(page.locator('.column').first()).toBeVisible()
+})
+
+test('veel organisaties: allemaal in de wisselaar en de knoppen eronder blijven bereikbaar', async () => {
+  const cfgFile = path.join(userData, 'config.json')
+  const extra: string[] = []
+  for (let i = 0; i < 20; i++) {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-org-'))
+    await fs.writeFile(path.join(dir, 'workspace.md'), `---\norgName: Extra ${i}\n---\n`)
+    extra.push(dir)
+  }
+  const cfg = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
+  const before = cfg.recent
+  await fs.writeFile(cfgFile, JSON.stringify({ ...cfg, recent: [...before, ...extra] }))
+  try {
+    await page.locator('.org-current').click()
+    const menu = page.locator('.org-menu')
+    // (organisaties waarvan de map weg is, toont de wisselaar niet; daarom alleen de nieuwe tellen)
+    await expect(menu.locator('.org-item').filter({ hasText: 'Extra ' })).toHaveCount(20)
+    const viewport = await page.evaluate(() => window.innerHeight)
+    // de knoppen onder de lijst staan in beeld
+    const add = menu.locator('button', { hasText: 'Organisatie toevoegen' })
+    const box = (await add.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport)
+    // niet platgedrukt: de knop is even hoog als zijn tekst nodig heeft
+    expect(await add.evaluate((b) => b.scrollHeight <= b.clientHeight)).toBe(true)
+    // en de laatste organisatie is te bereiken door de lijst te scrollen
+    const last = menu.locator('.org-item', { hasText: 'Extra 19' })
+    await last.scrollIntoViewIfNeeded()
+    const lastBox = (await last.boundingBox())!
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(viewport)
+    await page.screenshot({ path: 'test-results/veel-organisaties.png' })
+    await page.keyboard.press('Escape')
+    await page.mouse.click(5, viewport - 5)
+  } finally {
+    const now = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
+    await fs.writeFile(cfgFile, JSON.stringify({ ...now, recent: now.recent.filter((r: string) => !extra.includes(r)) }))
+    for (const d of extra) await fs.rm(d, { recursive: true, force: true })
+  }
 })

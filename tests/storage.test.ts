@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { promises as fs } from 'fs'
 import os from 'os'
 import path from 'path'
@@ -338,6 +338,112 @@ describe('WorkspaceStore (op schijf)', () => {
   it('weigert paden buiten de werkruimte', () => {
     expect(store.resolveInside('../../etc/passwd')).toBeNull()
     expect(store.resolveInside('boards/x/board.md')).not.toBeNull()
+  })
+
+  it('een vreemd kaart-id (bv. "../cards" uit een gesynchroniseerd bestand) kan geen map weggooien', async () => {
+    const { slug } = await store.createBoard('Veilig')
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    await store.createCard(slug, { title: 'Gewone kaart' })
+    await fs.writeFile(path.join(cardsDir, 'vreemd.md'), '---\nid: ../cards\ntitle: Vreemd\ncolumn: todo\n---\n')
+    const data = await store.loadBoard(slug)
+    const vreemd = data.cards.find((c) => c.title === 'Vreemd')!
+    // het id wordt bij het lezen één gewone naam, zonder padtekens
+    expect(vreemd.id).not.toMatch(/[\\/]/)
+    expect(vreemd.id).not.toBe('..')
+    // verwijderen raakt alleen die ene kaart; cards/ en de andere kaart blijven
+    await store.deleteCard(slug, vreemd.id)
+    const left = (await store.loadBoard(slug)).cards.map((c) => c.title)
+    expect(left).toEqual(['Gewone kaart'])
+    await expect(fs.access(cardsDir)).resolves.toBeUndefined()
+
+    // ook als zo'n id rechtstreeks binnenkomt: weigeren en niets verplaatsen
+    await expect(store.deleteCard(slug, '../cards')).rejects.toThrow(/Ongeldige kaart-id/)
+    await expect(store.deleteCard(slug, '..')).rejects.toThrow(/Ongeldige kaart-id/)
+    expect((await store.loadBoard(slug)).cards.map((c) => c.title)).toEqual(['Gewone kaart'])
+    const card = (await store.loadBoard(slug)).cards[0]
+    await expect(store.saveCard(slug, { ...card, id: '..\\..\\x' })).rejects.toThrow(/Ongeldige kaart-id/)
+    await expect(store.addAttachmentData(slug, '../..', 'x.txt', new Uint8Array([1]))).rejects.toThrow(/Ongeldige kaart-id/)
+    await expect(store.deleteBoard('..')).rejects.toThrow(/Ongeldige bordnaam/)
+    await expect(store.deleteSprint(slug, '../board')).rejects.toThrow(/Ongeldige sprintnaam/)
+    await expect(fs.access(path.join(dir, 'boards', slug, 'board.md'))).resolves.toBeUndefined()
+  })
+
+  it('gelijktijdige opslagen van dezelfde kaart lukken allemaal en de laatste wint', async () => {
+    const { slug } = await store.createBoard('Volgorde')
+    const card = await store.createCard(slug, { title: 'Start' })
+    const cardsDir = path.join(dir, 'boards', slug, 'cards')
+    const titles = ['A', 'B', 'C', 'D', 'E', 'F']
+    const results = await Promise.allSettled(titles.map((t) => store.saveCard(slug, { ...card, title: t })))
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([])
+    expect(await fs.readFile(path.join(cardsDir, card.file), 'utf8')).toContain('title: F')
+    expect((await fs.readdir(cardsDir)).filter((f) => f.endsWith('.tmp'))).toEqual([])
+  })
+
+  it('een opslag die even moet wachten (bestand vastgehouden) overschrijft een nieuwere niet', async () => {
+    const { slug } = await store.createBoard('Vastgehouden')
+    const card = await store.createCard(slug, { title: 'Start' })
+    const file = path.join(dir, 'boards', slug, 'cards', card.file)
+    const realRename = fs.rename
+    let held = false
+    // de eerste keer houdt "OneDrive" het kaartbestand vast
+    const spy = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      if (!held && String(to) === file) {
+        held = true
+        throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' })
+      }
+      return realRename(from, to)
+    })
+    try {
+      await Promise.all([store.saveCard(slug, { ...card, title: 'Oud' }), store.saveCard(slug, { ...card, title: 'Nieuw' })])
+    } finally {
+      spy.mockRestore()
+    }
+    expect(held).toBe(true)
+    expect(await fs.readFile(file, 'utf8')).toContain('title: Nieuw')
+  })
+
+  it('archiveren en meteen terugzetten: de kaart raakt niet kwijt en staat waar de laatste actie hem zette', async () => {
+    const { slug } = await store.createBoard('Heen en weer')
+    const card = await store.createCard(slug, { title: 'Pingpong' })
+    const inCards = (): Promise<boolean> => fs.access(path.join(dir, 'boards', slug, 'cards', card.file)).then(() => true, () => false)
+    const inArchive = (): Promise<boolean> => fs.access(path.join(dir, 'boards', slug, 'archive', card.file)).then(() => true, () => false)
+    for (let i = 0; i < 5; i++) {
+      await Promise.all([store.saveCard(slug, { ...card, archived: true }), store.saveCard(slug, { ...card, archived: undefined })])
+      expect([await inCards(), await inArchive()]).toEqual([true, false])
+      await Promise.all([store.saveCard(slug, { ...card, archived: undefined }), store.setArchived(slug, card.id, true)])
+      expect([await inCards(), await inArchive()]).toEqual([false, true])
+      await store.setArchived(slug, card.id, false)
+    }
+    // en verwijderen direct na opslaan: weg, niet half
+    await Promise.all([store.saveCard(slug, { ...card, title: 'Laatste' }), store.deleteCard(slug, card.id)])
+    expect([await inCards(), await inArchive()]).toEqual([false, false])
+  })
+
+  it('een kaart-bestandsnaam met een pad erin schrijft toch in cards/', async () => {
+    const { slug } = await store.createBoard('Bestandsnaam')
+    const card = await store.createCard(slug, { title: 'Pad' })
+    const saved = await store.saveCard(slug, { ...card, file: '../../buiten.md' })
+    expect(saved.file).toBe('buiten.md')
+    await expect(fs.access(path.join(dir, 'boards', slug, 'cards', 'buiten.md'))).resolves.toBeUndefined()
+    await expect(fs.access(path.join(dir, 'buiten.md'))).rejects.toThrow()
+  })
+})
+
+describe('kaart-id opschonen', () => {
+  it('laat gewone id\'s staan en maakt van padtekens, punten en apparaatnamen een gewone naam', async () => {
+    const { cleanId } = await import('../src/main/storage/markdown')
+    expect(cleanId('k8f3a2', 'k8f3a2-titel.md')).toBe('k8f3a2')
+    expect(cleanId('../cards', 'x.md')).toBe('.._cards')
+    expect(cleanId('..', 'x-titel.md')).toBe('x-titel')
+    expect(cleanId('a\\b:c', 'x.md')).toBe('a_b_c')
+    expect(cleanId('naam. ', 'x.md')).toBe('naam')
+    expect(cleanId('CON', 'x.md')).toBe('CON_')
+    expect(cleanId(undefined, 'los-bestand.md')).toBe('los-bestand')
+    expect(parseCard('---\nid: ../../x\ntitle: T\n---\n', 'f.md').id).toBe('.._.._x')
+    // een subtaak blijft bij zijn (opgeschoonde) hoofdtaak horen
+    expect(parseCard('---\nid: kind\nparent: ../../x\ntitle: T\n---\n', 'k.md').parent).toBe('.._.._x')
+    expect(parseCard('---\nid: kind\nparent: abc123\ntitle: T\n---\n', 'k.md').parent).toBe('abc123')
+    expect(parseCard('---\nid: kind\ntitle: T\n---\n', 'k.md').parent).toBeUndefined()
   })
 })
 

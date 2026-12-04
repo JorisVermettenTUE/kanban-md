@@ -42,10 +42,11 @@ export async function readConfig(): Promise<AppConfig> {
   }
 }
 
-/** Veilig schrijven: eerst naar een tijdelijk bestand, dan in één keer vervangen. */
+let tmpSeq = 0
+/** Veilig schrijven: eerst naar een tijdelijk bestand (eigen naam per keer), dan in één keer vervangen. */
 export async function writeConfig(cfg: AppConfig): Promise<void> {
   await fs.mkdir(path.dirname(configPath()), { recursive: true })
-  const tmp = `${configPath()}.${process.pid}.tmp`
+  const tmp = `${configPath()}.${process.pid}.${++tmpSeq}.tmp`
   await fs.writeFile(tmp, JSON.stringify(cfg, null, 2))
   await fs.rename(tmp, configPath())
 }

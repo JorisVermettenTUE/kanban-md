@@ -131,7 +131,10 @@ export function CardDetail(): JSX.Element | null {
             return true
           }
           return false
-        }
+        },
+        // Een losgelaten bestand wordt een bijlage (dat doet het kaartvenster eromheen). Zonder dit plakt de
+        // editor ook nog de inhoud van een tekstbestand in de beschrijving. Tekst slepen blijft gewoon werken.
+        drop: (e) => !!e.dataTransfer?.files.length
       })
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
