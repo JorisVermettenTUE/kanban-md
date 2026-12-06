@@ -1101,3 +1101,40 @@ test('veel organisaties: allemaal in de wisselaar en de knoppen eronder blijven 
     for (const d of extra) await fs.rm(d, { recursive: true, force: true })
   }
 })
+
+test('beschrijving: typen met pauzes verliest niets, en tekst van buitenaf overschrijft je typwerk niet', async () => {
+  await expect(page.locator('.modal')).toHaveCount(0)
+  const first = page.locator('.column').first()
+  await first.locator('.quick-add-btn').click()
+  await first.locator('.quick-add-input').fill('Typtest')
+  await first.locator('.quick-add-input').press('Enter')
+  await expect(page.locator('.card-detail')).toBeVisible()
+  const ed = page.locator('.card-detail .cm-content')
+  await ed.click()
+  // midden in een woord en net na een spatie even stoppen (langer dan het automatisch opslaan)
+  await page.keyboard.type('Dit is een wer', { delay: 30 })
+  await page.waitForTimeout(1200)
+  await page.keyboard.type('kje ', { delay: 30 })
+  await page.waitForTimeout(1200)
+  await page.keyboard.type('voor', { delay: 30 })
+  await expect(ed).toHaveText('Dit is een werkje voor')
+  // het kaartbestand zoeken, op welk bord we ook staan
+  const findFile = async (): Promise<string | undefined> => {
+    for (const b of await fs.readdir(path.join(ws, 'boards'))) {
+      const dir = path.join(ws, 'boards', b, 'cards')
+      for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
+        if ((await fs.readFile(path.join(dir, f), 'utf8')).includes('title: Typtest')) return path.join(dir, f)
+      }
+    }
+    return undefined
+  }
+  await expect.poll(async () => { const f = await findFile(); return f ? fs.readFile(f, 'utf8') : '' }).toContain('Dit is een werkje voor')
+  // iemand anders past het bestand aan terwijl jij nog in de beschrijving staat: jouw tekst blijft staan
+  const file = (await findFile())!
+  const text = await fs.readFile(file, 'utf8')
+  await fs.writeFile(file, text.replace('Dit is een werkje voor', 'Van buitenaf'))
+  await page.waitForTimeout(1500)
+  await expect(ed).toHaveText('Dit is een werkje voor')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.card-detail')).toHaveCount(0)
+})

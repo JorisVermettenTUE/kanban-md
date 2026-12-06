@@ -130,6 +130,9 @@ const markChange = (id: string): number => {
   lastChange.set(id, n)
   return n
 }
+// Kaarten die nu worden opgeslagen. Wordt het bord intussen opnieuw ingelezen (bv. door een melding van de
+// bestandswachter), dan houden we voor die kaarten de versie in het scherm: op schijf staat dan nog de oude.
+const saving = new Map<string, number>()
 let unsubscribe: (() => void) | null = null
 
 const lastBoardKey = (ws: string): string => `lastBoard:${ws}`
@@ -185,7 +188,17 @@ export const useStore = create<State>((set, get) => {
   /** Kaarten opslaan en het antwoord (bestandsnaam, tijdstempel) verwerken, maar alleen als er intussen niets nieuwers met die kaart is gebeurd. */
   const saveAndApply = async (boardSlug: string, cards: Card[]): Promise<void> => {
     const mine = new Map(cards.map((c) => [c.id, markChange(c.id)]))
-    const saved = await api.cards.saveMany(boardSlug, cards)
+    for (const c of cards) saving.set(c.id, (saving.get(c.id) ?? 0) + 1)
+    let saved: Card[]
+    try {
+      saved = await api.cards.saveMany(boardSlug, cards)
+    } finally {
+      for (const c of cards) {
+        const n = (saving.get(c.id) ?? 1) - 1
+        if (n > 0) saving.set(c.id, n)
+        else saving.delete(c.id)
+      }
+    }
     set((s) => {
       if (!s.board || s.boardSlug !== boardSlug) return {}
       let b = s.board
@@ -330,8 +343,13 @@ export const useStore = create<State>((set, get) => {
       const slug = get().boardSlug
       if (!slug) return
       try {
-        const board = await api.boards.load(slug)
+        let board = await api.boards.load(slug)
         if (get().boardSlug === slug) {
+          const local = get().board
+          if (local) for (const id of saving.keys()) {
+            const mine = findCard(local, id)
+            if (mine) board = replaceCard(board, mine)
+          }
           set({ board })
           void get().autoArchive()
         }
