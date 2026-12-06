@@ -31,6 +31,9 @@ buiten de app, dan werkt het bord live bij.
 **Bijwerken naar een nieuwe versie:** staat er een nieuwe versie op GitHub, dan meldt de app dat vanzelf bij het opstarten, met
 een knop **Downloaden**. Installeer de nieuwe installer over de oude heen. Je borden en je profiel blijven gewoon staan.
 
+**Opnieuw installeren of een nieuwe pc?** Je organisaties zijn gewoon mappen en blijven bestaan. Klik op
+**＋ Organisatie toevoegen** en kies de map waar ze in staan (bijvoorbeeld `C:\Kanban opslag`): ze komen allemaal in één keer terug.
+
 **Verwijderen:** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je mappen met borden blijven bestaan; die
 gooi je zelf weg als je ze niet meer nodig hebt.
 
@@ -70,7 +73,9 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Een aparte werkruimte per organisatie, bijvoorbeeld Werk, TU/e of Persoonlijk. Elke werkruimte is een eigen map met eigen borden.
 - Wisselen gaat linksboven in de zijbalk of met **Ctrl+O**. Elke organisatie heeft een eigen naam, kleur en icoon.
 - Eén knop **＋ Organisatie toevoegen**: kies een lege map voor een nieuwe organisatie, of een map met een bestaande organisatie
-  (bijvoorbeeld een gedeelde OneDrive-map) om hem te openen.
+  (bijvoorbeeld een gedeelde OneDrive-map) om hem te openen. Kies je een map **waar al je organisaties in staan** (bijvoorbeeld
+  na opnieuw installeren of op een nieuwe pc), dan voegt de app ze allemaal in één keer toe. Een map met andere bestanden maar
+  zonder organisatie wordt niet stilletjes een organisatie.
 - Op het startscherm bewerk (✎) of verwijder (🗑) je een organisatie zonder hem te openen. Verwijderen kan op twee manieren:
   alleen uit je lijst halen (de map blijft staan) of de hele map naar de Prullenbak. Dat laatste kan alleen als er niets anders
   in de map staat dan de organisatie zelf.

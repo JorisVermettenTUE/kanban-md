@@ -256,6 +256,8 @@ export interface WorkspaceInfo {
   boards: BoardSummary[]
   /** Alleen direct na openen: in deze map stond nog geen organisatie, hij is nu aangemaakt. */
   created?: boolean
+  /** Alleen direct na kiezen: zoveel organisaties uit de gekozen map zijn aan je lijst toegevoegd. */
+  added?: number
 }
 
 export type EventKind = 'deadline' | 'event' | 'meeting'

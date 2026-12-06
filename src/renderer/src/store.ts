@@ -279,6 +279,7 @@ export const useStore = create<State>((set, get) => {
       try {
         const ws = await api.workspace.pick()
         if (ws) await afterOpen(ws)
+        if (ws?.added && ws.added > 1) get().toast(`${ws.added} organisaties toegevoegd. Wisselen doe je linksboven.`)
       } catch (e) {
         fail(e)
       }

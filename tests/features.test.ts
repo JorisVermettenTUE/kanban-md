@@ -166,3 +166,32 @@ describe('lijst met organisaties', () => {
     expect(removeRecent(list, 'C:\\WERK\\ORG\\')).toEqual([])
   })
 })
+
+describe('organisaties terugvinden na opnieuw installeren', () => {
+  it('vindt organisaties in een gekozen map (en een niveau dieper)', async () => {
+    const { findOrganisations } = await import('../src/main/recent')
+    const { promises: fs } = await import('fs')
+    const os = await import('os')
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-orgs-'))
+    try {
+      for (const p of ['Werk', 'Prive', path.join('Studie', 'TUe')]) {
+        await fs.mkdir(path.join(root, p), { recursive: true })
+        await fs.writeFile(path.join(root, p, 'workspace.md'), '---\norgName: x\n---\n')
+      }
+      await fs.mkdir(path.join(root, 'Leeg'))
+      await fs.writeFile(path.join(root, 'desktop.ini'), '')
+      const found = await findOrganisations(root)
+      expect(found.self).toBe(false)
+      expect(found.inside.map((p) => path.relative(root, p).split(path.sep).join('/'))).toEqual(['Prive', 'Studie/TUe', 'Werk'])
+      // een organisatie zelf
+      expect((await findOrganisations(path.join(root, 'Werk'))).self).toBe(true)
+      // een lege map: geen organisaties, niets anders erin (desktop.ini telt niet)
+      expect(await findOrganisations(path.join(root, 'Leeg'))).toEqual({ self: false, inside: [], otherFiles: false })
+      // een map met andere bestanden
+      await fs.writeFile(path.join(root, 'Leeg', 'notities.txt'), 'x')
+      expect((await findOrganisations(path.join(root, 'Leeg'))).otherFiles).toBe(true)
+    } finally {
+      await fs.rm(root, { recursive: true, force: true })
+    }
+  })
+})

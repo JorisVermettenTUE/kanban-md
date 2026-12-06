@@ -7,7 +7,7 @@ import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
 import { personalStore, readConfig, readPrefs, updateConfig } from './config'
-import { addRecent, removeRecent, samePath } from './recent'
+import { addRecent, findOrganisations, removeRecent, samePath } from './recent'
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, storeFor, workspaceRefs } from './background'
 import { shareCheck } from './share'
 import { ensureMe, userPhotoPath } from './profile'
@@ -225,14 +225,29 @@ function registerIpc(): void {
 
   h('ws:current', async () => (store ? store.info() : null))
   // één knop voor nieuw én bestaand: een lege map wordt een nieuwe organisatie, een bestaande wordt geopend
+  // en een map mét organisaties erin (bv. na opnieuw installeren) voegt ze allemaal in één keer toe
   h('ws:pick', async () => {
     const res = await dialog.showOpenDialog(win!, {
-      title: 'Kies een map: een lege map wordt een nieuwe organisatie, een bestaande organisatie wordt geopend',
+      title: 'Kies een map: een lege map wordt een nieuwe organisatie, een map met organisaties wordt toegevoegd',
       buttonLabel: 'Deze map gebruiken',
       properties: ['openDirectory', 'createDirectory']
     })
-    if (res.canceled || !res.filePaths[0]) return null
-    return openWorkspace(res.filePaths[0])
+    const dir = res.filePaths[0]
+    if (res.canceled || !dir) return null
+    const found = await findOrganisations(dir)
+    if (found.self) return openWorkspace(dir)
+    if (found.inside.length) {
+      await updateConfig((c) => {
+        for (const p of [...found.inside].reverse()) c.recent = addRecent(c.recent, p)
+      })
+      const info = await openWorkspace(found.inside[0])
+      return { ...info, added: found.inside.length }
+    }
+    if (found.otherFiles)
+      throw new Error(
+        'In deze map staan al andere bestanden, maar geen organisatie. Kies een lege map voor een nieuwe organisatie, of de map van een bestaande organisatie.'
+      )
+    return openWorkspace(dir)
   })
   h('ws:open', (p: string) => openWorkspace(p))
   h('ws:close', async () => {

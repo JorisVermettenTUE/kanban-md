@@ -1138,3 +1138,44 @@ test('beschrijving: typen met pauzes verliest niets, en tekst van buitenaf overs
   await page.keyboard.press('Escape')
   await expect(page.locator('.card-detail')).toHaveCount(0)
 })
+
+test('na opnieuw installeren: map met organisaties kiezen voegt ze allemaal toe; volle map zonder organisatie wordt geweigerd', async () => {
+  const cfgFile = path.join(userData, 'config.json')
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-opslag-'))
+  const orgs = ['Alfa organisatie', 'Beta organisatie'].map((n) => path.join(parent, n))
+  try {
+    for (const [i, dir] of orgs.entries()) {
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(path.join(dir, 'workspace.md'), `---\norgName: ${i ? 'Beta' : 'Alfa'} organisatie\n---\n`)
+    }
+    await toWelcome()
+    const add = page.locator('.welcome button', { hasText: 'Organisatie toevoegen' })
+    // een map met andere bestanden maar zonder organisatie: niet stilletjes een organisatie maken
+    await fs.writeFile(path.join(parent, 'notities.txt'), 'x')
+    const vol = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-e2e-vol-'))
+    await fs.writeFile(path.join(vol, 'notities.txt'), 'x')
+    await pickDir(vol)
+    await add.click()
+    await expect(page.locator('.toast', { hasText: 'andere bestanden' })).toBeVisible()
+    await expect.poll(() => fs.stat(path.join(vol, 'workspace.md')).then(() => true, () => false)).toBe(false)
+    await fs.rm(vol, { recursive: true, force: true })
+    // de map waar de organisaties in staan: allebei toegevoegd, de eerste geopend
+    await pickDir(parent)
+    await add.click()
+    await expect(page.locator('.toast', { hasText: '2 organisaties toegevoegd' })).toBeVisible()
+    await expect(page.locator('.org-current')).toContainText('Alfa organisatie')
+    const recent: string[] = JSON.parse(await fs.readFile(cfgFile, 'utf8')).recent
+    for (const dir of orgs) expect(recent.some((r) => r.toLowerCase() === dir.toLowerCase())).toBe(true)
+    // er is geen organisatie in de bovenliggende map zelf gemaakt
+    await expect(fs.stat(path.join(parent, 'workspace.md'))).rejects.toThrow()
+  } finally {
+    // terug naar de testorganisatie en de lijst opruimen
+    await pickDir(ws)
+    await toWelcome()
+    await page.locator('.welcome button', { hasText: 'Organisatie toevoegen' }).click()
+    await expect(page.locator('.column').first()).toBeVisible()
+    const now = JSON.parse(await fs.readFile(cfgFile, 'utf8'))
+    await fs.writeFile(cfgFile, JSON.stringify({ ...now, recent: now.recent.filter((r: string) => !orgs.some((o) => o.toLowerCase() === r.toLowerCase())) }))
+    await fs.rm(parent, { recursive: true, force: true })
+  }
+})

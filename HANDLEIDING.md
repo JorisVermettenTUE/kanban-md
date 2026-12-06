@@ -89,5 +89,7 @@ Meer uitleg staat in de [README](README.md#samen-werken).
 
 - **Nieuwe versie?** De app meldt het vanzelf bij het opstarten; klik op **Downloaden** (of gebruik dezelfde link als hierboven)
   en installeer de nieuwe installer over de oude heen. Je borden blijven staan.
+- **Opnieuw geïnstalleerd of een nieuwe pc, en je organisaties staan er niet meer in?** Je borden staan nog gewoon in hun
+  mappen. Klik op **＋ Organisatie toevoegen** en kies de map waar je organisaties in staan: ze komen allemaal in één keer terug.
 - **Verwijderen?** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je map met borden blijft bestaan; die gooi
   je zelf weg als je hem niet meer nodig hebt.
