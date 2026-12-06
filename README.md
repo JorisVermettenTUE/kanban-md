@@ -32,7 +32,7 @@ buiten de app, dan werkt het bord live bij.
 een knop **Downloaden**. Installeer de nieuwe installer over de oude heen. Je borden en je profiel blijven gewoon staan.
 
 **Opnieuw installeren of een nieuwe pc?** Je organisaties zijn gewoon mappen en blijven bestaan. Klik op
-**＋ Organisatie toevoegen** en kies de map waar ze in staan (bijvoorbeeld `C:\Kanban opslag`): ze komen allemaal in één keer terug.
+**＋ Organisatie toevoegen** en kies de map waar ze in staan (bijvoorbeeld `Documenten\Kanban`): ze komen allemaal in één keer terug.
 
 **Verwijderen:** Windows-instellingen → **Apps** → **Kanban MD** → **Verwijderen**. Je mappen met borden blijven bestaan; die
 gooi je zelf weg als je ze niet meer nodig hebt.
