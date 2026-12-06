@@ -1,7 +1,7 @@
 {
   "name": "kanban-md",
   "productName": "Kanban MD",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Lokaal, volledig aanpasbaar Kanban-bord dat alles opslaat in Markdown-bestanden",
   "main": "./out/main/index.js",
   "license": "MIT",
