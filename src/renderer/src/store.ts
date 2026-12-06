@@ -19,6 +19,8 @@ export type View = 'board' | 'list' | 'calendar' | 'backlog' | 'deadlines' | 'te
 export type Modal = 'settings' | 'boardSettings' | 'palette' | 'archive' | null
 
 interface UndoEntry {
+  /** vast nummer, zodat "Ongedaan maken" in een melding precies déze actie terugdraait */
+  id: number
   label: string
   /** kaarten zoals ze vóór de actie waren; `null` betekent: kaart bestond niet (verwijderen bij undo) */
   before: { id: string; card: Card | null; deleted?: DeletedCard | null }[]
@@ -77,15 +79,17 @@ interface State {
   saveMeta(meta: BoardMeta): Promise<void>
 
   createCard(partial: Partial<Card>, open?: boolean): Promise<Card | null>
-  updateCard(card: Card, label?: string): Promise<void>
+  /** Geeft het nummer van de stap in "ongedaan maken" terug (voor een melding met een knop). */
+  updateCard(card: Card, label?: string): Promise<number | undefined>
   /** Ctrl+klik: kaart op Mijn dag zetten (of er weer af halen). */
   toggleMyDay(id: string): Promise<void>
-  updateCards(cards: Card[], label?: string): Promise<void>
+  updateCards(cards: Card[], label?: string): Promise<number | undefined>
   deleteCard(id: string): Promise<void>
   archiveCard(id: string): Promise<void>
   restoreCard(id: string): Promise<void>
   duplicateCard(id: string): Promise<void>
-  undo(): Promise<void>
+  /** Zonder nummer: de laatste stap (Ctrl+Z). Met nummer: precies die stap (knop in een melding). */
+  undo(id?: number): Promise<void>
 
   saveEvent(e: BoardEvent): Promise<BoardEvent | null>
   deleteEvent(e: BoardEvent): Promise<void>
@@ -115,7 +119,20 @@ interface State {
 
 const api = window.api
 let toastSeq = 0
+let undoSeq = 0
 let autoArchiving = false
+// Per kaart het nummer van de laatst verstuurde wijziging (opslaan, verwijderen, terugzetten). Het antwoord
+// van een oudere opslag die later terugkomt, mag een nieuwere wijziging in het scherm niet terugdraaien.
+let saveSeq = 0
+const lastChange = new Map<string, number>()
+const markChange = (id: string): number => {
+  const n = ++saveSeq
+  lastChange.set(id, n)
+  return n
+}
+// Kaarten die nu worden opgeslagen. Wordt het bord intussen opnieuw ingelezen (bv. door een melding van de
+// bestandswachter), dan houden we voor die kaarten de versie in het scherm: op schijf staat dan nog de oude.
+const saving = new Map<string, number>()
 let unsubscribe: (() => void) | null = null
 
 const lastBoardKey = (ws: string): string => `lastBoard:${ws}`
@@ -158,8 +175,36 @@ export const useStore = create<State>((set, get) => {
     get().toast(friendlyError(e))
   }
 
-  const pushUndo = (entry: UndoEntry): void => {
-    set((s) => ({ undoStack: [...s.undoStack.slice(-49), entry] }))
+  const pushUndo = (entry: Omit<UndoEntry, 'id'>): number => {
+    const id = ++undoSeq
+    set((s) => ({ undoStack: [...s.undoStack.slice(-49), { ...entry, id }] }))
+    return id
+  }
+
+  /** Knop "Ongedaan maken" voor een melding, gekoppeld aan één vaste stap. */
+  const undoButton = (undoId: number | undefined): Toast['action'] =>
+    undoId === undefined ? undefined : { label: 'Ongedaan maken', run: () => void get().undo(undoId) }
+
+  /** Kaarten opslaan en het antwoord (bestandsnaam, tijdstempel) verwerken, maar alleen als er intussen niets nieuwers met die kaart is gebeurd. */
+  const saveAndApply = async (boardSlug: string, cards: Card[]): Promise<void> => {
+    const mine = new Map(cards.map((c) => [c.id, markChange(c.id)]))
+    for (const c of cards) saving.set(c.id, (saving.get(c.id) ?? 0) + 1)
+    let saved: Card[]
+    try {
+      saved = await api.cards.saveMany(boardSlug, cards)
+    } finally {
+      for (const c of cards) {
+        const n = (saving.get(c.id) ?? 1) - 1
+        if (n > 0) saving.set(c.id, n)
+        else saving.delete(c.id)
+      }
+    }
+    set((s) => {
+      if (!s.board || s.boardSlug !== boardSlug) return {}
+      let b = s.board
+      for (const c of saved) if (lastChange.get(c.id) === mine.get(c.id)) b = replaceCard(b, c)
+      return { board: b }
+    })
   }
 
   const afterOpen = async (ws: WorkspaceInfo | null): Promise<void> => {
@@ -298,8 +343,13 @@ export const useStore = create<State>((set, get) => {
       const slug = get().boardSlug
       if (!slug) return
       try {
-        const board = await api.boards.load(slug)
+        let board = await api.boards.load(slug)
         if (get().boardSlug === slug) {
+          const local = get().board
+          if (local) for (const id of saving.keys()) {
+            const mine = findCard(local, id)
+            if (mine) board = replaceCard(board, mine)
+          }
           set({ board })
           void get().autoArchive()
         }
@@ -409,7 +459,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     async updateCard(card, label = 'wijziging') {
-      await get().updateCards([card], label)
+      return get().updateCards([card], label)
     },
 
     async toggleMyDay(id) {
@@ -421,14 +471,14 @@ export const useStore = create<State>((set, get) => {
         await get().updateCard(withMyPlan(card, me, null), 'van mijn dag halen')
         get().toast(`☀️ "${card.title}" van Mijn dag gehaald`)
       } else {
-        await get().updateCard(withMyPlan(card, me, today, Date.now()), 'op mijn dag zetten')
-        get().toast(`☀️ "${card.title}" staat op Mijn dag`, { label: 'Ongedaan maken', run: () => void get().undo() })
+        const undoId = await get().updateCard(withMyPlan(card, me, today, Date.now()), 'op mijn dag zetten')
+        get().toast(`☀️ "${card.title}" staat op Mijn dag`, undoButton(undoId))
       }
     },
 
     async updateCards(cards, label = 'wijziging') {
       const { board, boardSlug } = get()
-      if (!board || !boardSlug || cards.length === 0) return
+      if (!board || !boardSlug || cards.length === 0) return undefined
       const before = cards.map((c) => ({ id: c.id, card: findCard(board, c.id) ?? null }))
       // kolomgeschiedenis bijhouden
       const stamped = cards.map((c) => {
@@ -439,7 +489,7 @@ export const useStore = create<State>((set, get) => {
       let next = board
       for (const c of stamped) next = replaceCard(next, c)
       set({ board: next })
-      pushUndo({ label, before })
+      const undoId = pushUndo({ label, before })
       // hoofdtaak naar andere kolom: aanbieden om subtaken mee te nemen
       const movedIds = new Set(stamped.map((c) => c.id))
       for (const c of stamped) {
@@ -460,17 +510,12 @@ export const useStore = create<State>((set, get) => {
         })
       }
       try {
-        const saved = await api.cards.saveMany(boardSlug, stamped)
-        set((s) => {
-          if (!s.board || s.boardSlug !== boardSlug) return {}
-          let b = s.board
-          for (const c of saved) b = replaceCard(b, c)
-          return { board: b }
-        })
+        await saveAndApply(boardSlug, stamped)
       } catch (e) {
         fail(e)
         await get().reloadBoard()
       }
+      return undoId
     },
 
     async deleteCard(id) {
@@ -483,9 +528,11 @@ export const useStore = create<State>((set, get) => {
         selectedCardId: get().selectedCardId === id ? null : get().selectedCardId
       })
       try {
+        // een opslag van deze kaart die nog onderweg is, mag hem niet terug in beeld zetten
+        markChange(id)
         const deleted = await api.cards.delete(boardSlug, id)
-        pushUndo({ label: 'kaart verwijderen', before: [{ id, card, deleted }] })
-        get().toast(`"${card.title}" verwijderd`, { label: 'Ongedaan maken', run: () => void get().undo() })
+        const undoId = pushUndo({ label: 'kaart verwijderen', before: [{ id, card, deleted }] })
+        get().toast(`"${card.title}" verwijderd`, undoButton(undoId))
       } catch (e) {
         fail(e)
       }
@@ -494,9 +541,9 @@ export const useStore = create<State>((set, get) => {
     async archiveCard(id) {
       const card = findCard(get().board, id)
       if (!card) return
-      await get().updateCard({ ...card, archived: true }, 'archiveren')
+      const undoId = await get().updateCard({ ...card, archived: true }, 'archiveren')
       set({ openCardId: null })
-      get().toast(`"${card.title}" gearchiveerd`, { label: 'Ongedaan maken', run: () => void get().undo() })
+      get().toast(`"${card.title}" gearchiveerd`, undoButton(undoId))
     },
 
     async restoreCard(id) {
@@ -513,32 +560,49 @@ export const useStore = create<State>((set, get) => {
       if (copy) set({ openCardId: copy.id })
     },
 
-    async undo() {
+    async undo(undoId) {
       const { undoStack, boardSlug, board } = get()
-      const entry = undoStack[undoStack.length - 1]
+      // Ctrl+Z: de laatste stap; de knop in een melding: precies de stap waar die melding over ging
+      const idx = undoId === undefined ? undoStack.length - 1 : undoStack.findIndex((e) => e.id === undoId)
+      const entry = undoStack[idx]
       if (!entry || !boardSlug || !board) {
-        get().toast('Niets om ongedaan te maken')
+        get().toast(undoId === undefined ? 'Niets om ongedaan te maken' : 'Dit kan niet meer ongedaan worden gemaakt')
         return
       }
-      set({ undoStack: undoStack.slice(0, -1) })
+      // Is dezelfde kaart daarna nog gewijzigd? Dan zou terugdraaien die latere wijziging ook wissen.
+      const ids = new Set(entry.before.map((b) => b.id))
+      if (undoStack.slice(idx + 1).some((e) => e.before.some((b) => ids.has(b.id)))) {
+        const key = get().ws?.settings.shortcuts.undo
+        get().toast(
+          `"${entry.label}" kan niet meer los ongedaan worden gemaakt: de kaart is daarna nog gewijzigd. ` +
+            (key ? `Gebruik ${key} om stap voor stap terug te gaan.` : 'Gebruik "Ongedaan maken" om stap voor stap terug te gaan.')
+        )
+        return
+      }
+      set((s) => ({ undoStack: s.undoStack.filter((e) => e.id !== entry.id) }))
+      // het scherm bijwerken op de staat van nú (niet die van vóór de wachttijd), alleen op hetzelfde bord
+      const apply = (fn: (b: BoardData) => BoardData): void =>
+        set((s) => (s.board && s.boardSlug === boardSlug ? { board: fn(s.board) } : {}))
       try {
-        let next = board
         const toSave: Card[] = []
         for (const { id, card, deleted } of entry.before) {
           if (card === null) {
+            markChange(id)
+            apply((b) => removeCard(b, id))
             await api.cards.delete(boardSlug, id)
-            next = removeCard(next, id)
           } else if (deleted !== undefined) {
             // verwijderde kaart: bestand + bijlagen uit .trash terugzetten
+            markChange(id)
             const restored = await api.cards.undelete(boardSlug, card, deleted)
-            next = replaceCard(next, restored)
+            apply((b) => replaceCard(b, restored))
           } else {
             toSave.push(card)
-            next = replaceCard(next, card)
           }
         }
-        set({ board: next })
-        if (toSave.length) await api.cards.saveMany(boardSlug, toSave)
+        if (toSave.length) {
+          apply((b) => toSave.reduce(replaceCard, b))
+          await saveAndApply(boardSlug, toSave)
+        }
         get().toast(`Ongedaan: ${entry.label}`)
       } catch (e) {
         fail(e)
@@ -656,15 +720,13 @@ export const useStore = create<State>((set, get) => {
       const old = board.cards.filter((c) => doneCols.has(c.column) && lastEntered(c) < cutoff)
       if (!old.length) return
       autoArchiving = true
+      let undoId: number | undefined
       try {
-        await get().updateCards(old.map((c) => ({ ...c, archived: true })), 'automatisch archiveren')
+        undoId = await get().updateCards(old.map((c) => ({ ...c, archived: true })), 'automatisch archiveren')
       } finally {
         autoArchiving = false
       }
-      get().toast(`${old.length} afgeronde kaart(en) automatisch gearchiveerd (ouder dan ${days} dagen)`, {
-        label: 'Ongedaan maken',
-        run: () => void get().undo()
-      })
+      get().toast(`${old.length} afgeronde kaart(en) automatisch gearchiveerd (ouder dan ${days} dagen)`, undoButton(undoId))
     },
     setModal: (modal, tab) => set({ modal, settingsTab: tab ?? get().settingsTab }),
 

@@ -6,11 +6,13 @@ import { BoardEvent, BoardMeta, Card, DeletedCard, OrgLook, Sprint, WorkspaceInf
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
-import { personalStore, readConfig, readPrefs, updateConfig, writeConfig } from './config'
+import { personalStore, readConfig, readPrefs, updateConfig } from './config'
+import { addRecent, removeRecent, samePath } from './recent'
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, storeFor, workspaceRefs } from './background'
 import { shareCheck } from './share'
 import { ensureMe, userPhotoPath } from './profile'
 import { checkForUpdate } from './update'
+import { appUrl, guardNavigation } from './navigation'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -35,6 +37,7 @@ let store: WorkspaceStore | null = null
 let watcher: WorkspaceWatcher | null = null
 let quitting = false
 const startHidden = process.argv.includes('--hidden')
+const rendererIndex = (): string => path.join(__dirname, '../renderer/index.html')
 
 function showMain(): void {
   if (!win) return
@@ -63,10 +66,11 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   w.start()
   store = s
   watcher = w
-  const cfg = await readConfig()
-  cfg.recent = [abs, ...cfg.recent.filter((r) => r !== abs)].slice(0, 8)
-  cfg.last = abs
-  await writeConfig(cfg)
+  // via de wachtrij, zodat een gelijktijdige wijziging (bv. vensterpositie, profiel) niet verloren gaat
+  await updateConfig((c) => {
+    c.recent = addRecent(c.recent, abs)
+    c.last = abs
+  })
   win?.setTitle(`Kanban MD — ${path.basename(abs)}`)
   return created ? { ...info, created } : info
 }
@@ -100,8 +104,8 @@ async function trashWorkspace(p: string): Promise<{ ok: boolean; error?: string 
     return { ok: false, error: `Verwijderen lukte niet: ${e instanceof Error ? e.message : String(e)}` }
   }
   await updateConfig((c) => {
-    c.recent = c.recent.filter((r) => path.resolve(r) !== abs)
-    if (c.last && path.resolve(c.last) === abs) c.last = undefined
+    c.recent = removeRecent(c.recent, abs)
+    if (c.last && samePath(c.last, abs)) c.last = undefined
   })
   return { ok: true }
 }
@@ -235,16 +239,12 @@ function registerIpc(): void {
     await watcher?.stop()
     store = null
     watcher = null
-    const cfg = await readConfig()
-    cfg.last = undefined
-    await writeConfig(cfg)
+    await updateConfig((c) => (c.last = undefined))
     win?.setTitle('Kanban MD')
   })
   h('ws:recent', (): Promise<WorkspaceRef[]> => workspaceRefs())
   h('ws:forget', async (p: string) => {
-    const cfg = await readConfig()
-    cfg.recent = cfg.recent.filter((r) => r !== p)
-    await writeConfig(cfg)
+    await updateConfig((c) => (c.recent = removeRecent(c.recent, p)))
   })
   h('ws:updateOrg', async (p: string, look: OrgLook) => {
     const s = storeFor(p)
@@ -362,19 +362,10 @@ async function createWindow(): Promise<void> {
       })
     }
   })
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) void shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('http://localhost') && !url.startsWith('file:')) {
-      e.preventDefault()
-      if (/^https?:/i.test(url)) void shell.openExternal(url)
-    }
-  })
+  guardNavigation(win.webContents, appUrl(process.env['ELECTRON_RENDERER_URL'], rendererIndex()), (url) => shell.openExternal(url))
 
   if (process.env['ELECTRON_RENDERER_URL']) await win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  else await win.loadFile(path.join(__dirname, '../renderer/index.html'))
+  else await win.loadFile(rendererIndex())
 }
 
 function buildMenu(): void {
@@ -438,7 +429,7 @@ app.whenReady().then(async () => {
     rendererUrl: () =>
       process.env['ELECTRON_RENDERER_URL']
         ? { url: process.env['ELECTRON_RENDERER_URL'], hash: 'capture' }
-        : { file: path.join(__dirname, '../renderer/index.html'), hash: 'capture' }
+        : { file: rendererIndex(), hash: 'capture' }
   })
   buildMenu()
 

@@ -53,8 +53,14 @@ export function CardDetail(): JSX.Element | null {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const editorRef = useRef<ReactCodeMirrorRef>(null)
 
+  // Nieuwe tekst van buitenaf (bv. een collega of het bestand zelf) overnemen, maar nooit je eigen typwerk overschrijven
   useEffect(() => {
-    if (!dirty.current) setDraft(description)
+    if (dirty.current) return
+    // je eigen opslag komt terug (spaties aan het eind worden niet bewaard): niets aan je tekst veranderen
+    if (description === draftRef.current.replace(/\s+$/, '')) return
+    // je bent aan het typen: je tekst niet onder je handen vervangen
+    if (editorRef.current?.view?.hasFocus) return
+    setDraft(description)
   }, [description])
 
   const flush = useCallback(() => {
@@ -131,7 +137,10 @@ export function CardDetail(): JSX.Element | null {
             return true
           }
           return false
-        }
+        },
+        // Een losgelaten bestand wordt een bijlage (dat doet het kaartvenster eromheen). Zonder dit plakt de
+        // editor ook nog de inhoud van een tekstbestand in de beschrijving. Tekst slepen blijft gewoon werken.
+        drop: (e) => !!e.dataTransfer?.files.length
       })
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1899,6 +1899,18 @@ td.due.overdue {
   left: 0;
   right: auto;
   width: 320px;
+  /* veel organisaties: alleen de lijst scrolt, de knoppen eronder blijven in beeld */
+  max-height: calc(100vh - 90px);
+}
+.org-menu > * {
+  flex-shrink: 0;
+}
+.org-menu > .org-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 .org-item {
   display: flex;
