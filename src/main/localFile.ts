@@ -25,20 +25,29 @@ export function opensInChrome(file: string): boolean {
   return path.extname(file).toLowerCase() === '.pdf'
 }
 
-export type LocalFileAction = { kind: 'open' | 'reveal'; path: string } | { kind: 'invalid' }
+/**
+ * `page`: paginanummer uit `#page=12` achter een PDF-link; Chrome opent de PDF dan meteen op die pagina.
+ */
+export type LocalFileAction = { kind: 'open' | 'reveal'; path: string; page?: number } | { kind: 'invalid' }
 
 /** Wat er moet gebeuren met een file:-link uit een kaart. Kijkt niet op schijf; dat doet de aanroeper. */
 export function localFileAction(url: string): LocalFileAction {
   let file: string
+  let page: number | undefined
   try {
     const u = new URL(url)
     if (u.protocol !== 'file:') return { kind: 'invalid' }
     // geen bestanden op een andere computer (\\server\...): alleen deze pc
     if (u.host && u.host.toLowerCase() !== 'localhost') return { kind: 'invalid' }
+    const m = /^#page=(\d{1,5})$/i.exec(u.hash)
+    if (m) page = Number(m[1])
+    u.hash = ''
     file = fileURLToPath(u)
   } catch {
     return { kind: 'invalid' }
   }
   if (!path.isAbsolute(file)) return { kind: 'invalid' }
-  return { kind: OPENABLE.has(path.extname(file).toLowerCase()) ? 'open' : 'reveal', path: file }
+  const ext = path.extname(file).toLowerCase()
+  const kind = OPENABLE.has(ext) ? 'open' : 'reveal'
+  return page && ext === '.pdf' ? { kind, path: file, page } : { kind, path: file }
 }

@@ -209,6 +209,17 @@ describe('links naar een bestand op deze pc', () => {
       expect(localFileAction(pathToFileURL(path.join(os.tmpdir(), 'x' + ext)).href).kind).toBe('reveal')
     }
   })
+  it('onthoudt een paginanummer achter een PDF-link', async () => {
+    const { localFileAction } = await import('../src/main/localFile')
+    const { pathToFileURL } = await import('url')
+    const os = await import('os')
+    const boek = path.join(os.tmpdir(), 'Materiaalkunde boek.pdf')
+    expect(localFileAction(pathToFileURL(boek).href + '#page=112')).toEqual({ kind: 'open', path: boek, page: 112 })
+    // andere fragmenten en niet-PDF's: geen pagina, wel gewoon openen
+    expect(localFileAction(pathToFileURL(boek).href + '#zoom=50')).toEqual({ kind: 'open', path: boek })
+    const doc = path.join(os.tmpdir(), 'verslag.docx')
+    expect(localFileAction(pathToFileURL(doc).href + '#page=3')).toEqual({ kind: 'open', path: doc })
+  })
   it('opent PDF s in Google Chrome', async () => {
     const { chromeCandidates, opensInChrome } = await import('../src/main/localFile')
     expect(opensInChrome(path.join('map', 'Exercises1.PDF'))).toBe(true)

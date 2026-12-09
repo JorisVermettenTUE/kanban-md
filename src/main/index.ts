@@ -341,7 +341,7 @@ function registerIpc(): void {
         const chrome = (await Promise.all(chromeCandidates().map(async (c) => ((await fs.stat(c).catch(() => null))?.isFile() ? c : null)))).find(Boolean)
         if (chrome) {
           // zonder shell: het pad gaat als één argument mee en kan niets anders starten
-          spawn(chrome, [pathToFileURL(a.path).href], { detached: true, stdio: 'ignore' }).unref()
+          spawn(chrome, [pathToFileURL(a.path).href + (a.page ? `#page=${a.page}` : '')], { detached: true, stdio: 'ignore' }).unref()
           return
         }
       }
