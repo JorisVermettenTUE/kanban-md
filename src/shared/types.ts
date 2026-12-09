@@ -440,6 +440,8 @@ export interface Api {
   }
   shell: {
     openExternal(url: string): Promise<void>
+    /** file:///-link: opent een document op deze pc, of toont het bestand in de verkenner */
+    openFile(url: string): Promise<void>
   }
   /** jouw profiel: één keer per pc, geldt voor alle organisaties (je staat ermee in elk team) */
   profile: {

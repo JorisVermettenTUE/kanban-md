@@ -195,3 +195,46 @@ describe('organisaties terugvinden na opnieuw installeren', () => {
     }
   })
 })
+
+describe('links naar een bestand op deze pc', () => {
+  it('opent documenten en toont al het andere alleen in de verkenner', async () => {
+    const { localFileAction } = await import('../src/main/localFile')
+    const { pathToFileURL } = await import('url')
+    const os = await import('os')
+    const pdf = path.join(os.tmpdir(), 'map met spaties', 'Exercises1.pdf')
+    expect(localFileAction(pathToFileURL(pdf).href)).toEqual({ kind: 'open', path: pdf })
+    expect(localFileAction(pathToFileURL(pdf.replace('.pdf', '.PDF')).href).kind).toBe('open')
+    // programma's en scripts worden nooit gestart
+    for (const ext of ['.exe', '.bat', '.cmd', '.ps1', '.lnk', '.js', '.py', '']) {
+      expect(localFileAction(pathToFileURL(path.join(os.tmpdir(), 'x' + ext)).href).kind).toBe('reveal')
+    }
+  })
+  it('onthoudt een paginanummer achter een PDF-link', async () => {
+    const { localFileAction } = await import('../src/main/localFile')
+    const { pathToFileURL } = await import('url')
+    const os = await import('os')
+    const boek = path.join(os.tmpdir(), 'Materiaalkunde boek.pdf')
+    expect(localFileAction(pathToFileURL(boek).href + '#page=112')).toEqual({ kind: 'open', path: boek, page: 112 })
+    // andere fragmenten en niet-PDF's: geen pagina, wel gewoon openen
+    expect(localFileAction(pathToFileURL(boek).href + '#zoom=50')).toEqual({ kind: 'open', path: boek })
+    const doc = path.join(os.tmpdir(), 'verslag.docx')
+    expect(localFileAction(pathToFileURL(doc).href + '#page=3')).toEqual({ kind: 'open', path: doc })
+  })
+  it('opent PDF s in Google Chrome', async () => {
+    const { chromeCandidates, opensInChrome } = await import('../src/main/localFile')
+    expect(opensInChrome(path.join('map', 'Exercises1.PDF'))).toBe(true)
+    expect(opensInChrome(path.join('map', 'verslag.docx'))).toBe(false)
+    const pf = path.join('C:', 'Program Files')
+    const local = path.join('C:', 'Users', 'j', 'AppData', 'Local')
+    const exe = path.join('Google', 'Chrome', 'Application', 'chrome.exe')
+    // volgorde: Program Files, Program Files (x86), AppData\Local; ontbrekende mappen overslaan
+    expect(chromeCandidates({ PROGRAMFILES: pf, LOCALAPPDATA: local })).toEqual([path.join(pf, exe), path.join(local, exe)])
+  })
+  it('weigert andere schema s en bestanden op een andere computer', async () => {
+    const { localFileAction } = await import('../src/main/localFile')
+    expect(localFileAction('https://canvas.tue.nl/courses/1/files/2').kind).toBe('invalid')
+    expect(localFileAction('javascript:alert(1)').kind).toBe('invalid')
+    expect(localFileAction('file://server/share/x.pdf').kind).toBe('invalid')
+    expect(localFileAction('geen url').kind).toBe('invalid')
+  })
+})

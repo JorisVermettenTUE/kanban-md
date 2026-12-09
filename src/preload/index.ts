@@ -53,7 +53,8 @@ const api: Api = {
     delete: inv('sprint:delete') as Api['sprints']['delete']
   },
   shell: {
-    openExternal: inv('shell:openExternal') as Api['shell']['openExternal']
+    openExternal: inv('shell:openExternal') as Api['shell']['openExternal'],
+    openFile: inv('shell:openFile') as Api['shell']['openFile']
   },
   profile: {
     get: inv('profile:get') as Api['profile']['get'],

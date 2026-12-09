@@ -13,6 +13,8 @@ import { shareCheck } from './share'
 import { ensureMe, userPhotoPath } from './profile'
 import { checkForUpdate } from './update'
 import { appUrl, guardNavigation } from './navigation'
+import { chromeCandidates, localFileAction, opensInChrome } from './localFile'
+import { spawn } from 'child_process'
 
 // aparte app-data voor tests, zodat je eigen recente werkmappen niet worden aangepast
 if (process.env['KANBAN_USER_DATA']) app.setPath('userData', process.env['KANBAN_USER_DATA'])
@@ -327,6 +329,25 @@ function registerIpc(): void {
   h('app:checkUpdate', () => checkForUpdate())
   h('shell:openExternal', async (url: string) => {
     if (/^(https?|mailto|tel):/i.test(url)) await shell.openExternal(url)
+  })
+  // link naar een bestand op deze pc: documenten openen, al het andere alleen tonen in de verkenner
+  h('shell:openFile', async (url: string) => {
+    const a = localFileAction(url)
+    if (a.kind === 'invalid') throw new Error('Geen geldige link naar een bestand op deze pc.')
+    const st = await fs.stat(a.path).catch(() => null)
+    if (!st) throw new Error(`Bestand niet gevonden: ${a.path}`)
+    if (a.kind === 'open' && st.isFile()) {
+      if (opensInChrome(a.path)) {
+        const chrome = (await Promise.all(chromeCandidates().map(async (c) => ((await fs.stat(c).catch(() => null))?.isFile() ? c : null)))).find(Boolean)
+        if (chrome) {
+          // zonder shell: het pad gaat als één argument mee en kan niets anders starten
+          spawn(chrome, [pathToFileURL(a.path).href + (a.page ? `#page=${a.page}` : '')], { detached: true, stdio: 'ignore' }).unref()
+          return
+        }
+      }
+      const err = await shell.openPath(a.path)
+      if (err) throw new Error(err)
+    } else shell.showItemInFolder(a.path)
   })
 }
 

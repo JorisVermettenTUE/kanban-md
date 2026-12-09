@@ -73,6 +73,7 @@ Je krijgt meteen een voorbeeldbord met een paar uitlegkaartjes. Die kun je gewoo
 | Licht of donker | het zonnetje/maantje linksboven, of **Ctrl + Shift + L** |
 | Werk, studie en privé gescheiden | maak per onderdeel een eigen lege map en voeg die toe als organisatie; wisselen doe je linksboven |
 | Profiel aanpassen | **⇄ Startscherm** (links onderin) → je naam rechtsboven |
+| Een bestand op je pc openen vanuit een kaart | zet in de beschrijving `[Naam](file:///C:/map/bestand.pdf)` (spaties als `%20`). Een PDF opent in Google Chrome, Word/Excel/PowerPoint, tekst en afbeeldingen in hun eigen programma. Programma's en scripts worden nooit gestart: dan zie je alleen het bestand in de verkenner |
 
 ## 7. Samen met anderen in hetzelfde bord
 

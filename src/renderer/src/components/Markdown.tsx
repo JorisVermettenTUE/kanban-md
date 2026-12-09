@@ -1,6 +1,7 @@
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useStore } from '../store'
+import { friendlyError } from '../errors'
 
 /**
  * Markdown-weergave met:
@@ -17,6 +18,7 @@ export function Markdown(props: {
   const board = useStore((s) => s.board)
   const boardSlug = useStore((s) => s.boardSlug)
   const openCard = useStore((s) => s.openCard)
+  const toast = useStore((s) => s.toast)
   const src = props.source
     .replace(/^(\s*[-*+]\s+\[[ xX]\])[ \t]*$/gm, '$1 \u200b')
     .replace(/\[\[([^\]]+)\]\]/g, (_m, t: string) => `[${t}](wiki:${encodeURIComponent(t.trim())})`)
@@ -32,7 +34,7 @@ export function Markdown(props: {
     <div className={`markdown ${props.className ?? ''}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        urlTransform={(url) => (/^(wiki|att|kanban):/.test(url) ? url : defaultUrlTransform(url))}
+        urlTransform={(url) => (/^(wiki|att|kanban|file):/i.test(url) ? url : defaultUrlTransform(url))}
         components={{
           a({ href, children }) {
             const h = href ?? ''
@@ -58,6 +60,21 @@ export function Markdown(props: {
               const name = decodeURIComponent(h.slice(4))
               return (
                 <a onClick={() => void window.api.attachments.open(boardSlug, props.cardId!, name)}>{children}</a>
+              )
+            }
+            if (/^file:/i.test(h)) {
+              return (
+                <a
+                  className="file-link"
+                  title="Openen vanaf deze pc"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    window.api.shell.openFile(h).catch((err: unknown) => toast(friendlyError(err)))
+                  }}
+                >
+                  {children}
+                </a>
               )
             }
             return (

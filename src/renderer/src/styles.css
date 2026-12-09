@@ -1357,6 +1357,12 @@ input.col-name {
 .wiki-link.missing {
   color: var(--muted);
 }
+/* link naar een bestand op deze pc (file:///…) */
+.file-link {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* Markdown */
 .markdown {
