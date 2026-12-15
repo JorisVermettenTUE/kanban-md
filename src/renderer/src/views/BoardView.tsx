@@ -236,7 +236,6 @@ export function BoardView(): JSX.Element {
                 </SortableColumn>
               ))}
             </SortableContext>
-            <AddColumn />
           </div>
         ) : (
           <div className="lanes">
@@ -557,41 +556,5 @@ function QuickAdd(props: { column: string; lane?: { mode: SwimlaneMode; key: str
         </button>
       </div>
     </div>
-  )
-}
-
-function AddColumn(): JSX.Element {
-  const [adding, setAdding] = useState(false)
-  const [name, setName] = useState('')
-  const board = useStore((s) => s.board)!
-  const saveMeta = useStore((s) => s.saveMeta)
-  const submit = (): void => {
-    const n = name.trim()
-    setAdding(false)
-    setName('')
-    if (!n) return
-    let id = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kolom'
-    while (board.meta.columns.some((c) => c.id === id)) id += '-2'
-    void saveMeta({ ...board.meta, columns: [...board.meta.columns, { id, name: n }] })
-  }
-  return adding ? (
-    <div className="column add-column">
-      <input
-        className="inline-input"
-        autoFocus
-        placeholder="Naam van de kolom"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={submit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') submit()
-          if (e.key === 'Escape') setAdding(false)
-        }}
-      />
-    </div>
-  ) : (
-    <button className="add-column-btn" onClick={() => setAdding(true)}>
-      ＋ Kolom
-    </button>
   )
 }
