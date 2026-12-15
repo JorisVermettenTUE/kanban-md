@@ -238,11 +238,10 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
 }
 
 // ---------- Agenda ----------
-/** Alle open deadlines en afspraken, en alle open kaarten met een deadline, van al je organisaties. */
+/** Alle deadlines en afspraken, en alle kaarten met een deadline, van al je organisaties (ook afgeronde, voor de kalender). */
 async function collectAgenda(): Promise<AgendaResult> {
   const items: MyDayItem[] = []
   const boards: AgendaBoard[] = []
-  const oldest = plusDays(-60)
   for (const ref of await workspaceRefs()) {
     const s = storeFor(ref.path)
     const org = { name: ref.name, color: ref.color, icon: ref.icon, shared: ref.shared }
@@ -263,8 +262,9 @@ async function collectAgenda(): Promise<AgendaResult> {
       const board = { slug: b.slug, title: data.meta.title, icon: data.meta.icon }
       let cardDeadlines = 0
       for (const c of data.cards) {
-        if (!c.due || done.has(c.column)) continue
-        cardDeadlines++
+        if (!c.due) continue
+        const isDone = done.has(c.column)
+        if (!isDone) cardDeadlines++
         const col = data.meta.columns.find((x) => x.id === c.column)
         items.push({
           key: `${ref.path}|${b.slug}|${c.id}`,
@@ -278,13 +278,12 @@ async function collectAgenda(): Promise<AgendaResult> {
           priority: c.priority,
           column: col ? { id: col.id, name: col.name, color: col.color, first: col.id === data.meta.columns[0]?.id } : undefined,
           assignee: c.assignee,
-          mine: true
+          mine: true,
+          done: isDone
         })
       }
       for (const ev of data.events) {
-        if (ev.done || !ev.date) continue
-        const end = ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date
-        if (end < oldest) continue
+        if (!ev.date) continue
         items.push({
           key: `${ref.path}|${b.slug}|ev-${ev.id}`,
           wsPath: ref.path,
@@ -298,7 +297,9 @@ async function collectAgenda(): Promise<AgendaResult> {
           time: ev.time,
           mine: true,
           eventKind: ev.kind,
-          people: ev.people
+          people: ev.people,
+          done: !!ev.done,
+          color: ev.color
         })
       }
       boards.push({ key: `${ref.path}|${b.slug}`, wsPath: ref.path, org, ...board, cardDeadlines })

@@ -348,6 +348,24 @@ function CollapsedColumn(props: { column: Column; board: BoardData; count: numbe
   )
 }
 
+/** Net ingevoegde kolom: de naam staat meteen klaar om te typen. */
+let freshColumn: string | null = null
+const takeFresh = (id: string): boolean => {
+  if (freshColumn !== id) return false
+  freshColumn = null
+  return true
+}
+
+/** Nieuwe kolom op een bepaalde plek (0 = helemaal vooraan). */
+function insertColumn(meta: BoardData['meta'], index: number, name = 'Nieuwe kolom'): void {
+  let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kolom'
+  while (meta.columns.some((c) => c.id === id)) id += '-2'
+  const columns = [...meta.columns]
+  columns.splice(index, 0, { id, name })
+  freshColumn = id
+  void useStore.getState().saveMeta({ ...meta, columns })
+}
+
 function ColumnHeader(props: { column: Column; board: BoardData; count: number }): JSX.Element {
   const { column, board } = props
   const meta = board.meta
@@ -372,7 +390,12 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
   return (
     <div className="column-head">
       <span className="col-dot" style={{ background: column.color ?? 'var(--muted)' }} />
-      <InlineEdit value={column.name} className="col-name" onSave={(name) => patchCol({ name })} />
+      <InlineEdit
+        value={column.name}
+        className="col-name"
+        autoEdit={takeFresh(column.id)}
+        onSave={(name) => patchCol({ name })}
+      />
       {column.done && <span title="Kaarten hier gelden als afgerond">✓</span>}
       <span className="count" title="Aantal kaarten">
         {props.count}
@@ -402,6 +425,9 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
               />
             </>
           )}
+          <hr />
+          <button onClick={() => insertColumn(meta, meta.columns.findIndex((c) => c.id === column.id))}>⇠ Kolom links invoegen</button>
+          <button onClick={() => insertColumn(meta, meta.columns.findIndex((c) => c.id === column.id) + 1)}>Kolom rechts invoegen ⇢</button>
           <hr />
           <button onClick={() => sortBy('priority')}>Sorteren op prioriteit</button>
           <button onClick={() => sortBy('due')}>Sorteren op deadline</button>
