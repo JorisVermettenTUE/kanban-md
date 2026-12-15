@@ -1002,23 +1002,6 @@ input.col-name {
 .quick-add .row {
   margin-top: 6px;
 }
-.add-column-btn {
-  flex-shrink: 0;
-  width: 200px;
-  border: 2px dashed var(--border);
-  background: transparent;
-  border-radius: var(--radius);
-  padding: 12px;
-  color: var(--muted);
-  cursor: pointer;
-}
-.add-column-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.add-column {
-  padding: 10px;
-}
 
 /* Swimlanes */
 .lanes {
