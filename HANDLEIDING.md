@@ -53,13 +53,14 @@ Bij je allereerste organisatie krijg je meteen een voorbeeldbord met een paar ui
 
 ## 5. Je dag plannen met ☀️ Mijn dag
 
-<img src="docs/handleiding/6-mijn-dag.png" alt="Mijn dag met je plan en suggesties" width="720">
+<img src="docs/handleiding/6-mijn-dag.png" alt="Mijn dag met je plan voor vandaag" width="720">
 
-- Links zie je **je plan voor vandaag**: kaarten van al je borden en organisaties bij elkaar. Vink af als iets klaar is
+- Je ziet **je plan voor vandaag**: kaarten van al je borden en organisaties bij elkaar. Vink af als iets klaar is
   (de kaart gaat dan naar *Klaar*) en sleep om de volgorde te veranderen.
-- Rechts staan **suggesties**: kaarten op jouw naam die verlopen zijn, binnenkort af moeten of waar je al mee bezig bent.
-  Klik op **＋** om er een op je plan te zetten. *Later* en *Zonder deadline* staan ingeklapt; klik op de kop om ze te openen.
-- Typ onder je plan een **nieuwe taak voor vandaag** en druk op Enter.
+- Kaarten zet je erop vanuit een bord: **Ctrl + klik** op de kaart, **rechtsklik → Op mijn dag zetten**, of
+  **☀️ Op mijn dag zetten** in de kaart.
+- Typ bovenaan een **nieuwe taak voor vandaag** en druk op Enter. Rechts in het veld zie je op welk bord hij komt;
+  klik erop om een ander bord te kiezen.
 
 ## 6. Handig om te weten
 
