@@ -169,14 +169,17 @@ test('verwijderen en ongedaan maken herstelt bijlagen', async () => {
 
 test('auto-archiveren verplaatst oude klaar-kaarten naar archive/', async () => {
   const dir = path.join(ws, 'boards', 'mijn-eerste-bord')
+  const boardMd = path.join(dir, 'board.md')
+  // eerst uit: de oude kaart blijft dan gewoon in Klaar staan
+  const text = await fs.readFile(boardMd, 'utf8')
+  await fs.writeFile(boardMd, text.replace('settings:\n', 'settings:\n  autoArchiveDays: 0\n'))
   await fs.writeFile(
     path.join(dir, 'cards', 'oud.md'),
     '---\nid: oudekaart\ntitle: Oude klus\ncolumn: done\nhistory:\n  - column: done\n    at: 2026-01-01T00:00:00.000Z\n---\n'
   )
   await expect(page.locator('.card', { hasText: 'Oude klus' })).toBeVisible({ timeout: 10_000 })
-  const boardMd = path.join(dir, 'board.md')
-  const text = await fs.readFile(boardMd, 'utf8')
-  await fs.writeFile(boardMd, text.replace('settings:\n', 'settings:\n  autoArchiveDays: 7\n'))
+  // terug naar de standaard (7 dagen): de kaart gaat naar het archief
+  await fs.writeFile(boardMd, text)
   await expect(page.locator('.card', { hasText: 'Oude klus' })).toHaveCount(0, { timeout: 10_000 })
   await expect.poll(async () => fs.access(path.join(dir, 'archive', 'oud.md')).then(() => true, () => false)).toBe(true)
 })

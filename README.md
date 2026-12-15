@@ -108,8 +108,11 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
 - In een geopende kaart sluit **Enter** het venster, zolang je niet in een tekstveld typt
 - Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug. Wat langer dan **30 dagen** in `.trash` staat, ruimt de app vanzelf op (net als de Prullenbak van Windows), zodat de map en je OneDrive niet vollopen.
-- **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
-  die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
+- **Archief**: losse kaarten of een hele kolom archiveren. Kaarten die **7 dagen** in een "klaar"-kolom staan, gaan
+  standaard vanzelf naar het archief. Zo blijft Klaar kort. De termijn (nooit, 1, 7 of 30 dagen) kies je in het ⋯-menu
+  van de Klaar-kolom of bij Bordinstellingen → Bord. Het archief is doorzoekbaar en herstelbaar. Wat langer dan
+  **1 jaar** in het archief staat, gaat naar de prullenbak (`.trash`, nog 30 dagen terug te halen). Ook dat stel je per
+  bord in: nooit, 6 maanden, 1 jaar of 2 jaar.
 
 **Weergaven**
 - Bord · Lijst/tabel (sorteerbaar, bulkbewerkingen) · Kalender (slepen naar een dag zet de deadline) · Deadlines · Team

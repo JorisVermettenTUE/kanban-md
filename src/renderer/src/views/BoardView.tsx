@@ -22,12 +22,13 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { BoardData, Card, Column, Label, Priority, SwimlaneMode } from '@shared/types'
-import { PRIORITIES } from '@shared/types'
+import { autoArchiveAfter, DEFAULT_AUTO_ARCHIVE_DAYS, PRIORITIES } from '@shared/types'
 import { orderBetween } from '@shared/util'
 import { useStore } from '../store'
 import { visibleCards } from '../filter'
 import { CardTile } from '../components/CardTile'
 import { ask, count, InlineEdit, Menu, PRIORITY_META } from '../components/ui'
+import { ARCHIVE_OPTIONS, DayChips } from '../components/Settings'
 
 const SEP = '::'
 const cid = (lane: string, col: string): string => `c${SEP}${lane}${SEP}${col}`
@@ -387,6 +388,20 @@ function ColumnHeader(props: { column: Column; board: BoardData; count: number }
           <button onClick={() => patchCol({ done: column.done ? undefined : true })}>
             {column.done ? '✗ Niet meer als "klaar" markeren' : '✓ Markeren als "klaar"-kolom'}
           </button>
+          {column.done && (
+            <>
+              <div className="menu-section">Automatisch archiveren na</div>
+              <DayChips
+                value={autoArchiveAfter(meta.settings)}
+                options={ARCHIVE_OPTIONS}
+                onChange={(n) =>
+                  void saveMeta({ ...meta, settings: { ...meta.settings, autoArchiveDays: n === DEFAULT_AUTO_ARCHIVE_DAYS ? undefined : n } }).then(() =>
+                    useStore.getState().autoArchive()
+                  )
+                }
+              />
+            </>
+          )}
           <hr />
           <button onClick={() => sortBy('priority')}>Sorteren op prioriteit</button>
           <button onClick={() => sortBy('due')}>Sorteren op deadline</button>

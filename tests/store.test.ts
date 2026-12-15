@@ -121,3 +121,47 @@ describe('antwoorden van het opslaan', () => {
     expect(find('b')).toBeDefined()
   })
 })
+
+describe('automatisch archiveren en archief opruimen', () => {
+  const daysAgo = (n: number): string => new Date(Date.now() - n * 864e5).toISOString()
+  const doneCol = (): string => st().board!.meta.columns.find((c) => c.done)!.id
+  const klaar = (id: string, dagen: number): Card => ({ ...card(id, id, doneCol()), history: [{ column: doneCol(), at: daysAgo(dagen) }] })
+
+  it('archiveert standaard na 7 dagen in een klaar-kolom', async () => {
+    setBoard([])
+    setBoard([klaar('oud', 8), klaar('nieuw', 2), card('bezig', 'Bezig', 'doing')])
+    await st().autoArchive()
+    expect(find('oud')!.archived).toBe(true)
+    expect(find('nieuw')!.archived).toBeUndefined()
+    expect(find('bezig')!.archived).toBeUndefined()
+  })
+
+  it('0 dagen = nooit archiveren', async () => {
+    setBoard([])
+    setBoard([klaar('oud', 100)])
+    useStore.setState({ board: { ...st().board!, meta: { ...st().board!.meta, settings: { ...st().board!.meta.settings, autoArchiveDays: 0 } } } })
+    await st().autoArchive()
+    expect(find('oud')!.archived).toBeUndefined()
+  })
+
+  it('ruimt gearchiveerde kaarten standaard na een jaar op (naar de prullenbak)', async () => {
+    setBoard([])
+    const oud = { ...card('oud', 'Oud'), archived: true as const, updated: daysAgo(400) }
+    const recent = { ...card('recent', 'Recent'), archived: true as const, updated: daysAgo(100) }
+    useStore.setState({ board: { ...st().board!, archived: [oud, recent] } })
+    await st().autoArchive()
+    expect(api.cards.delete).toHaveBeenCalledWith('b', 'oud')
+    expect(api.cards.delete).toHaveBeenCalledTimes(1)
+    expect(st().board!.archived.map((c) => c.id)).toEqual(['recent'])
+    expect(lastToast('Archief opgeruimd').text).toContain('1 kaart')
+  })
+
+  it('archief opruimen op "nooit" laat alles staan', async () => {
+    setBoard([])
+    const oud = { ...card('oud', 'Oud'), archived: true as const, updated: daysAgo(4000) }
+    const b = st().board!
+    useStore.setState({ board: { ...b, archived: [oud], meta: { ...b.meta, settings: { ...b.meta.settings, archiveCleanupDays: 0 } } } })
+    await st().autoArchive()
+    expect(api.cards.delete).not.toHaveBeenCalled()
+  })
+})

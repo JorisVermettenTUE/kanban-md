@@ -12,6 +12,7 @@ import type {
   WorkspaceInfo,
   WorkspaceSettings
 } from '@shared/types'
+import { archiveCleanupAfter, autoArchiveAfter } from '@shared/types'
 import { myPlan, nowIso, todayIso, withMyPlan } from '@shared/util'
 import { friendlyError } from './errors'
 
@@ -123,6 +124,8 @@ const api = window.api
 let toastSeq = 0
 let undoSeq = 0
 let autoArchiving = false
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+let archiveTimer: ReturnType<typeof setInterval> | undefined
 // Per kaart het nummer van de laatst verstuurde wijziging (opslaan, verwijderen, terugzetten). Het antwoord
 // van een oudere opslag die later terugkomt, mag een nieuwere wijziging in het scherm niet terugdraaien.
 let saveSeq = 0
@@ -249,6 +252,9 @@ export const useStore = create<State>((set, get) => {
 
     async init() {
       unsubscribe?.()
+      // de app staat soms dagen open: elk uur nog eens archiveren en opruimen
+      clearInterval(archiveTimer)
+      archiveTimer = setInterval(() => void get().autoArchive(), 3600_000)
       unsubscribe = api.onChange((e) => {
         if (e.kind === 'conflict')
           get().toast(`"${e.title}" is tegelijk op twee pc's aangepast. De nieuwste versie staat op het bord (opmerkingen van beide zijn bewaard); de andere versie staat in de prullenbak (.trash).`)
@@ -713,24 +719,49 @@ export const useStore = create<State>((set, get) => {
 
     async autoArchive() {
       const { board, boardSlug } = get()
-      const days = board?.meta.settings.autoArchiveDays
-      if (!board || !boardSlug || !days || days <= 0 || autoArchiving) return
-      const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
-      const cutoff = Date.now() - days * 864e5
-      const lastEntered = (c: Card): number => {
-        for (let i = c.history.length - 1; i >= 0; i--) if (c.history[i].column === c.column) return Date.parse(c.history[i].at)
-        return Date.parse(c.updated)
-      }
-      const old = board.cards.filter((c) => doneCols.has(c.column) && lastEntered(c) < cutoff)
-      if (!old.length) return
+      if (!board || !boardSlug || autoArchiving) return
+      const days = autoArchiveAfter(board.meta.settings)
+      const cleanupDays = archiveCleanupAfter(board.meta.settings)
       autoArchiving = true
-      let undoId: number | undefined
       try {
-        undoId = await get().updateCards(old.map((c) => ({ ...c, archived: true })), 'automatisch archiveren')
+        // 1. kaarten die al een tijd in een klaar-kolom staan → archief
+        if (days > 0) {
+          const doneCols = new Set(board.meta.columns.filter((c) => c.done).map((c) => c.id))
+          const cutoff = Date.now() - days * 864e5
+          const lastEntered = (c: Card): number => {
+            for (let i = c.history.length - 1; i >= 0; i--) if (c.history[i].column === c.column) return Date.parse(c.history[i].at)
+            return Date.parse(c.updated)
+          }
+          const old = board.cards.filter((c) => doneCols.has(c.column) && lastEntered(c) < cutoff)
+          if (old.length) {
+            const undoId = await get().updateCards(old.map((c) => ({ ...c, archived: true })), 'automatisch archiveren')
+            get().toast(`${count(old.length, 'afgeronde kaart', 'afgeronde kaarten')} gearchiveerd (langer dan ${count(days, 'dag', 'dagen')} klaar)`, undoButton(undoId))
+          }
+        }
+        // 2. lang gearchiveerde kaarten → prullenbak (.trash), daar nog 30 dagen terug te halen
+        if (cleanupDays > 0) {
+          const cur = get().board
+          if (!cur || get().boardSlug !== boardSlug) return
+          const cutoff = Date.now() - cleanupDays * 864e5
+          // `updated` van een gearchiveerde kaart = moment van archiveren (of de laatste wijziging daarna)
+          const stale = cur.archived.filter((c) => Date.parse(c.updated) < cutoff)
+          if (!stale.length) return
+          const gone = new Set<string>()
+          for (const c of stale) {
+            try {
+              await api.cards.delete(boardSlug, c.id)
+              gone.add(c.id)
+            } catch {
+              /* bv. even in gebruik door OneDrive: de volgende keer opnieuw */
+            }
+          }
+          if (!gone.size) return
+          set((st) => (st.board && st.boardSlug === boardSlug ? { board: { ...st.board, archived: st.board.archived.filter((c) => !gone.has(c.id)) } } : {}))
+          get().toast(`Archief opgeruimd: ${count(gone.size, 'kaart', 'kaarten')} ouder dan ${count(cleanupDays, 'dag', 'dagen')} naar de prullenbak (.trash, nog 30 dagen terug te halen)`)
+        }
       } finally {
         autoArchiving = false
       }
-      get().toast(`${old.length} afgeronde kaart(en) automatisch gearchiveerd (ouder dan ${days} dagen)`, undoButton(undoId))
     },
     setModal: (modal, tab) => set({ modal, settingsTab: tab ?? get().settingsTab }),
 
