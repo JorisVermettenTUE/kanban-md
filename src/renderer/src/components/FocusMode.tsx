@@ -1,3 +1,4 @@
+import type { FocusAction, FocusWidgetState } from '@shared/types'
 import { todayIso } from '@shared/util'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -34,6 +35,10 @@ type Session = { start: number; minutes: number; pausedAt?: number; pausedMs: nu
 /** Verstreken focustijd, zonder de gepauzeerde tijd. */
 export function focusElapsed(s: Session, now: number): number {
   return Math.max(0, (s.pausedAt ?? now) - s.start - s.pausedMs)
+}
+
+export function startFocus(mins = useStore.getState().focusMinutes): void {
+  useStore.getState().setFocus({ focusSession: { start: Date.now(), minutes: mins, pausedMs: 0 }, focusBreak: null })
 }
 
 export function pauseFocus(): void {
@@ -81,116 +86,186 @@ export function useFocusEngine(): void {
 
 const DURATIONS = [15, 25, 45, 60]
 
+type Display = { big: string; pct: number; caption: string; ring: string }
+
+/** Wat de timer laat zien: tijd, voortgang (0–1), onderschrift en kleur van de ring/balk. */
+function focusDisplay(session: Session | null, brk: FocusWidgetState['brk'], minutes: number, now: number, rounds: number): Display {
+  if (session) {
+    const elapsed = focusElapsed(session, now)
+    const d: Display = session.minutes
+      ? { big: mmss(session.minutes * 60000 - elapsed), pct: Math.min(1, elapsed / (session.minutes * 60000)), caption: 'Focus', ring: 'var(--accent)' }
+      : { big: mmss(elapsed), pct: (elapsed % 3600000) / 3600000, caption: 'Timer', ring: 'var(--accent)' }
+    return session.pausedAt ? { ...d, caption: 'Gepauzeerd', ring: 'var(--warn)' } : d
+  }
+  if (brk)
+    return {
+      big: mmss(brk.until - now),
+      pct: 1 - Math.max(0, brk.until - now) / (brk.minutes * 60000),
+      caption: brk.long ? 'Lange pauze — even weg van het scherm' : 'Pauze — even weg van het scherm',
+      ring: 'var(--ok)'
+    }
+  return {
+    big: mmss(minutes * 60000),
+    pct: 0,
+    caption: minutes ? (rounds ? 'Klaar voor de volgende ronde?' : 'Klaar om te beginnen?') : 'Timer telt op vanaf 0',
+    ring: 'var(--accent)'
+  }
+}
+
+/** Knop in het widget → actie op de timer in het hoofdvenster. */
+function runFocusAction(a: FocusAction): void {
+  const { setFocus, openFocus } = useStore.getState()
+  if (a === 'start') startFocus()
+  else if (a === 'pause') pauseFocus()
+  else if (a === 'resume') resumeFocus()
+  else if (a === 'stop') setFocus({ focusSession: null })
+  else if (a === 'skipBreak') setFocus({ focusBreak: null })
+  else if (a === 'expand') openFocus()
+}
+
+/** Hoofdvenster: het widget openen/sluiten, het de stand van de timer sturen en zijn knoppen uitvoeren. */
+export function useFocusWidgetBridge(): void {
+  const open = useStore((s) => s.focusWidget)
+  const session = useStore((s) => s.focusSession)
+  const brk = useStore((s) => s.focusBreak)
+  const minutes = useStore((s) => s.focusMinutes)
+  const theme = useStore((s) => s.ws?.settings.theme)
+  const accent = useStore((s) => s.ws?.settings.accent)
+
+  useEffect(() => {
+    void window.api.focus.widget(open).catch(() => undefined)
+  }, [open])
+  useEffect(() => {
+    // useTheme zet data-theme al; zo krijgt het widget dezelfde kleuren als de app
+    const t = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+    void window.api.focus.publish({ session, brk, minutes, theme: t, accent: accent ?? '#5b6cff' }).catch(() => undefined)
+  }, [session, brk, minutes, theme, accent, open])
+  useEffect(() => {
+    const offAction = window.api.focus.onAction(runFocusAction)
+    const offClosed = window.api.focus.onWidgetClosed(() => useStore.getState().setFocus({ focusWidget: false }))
+    return () => {
+      offAction()
+      offClosed()
+    }
+  }, [])
+}
+
+/** De timer in het kleine formaat (zwevend widget). */
+function CompactTimer(props: { state: FocusWidgetState; now: number; onAction(a: FocusAction): void; onClose(): void }): JSX.Element {
+  const { session, brk, minutes } = props.state
+  const { big, pct, caption, ring } = focusDisplay(session, brk, minutes, props.now, readRounds())
+  const act = props.onAction
+  return (
+    <div className="focus-compact" style={{ ['--ring' as string]: ring }}>
+      <button className="icon-btn focus-compact-close" onClick={props.onClose} title="Widget sluiten (de timer loopt door)">
+        ✕
+      </button>
+      <div className="focus-compact-time mono">{big}</div>
+      <div className="focus-compact-bar">
+        <div style={{ transform: `scaleX(${pct})` }} />
+      </div>
+      <div className="focus-compact-row">
+        <span className="muted small">{caption}</span>
+        <span className="spacer" />
+        {session ? (
+          <>
+            {session.pausedAt ? (
+              <button className="icon-btn" onClick={() => act('resume')} title="Hervatten (spatie)">
+                ▶
+              </button>
+            ) : (
+              <button className="icon-btn" onClick={() => act('pause')} title="Pauzeren (spatie)">
+                ⏸
+              </button>
+            )}
+            <button className="icon-btn" onClick={() => act('stop')} title="Stoppen">
+              ■
+            </button>
+          </>
+        ) : brk ? (
+          <button className="icon-btn" onClick={() => act('skipBreak')} title="Pauze overslaan">
+            ⏭
+          </button>
+        ) : (
+          <button className="icon-btn" onClick={() => act('start')} title={minutes ? `Start ${minutes} min focus (spatie)` : 'Start timer (spatie)'}>
+            ▶
+          </button>
+        )}
+        <button className="icon-btn" onClick={() => act('expand')} title="Groot focusscherm in de app">
+          ⤢
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Het zwevende widget-venster (#focus): toont de stand uit het hoofdvenster en stuurt knoppen terug. */
+export function FocusWidget(): JSX.Element {
+  const [state, setState] = useState<FocusWidgetState | null>(null)
+  const now = useNow(true)
+  useEffect(() => {
+    void window.api.focus.state().then((s) => s && setState(s))
+    return window.api.focus.onState(setState)
+  }, [])
+  useEffect(() => {
+    if (!state) return
+    const root = document.documentElement
+    root.dataset.theme = state.theme
+    root.style.setProperty('--accent', state.accent)
+  }, [state?.theme, state?.accent])
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== ' ' || !state) return
+      e.preventDefault()
+      const a: FocusAction = state.session ? (state.session.pausedAt ? 'resume' : 'pause') : state.brk ? 'skipBreak' : 'start'
+      void window.api.focus.action(a)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [state])
+  if (!state) return <div className="focus-compact" />
+  return <CompactTimer state={state} now={now} onAction={(a) => void window.api.focus.action(a)} onClose={() => window.close()} />
+}
+
 export function FocusMode(): JSX.Element {
   const session = useStore((s) => s.focusSession)
   const brk = useStore((s) => s.focusBreak)
-  const compact = useStore((s) => s.focusCompact)
+  const minutes = useStore((s) => s.focusMinutes)
   const { closeFocus, setFocus } = useStore.getState()
-  const [minutes, setMinutes] = useState(25)
+  const setMinutes = (m: number): void => setFocus({ focusMinutes: m })
   const now = useNow(true)
   const rounds = readRounds()
 
-  const start = (mins: number): void => setFocus({ focusSession: { start: Date.now(), minutes: mins, pausedMs: 0 }, focusBreak: null })
+  const start = (mins: number): void => startFocus(mins)
   const stop = (): void => setFocus({ focusSession: null })
 
-  // schermvullend, of klein zwevend venster; bij sluiten terug naar normaal
+  // schermvullend; bij sluiten terug naar normaal
   useEffect(() => {
-    void window.api.app.focusWindow(compact ? 'compact' : 'full')
-  }, [compact])
-  useEffect(() => () => void window.api.app.focusWindow('normal'), [])
+    void window.api.app.focusWindow('full')
+    return () => void window.api.app.focusWindow('normal')
+  }, [])
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && !dropdownOpen()) {
         e.stopPropagation()
-        if (useStore.getState().focusCompact) setFocus({ focusCompact: false })
-        else closeFocus()
+        closeFocus()
       } else if (e.key === ' ') {
         e.preventDefault()
         const st = useStore.getState()
         if (st.focusSession?.pausedAt) resumeFocus()
         else if (st.focusSession) pauseFocus()
         else if (st.focusBreak) setFocus({ focusBreak: null })
-        else start(minutes)
+        else start(st.focusMinutes)
       }
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
-  }, [minutes, closeFocus])
+  }, [closeFocus])
 
-  let big: string
-  let pct = 0
-  let caption: string
-  let ring = 'var(--accent)'
-  if (session) {
-    const elapsed = focusElapsed(session, now)
-    if (session.minutes) {
-      big = mmss(session.minutes * 60000 - elapsed)
-      pct = Math.min(1, elapsed / (session.minutes * 60000))
-      caption = 'Focus'
-    } else {
-      big = mmss(elapsed)
-      pct = (elapsed % 3600000) / 3600000
-      caption = 'Timer'
-    }
-    if (session.pausedAt) {
-      caption = 'Gepauzeerd'
-      ring = 'var(--warn)'
-    }
-  } else if (brk) {
-    big = mmss(brk.until - now)
-    pct = 1 - Math.max(0, brk.until - now) / (brk.minutes * 60000)
-    caption = brk.long ? 'Lange pauze — even weg van het scherm' : 'Pauze — even weg van het scherm'
-    ring = 'var(--ok)'
-  } else {
-    big = mmss(minutes * 60000)
-    caption = minutes ? (rounds ? 'Klaar voor de volgende ronde?' : 'Klaar om te beginnen?') : 'Timer telt op vanaf 0'
-  }
-
+  const { big, pct, caption, ring } = focusDisplay(session, brk, minutes, now, rounds)
   const R = 130
   const C = 2 * Math.PI * R
-
-  if (compact) {
-    return (
-      <div className="focus-compact" style={{ ['--ring' as string]: ring }}>
-        <div className="focus-compact-time mono">{big}</div>
-        <div className="focus-compact-bar">
-          <div style={{ transform: `scaleX(${pct})` }} />
-        </div>
-        <div className="focus-compact-row">
-          <span className="muted small">{caption}</span>
-          <span className="spacer" />
-          {session ? (
-            <>
-              {session.pausedAt ? (
-                <button className="icon-btn" onClick={resumeFocus} title="Hervatten">
-                  ▶
-                </button>
-              ) : (
-                <button className="icon-btn" onClick={pauseFocus} title="Pauzeren">
-                  ⏸
-                </button>
-              )}
-              <button className="icon-btn" onClick={stop} title="Stoppen">
-                ■
-              </button>
-            </>
-          ) : brk ? (
-            <button className="icon-btn" onClick={() => setFocus({ focusBreak: null })} title="Pauze overslaan">
-              ⏭
-            </button>
-          ) : (
-            <button className="icon-btn" onClick={() => start(minutes)} title={minutes ? `Start ${minutes} min focus` : 'Start timer'}>
-              ▶
-            </button>
-          )}
-          <button className="icon-btn" onClick={() => setFocus({ focusCompact: false })} title="Groot (Esc)">
-            ⤢
-          </button>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="focus-overlay">
@@ -198,7 +273,14 @@ export function FocusMode(): JSX.Element {
         <span className="muted">🎯 Focus · meldingen staan uit</span>
         <span className="spacer" />
         {rounds > 0 && <span className="muted small">{rounds} ronde{rounds === 1 ? '' : 's'} vandaag</span>}
-        <button className="btn small" onClick={() => setFocus({ focusCompact: true })} title="Klein zwevend venster met alleen de timer">
+        <button
+          className="btn small"
+          onClick={() => {
+            setFocus({ focusWidget: true })
+            closeFocus()
+          }}
+          title="Klein zwevend venster met alleen de timer; de app blijft gewoon te gebruiken"
+        >
           ⤡ Klein venster
         </button>
         <button className="btn small" onClick={closeFocus} title="Sluiten (Esc). Een lopende timer loopt door.">
@@ -265,8 +347,9 @@ export function FocusMini(): JSX.Element | null {
   const session = useStore((s) => s.focusSession)
   const brk = useStore((s) => s.focusBreak)
   const open = useStore((s) => s.focusOpen)
+  const widget = useStore((s) => s.focusWidget)
   const now = useNow(!!session || !!brk)
-  if (open || (!session && !brk)) return null
+  if (open || widget || (!session && !brk)) return null
   const { openFocus, setFocus } = useStore.getState()
   const text = session
     ? session.minutes

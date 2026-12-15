@@ -5,6 +5,7 @@ import { checklistStats } from '@shared/body'
 import { useStore } from '../store'
 import { dueState, visibleCards } from '../filter'
 import { Avatar, formatDate, PRIORITY_META, textColorFor } from '../components/ui'
+import { familyColor } from '../components/CardTile'
 
 type SortKey = 'title' | 'column' | 'priority' | 'due' | 'assignee' | 'updated'
 
@@ -31,7 +32,23 @@ export function ListView(): JSX.Element {
         case 'updated': return c.updated
       }
     }
-    return [...list].sort((a, b) => (val(a) < val(b) ? -sort.dir : val(a) > val(b) ? sort.dir : 0))
+    const sorted = [...list].sort((a, b) => (val(a) < val(b) ? -sort.dir : val(a) > val(b) ? sort.dir : 0))
+    // Subtaken direct onder hun hoofdtaak (binnen een familie blijft de sortering gelden).
+    // Staat de hoofdtaak niet in de lijst (filter), dan blijft de subtaak op zijn eigen plek.
+    const visible = new Set(sorted.map((c) => c.id))
+    const kids = new Map<string, Card[]>()
+    for (const c of sorted) if (c.parent && visible.has(c.parent)) kids.set(c.parent, [...(kids.get(c.parent) ?? []), c])
+    const out: { card: Card; depth: number }[] = []
+    const seen = new Set<string>()
+    const add = (c: Card, depth: number): void => {
+      if (seen.has(c.id)) return
+      seen.add(c.id)
+      out.push({ card: c, depth })
+      for (const k of kids.get(c.id) ?? []) add(k, depth + 1)
+    }
+    for (const c of sorted) if (!c.parent || !visible.has(c.parent)) add(c, 0)
+    for (const c of sorted) add(c, 0) // vangnet voor een kring van hoofdtaken
+    return out
   }, [board, filter, sprintFilter, sort, meta.columns])
 
   const th = (key: SortKey, label: string): JSX.Element => (
@@ -40,7 +57,8 @@ export function ListView(): JSX.Element {
     </th>
   )
 
-  const selCards = cards.filter((c) => selected.has(c.id))
+  const list = cards.map((r) => r.card)
+  const selCards = list.filter((c) => selected.has(c.id))
   const bulk = (fn: (c: Card) => Card, label: string): void => {
     void updateCards(selCards.map(fn), label)
     setSelected(new Set())
@@ -80,8 +98,8 @@ export function ListView(): JSX.Element {
             <th className="check">
               <input
                 type="checkbox"
-                checked={cards.length > 0 && selected.size === cards.length}
-                onChange={(e) => setSelected(e.target.checked ? new Set(cards.map((c) => c.id)) : new Set())}
+                checked={list.length > 0 && selected.size === list.length}
+                onChange={(e) => setSelected(e.target.checked ? new Set(list.map((c) => c.id)) : new Set())}
               />
             </th>
             {th('title', 'Titel')}
@@ -95,9 +113,12 @@ export function ListView(): JSX.Element {
           </tr>
         </thead>
         <tbody>
-          {cards.map((c) => {
+          {cards.map(({ card: c, depth }) => {
             const col = meta.columns.find((x) => x.id === c.column)
             const cl = checklistStats(c.body)
+            const subCount = board.cards.filter((k) => k.parent === c.id).length
+            const parent = c.parent ? board.cards.find((k) => k.id === c.parent) : undefined
+            const familyId = parent ? parent.id : subCount ? c.id : undefined
             return (
               <tr
                 key={c.id}
@@ -106,7 +127,8 @@ export function ListView(): JSX.Element {
                   e.preventDefault()
                   useStore.getState().openCardMenu(c.id, e.clientX, e.clientY)
                 }}
-                className={selected.has(c.id) ? 'selected' : ''}
+                className={`${selected.has(c.id) ? 'selected' : ''} ${familyId ? 'in-family' : ''} ${depth ? 'is-sub' : ''}`}
+                style={familyId ? { ['--family' as string]: familyColor(familyId) } : undefined}
               >
                 <td className="check" onClick={(e) => e.stopPropagation()}>
                   <input
@@ -120,7 +142,20 @@ export function ListView(): JSX.Element {
                     }}
                   />
                 </td>
-                <td className="title-cell">{c.title}</td>
+                <td className="title-cell">
+                  <span className="list-title" style={depth ? { paddingLeft: depth * 18 } : undefined}>
+                    {depth > 0 && <span className="list-sub-arrow">↳</span>}
+                    {c.title}
+                    {subCount > 0 && (
+                      <span className="badge list-sub-count" title={`${subCount} ${subCount === 1 ? 'subtaak' : 'subtaken'}`}>
+                        ⑂ {subCount}
+                      </span>
+                    )}
+                  </span>
+                  {depth === 0 && c.parent && (
+                    <div className="muted small list-parent">↳ subtaak van {parent ? parent.title : 'een verwijderde of gearchiveerde kaart'}</div>
+                  )}
+                </td>
                 <td>
                   <span className="col-dot" style={{ background: col?.color ?? 'var(--muted)' }} /> {col?.name}
                 </td>
@@ -146,7 +181,7 @@ export function ListView(): JSX.Element {
           })}
         </tbody>
       </table>
-      {cards.length === 0 && <div className="empty-state">Geen kaarten die aan het filter voldoen.</div>}
+      {list.length === 0 && <div className="empty-state">Geen kaarten die aan het filter voldoen.</div>}
     </div>
   )
 }

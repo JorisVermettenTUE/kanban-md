@@ -34,7 +34,7 @@ een icoon. Sluit het venster met het kruisje.
 
 <img src="docs/handleiding/3-organisatie.png" alt="Naam, kleur en icoon van de organisatie" width="720">
 
-Je krijgt meteen een voorbeeldbord met een paar uitlegkaartjes. Die kun je gewoon weggooien.
+Bij je allereerste organisatie krijg je meteen een voorbeeldbord met een paar uitlegkaartjes. Die kun je gewoon weggooien. Latere organisaties beginnen leeg.
 
 ## 4. Werken met je bord
 

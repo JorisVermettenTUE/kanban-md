@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, Notificati
 import { promises as fs } from 'fs'
 import path from 'path'
 import { pathToFileURL } from 'url'
-import { BoardEvent, BoardMeta, Card, DeletedCard, OrgLook, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
+import { BoardEvent, BoardMeta, Card, DeletedCard, FocusAction, FocusWidgetState, OrgLook, Sprint, WorkspaceInfo, WorkspaceRef, WorkspaceSettings } from '@shared/types'
 import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
@@ -60,7 +60,9 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   const w = new WorkspaceWatcher(abs, (e) => win?.webContents.send('ws:change', e))
   const s = new WorkspaceStore(abs, (p) => w.markWritten(p), personalStore)
   s.onConflict = (board, title) => win?.webContents.send('ws:change', { kind: 'conflict', board, title })
-  const created = await s.init()
+  // voorbeeldbord alleen in je allereerste organisatie op deze pc
+  const cfg = await readConfig()
+  const created = await s.init({ sample: !cfg.sampleBoardDone && cfg.recent.length === 0 })
   // oude items uit de prullenbak (.trash) opruimen, op de achtergrond
   void s.purgeTrash().catch(() => undefined)
   const info = await s.info()
@@ -72,6 +74,7 @@ async function openWorkspace(root: string): Promise<WorkspaceInfo> {
   await updateConfig((c) => {
     c.recent = addRecent(c.recent, abs)
     c.last = abs
+    c.sampleBoardDone = true
   })
   win?.setTitle(`Kanban MD — ${path.basename(abs)}`)
   return created ? { ...info, created } : info
@@ -118,98 +121,17 @@ function need(): WorkspaceStore {
 }
 
 // ---------- vensterstand voor de focusmodus ----------
-type FocusWindowMode = 'normal' | 'full' | 'compact'
-let focusMode: FocusWindowMode = 'normal'
-let savedBounds: Electron.Rectangle | null = null
-let savedMaximized = false
+type FocusWindowMode = 'normal' | 'full'
 
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-
-/** Wacht op een venster-event, met een maximale wachttijd. */
-function waitFor(w: BrowserWindow, event: 'leave-full-screen' | 'unmaximize', act: () => void, ms = 700): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false
-    const finish = (): void => {
-      if (done) return
-      done = true
-      resolve()
-    }
-    w.once(event as 'unmaximize', finish)
-    act()
-    setTimeout(finish, ms)
-  })
-}
-
-async function leaveFullScreen(w: BrowserWindow): Promise<void> {
-  if (!w.isFullScreen()) return
-  await waitFor(w, 'leave-full-screen', () => w.setFullScreen(false))
-  // Windows zet een eerder gemaximaliseerd venster pas daarna terug: even laten bezinken
-  await wait(200)
-}
-
-const COMPACT = { width: 300, height: 190 }
-
-function compactBounds(w: BrowserWindow): Electron.Rectangle {
-  const wa = screen.getDisplayMatching(w.getBounds()).workArea
-  return { ...COMPACT, x: wa.x + wa.width - COMPACT.width - 16, y: wa.y + wa.height - COMPACT.height - 16 }
-}
-
-/**
- * Windows zet na het verlaten van schermvullend (of bij een eerder gemaximaliseerd venster) soms
- * met vertraging de oude grootte terug. Kort na het verkleinen houden we daarom het kleine formaat vast.
- */
-function guardCompact(w: BrowserWindow): void {
-  const until = Date.now() + 1500
-  const enforce = (): void => {
-    if (w.isDestroyed() || focusMode === 'normal' || focusMode === 'full' || Date.now() > until) return cleanup()
-    const b = w.getBounds()
-    if (w.isMaximized() || w.isFullScreen() || b.width > COMPACT.width + 40 || b.height > COMPACT.height + 40) {
-      if (w.isFullScreen()) w.setFullScreen(false)
-      if (w.isMaximized()) w.unmaximize()
-      w.setBounds(compactBounds(w))
-    }
-  }
-  const timer = setInterval(enforce, 100)
-  const cleanup = (): void => {
-    clearInterval(timer)
-    w.removeListener('resize', enforce)
-    w.removeListener('maximize', enforce)
-  }
-  w.on('resize', enforce)
-  w.on('maximize', enforce)
-  setTimeout(cleanup, 1600)
-}
-
-/** normal = gewoon venster, full = schermvullend, compact = klein zwevend venster rechtsonder */
+/** normal = gewoon venster, full = schermvullend */
 async function applyFocusWindow(mode: FocusWindowMode): Promise<void> {
   const w = win
-  if (!w || mode === focusMode) return
-  // uit de kleine stand: terug naar de oude grootte
-  if (focusMode === 'compact') {
-    w.setAlwaysOnTop(false)
-    w.setMinimumSize(720, 480)
-    if (savedBounds) w.setBounds(savedBounds)
-    if (savedMaximized) w.maximize()
+  if (!w) return
+  if (mode === 'full') {
+    if (!w.isFullScreen()) w.setFullScreen(true)
+  } else if (w.isFullScreen()) {
+    w.setFullScreen(false)
   }
-  if (mode === 'compact') {
-    await leaveFullScreen(w)
-    savedMaximized = w.isMaximized()
-    if (savedMaximized) {
-      await waitFor(w, 'unmaximize', () => w.unmaximize())
-      await wait(50)
-    }
-    savedBounds = w.getNormalBounds()
-    w.setMinimumSize(240, 150)
-    w.setBounds(compactBounds(w))
-    w.setAlwaysOnTop(true, 'floating')
-    focusMode = 'compact'
-    guardCompact(w)
-  } else if (mode === 'full') {
-    w.setFullScreen(true)
-  } else {
-    await leaveFullScreen(w)
-  }
-  focusMode = mode
 }
 
 // vensteracties na elkaar uitvoeren, zodat snelle wissels elkaar niet kruisen
@@ -217,6 +139,72 @@ let focusQueue: Promise<void> = Promise.resolve()
 function setFocusWindow(mode: FocusWindowMode): Promise<void> {
   focusQueue = focusQueue.then(() => applyFocusWindow(mode)).catch(() => undefined)
   return focusQueue
+}
+
+// ---------- focus-widget: klein zwevend venster met alleen de timer, naast de gewone app ----------
+// De timer zelf loopt in het hoofdvenster (geluid, meldingen, rondes). Het widget toont de stand
+// en stuurt knoppen terug; het hoofdproces geeft alleen berichten door.
+let focusWidget: BrowserWindow | null = null
+let focusWidgetState: FocusWidgetState | null = null
+const WIDGET = { width: 300, height: 150 }
+
+async function widgetBounds(): Promise<Electron.Rectangle> {
+  const pos = (await readConfig()).focusWidgetPos
+  if (pos) {
+    const r = { ...WIDGET, ...pos }
+    const wa = screen.getDisplayMatching(r).workArea
+    // alleen als hij nog (grotendeels) op een scherm staat, bv. na een tweede scherm loskoppelen
+    if (r.x >= wa.x - 40 && r.y >= wa.y - 10 && r.x + r.width <= wa.x + wa.width + 40 && r.y + r.height <= wa.y + wa.height + 40) return r
+  }
+  const wa = screen.getDisplayMatching(win?.getBounds() ?? screen.getPrimaryDisplay().bounds).workArea
+  return { ...WIDGET, x: wa.x + wa.width - WIDGET.width - 16, y: wa.y + wa.height - WIDGET.height - 16 }
+}
+
+async function openFocusWidget(): Promise<void> {
+  if (focusWidget && !focusWidget.isDestroyed()) {
+    focusWidget.showInactive()
+    return
+  }
+  const w = new BrowserWindow({
+    ...(await widgetBounds()),
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    title: 'Focus',
+    backgroundColor: focusWidgetState?.theme === 'light' ? '#ffffff' : '#1e2128',
+    icon: path.join(__dirname, '../../resources/icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  focusWidget = w
+  w.setAlwaysOnTop(true, 'floating')
+  w.on('moved', () => {
+    const [x, y] = w.getPosition()
+    void updateConfig((c) => (c.focusWidgetPos = { x, y }))
+  })
+  w.on('closed', () => {
+    if (focusWidget === w) focusWidget = null
+    if (win && !win.isDestroyed()) win.webContents.send('focus:widgetClosed')
+  })
+  // niet de focus van je werk afpakken
+  w.once('ready-to-show', () => w.showInactive())
+  guardNavigation(w.webContents, appUrl(process.env['ELECTRON_RENDERER_URL'], rendererIndex()), (url) => shell.openExternal(url))
+  if (process.env['ELECTRON_RENDERER_URL']) await w.loadURL(`${process.env['ELECTRON_RENDERER_URL']}#focus`)
+  else await w.loadFile(rendererIndex(), { hash: 'focus' })
+}
+
+function closeFocusWidget(): void {
+  if (focusWidget && !focusWidget.isDestroyed()) focusWidget.close()
+  focusWidget = null
 }
 
 // ---------- IPC ----------
@@ -324,6 +312,16 @@ function registerIpc(): void {
 
 
   h('app:focusWindow', (mode: FocusWindowMode) => setFocusWindow(mode))
+  h('focus:widget', (open: boolean) => (open ? openFocusWidget() : closeFocusWidget()))
+  h('focus:publish', (st: FocusWidgetState) => {
+    focusWidgetState = st
+    if (focusWidget && !focusWidget.isDestroyed()) focusWidget.webContents.send('focus:state', st)
+  })
+  h('focus:state', () => focusWidgetState)
+  h('focus:action', (a: FocusAction) => {
+    if (a === 'expand') showMain()
+    if (win && !win.isDestroyed()) win.webContents.send('focus:action', a)
+  })
   h('app:theme', (theme: string) => applyTitleBarTheme(theme))
   h('app:version', () => app.getVersion())
   h('app:checkUpdate', () => checkForUpdate())
@@ -380,8 +378,7 @@ async function createWindow(): Promise<void> {
   })
   win.on('close', (e) => {
     if (!win) return
-    // in de kleine focusstand de echte venstergrootte bewaren
-    const bounds = focusMode === 'compact' && savedBounds ? savedBounds : win.getNormalBounds()
+    const bounds = win.getNormalBounds()
     void updateConfig((c) => (c.bounds = { ...bounds, maximized: win?.isMaximized() }))
     // sluiten = naar het systeemvak, zodat de sneltoets voor Snel vastleggen blijft werken
     // (moet synchroon beslist worden, anders sluit Windows het venster al)

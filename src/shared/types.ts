@@ -452,13 +452,27 @@ export interface Api {
     getPrefs(): Promise<AppPrefs>
     setPrefs(p: AppPrefs): Promise<{ ok: boolean; error?: string }>
     /** vensterstand voor de focusmodus */
-    focusWindow(mode: 'normal' | 'full' | 'compact'): Promise<void>
+    focusWindow(mode: 'normal' | 'full'): Promise<void>
     /** titelbalk van het venster licht/donker laten meekleuren */
     theme(theme: string): Promise<void>
     /** versienummer van de app, bv. 0.1.0 */
     version(): Promise<string>
     /** nieuwere versie op GitHub? null = niet (of geen internet) */
     checkUpdate(): Promise<{ version: string; url: string } | null>
+  }
+  /** klein zwevend focus-widget (eigen venster); de timer loopt in het hoofdvenster */
+  focus: {
+    /** widget openen of sluiten (vanuit het hoofdvenster) */
+    widget(open: boolean): Promise<void>
+    /** hoofdvenster → widget: stand van de timer */
+    publish(state: FocusWidgetState): Promise<void>
+    /** widget: laatst bekende stand opvragen */
+    state(): Promise<FocusWidgetState | null>
+    /** widget → hoofdvenster: knop ingedrukt */
+    action(a: FocusAction): Promise<void>
+    onState(cb: (s: FocusWidgetState) => void): () => void
+    onAction(cb: (a: FocusAction) => void): () => void
+    onWidgetClosed(cb: () => void): () => void
   }
   capture: {
     context(): Promise<CaptureContext>
@@ -480,3 +494,14 @@ export interface Api {
   }
   onChange(cb: (e: ChangeEvent) => void): () => void
 }
+
+/** Stand van de focus-timer voor het zwevende widget. */
+export interface FocusWidgetState {
+  session: { start: number; minutes: number; pausedAt?: number; pausedMs: number } | null
+  brk: { until: number; minutes: number; long: boolean } | null
+  /** gekozen duur voor de volgende ronde (0 = timer zonder eindtijd) */
+  minutes: number
+  theme: 'light' | 'dark'
+  accent: string
+}
+export type FocusAction = 'start' | 'pause' | 'resume' | 'stop' | 'skipBreak' | 'expand'

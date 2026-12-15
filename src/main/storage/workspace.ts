@@ -252,7 +252,7 @@ export class WorkspaceStore {
 
   // ----- werkruimte -----
   /** Map klaarzetten als werkruimte. Geeft `true` als hier nog geen organisatie stond (nieuw aangemaakt). */
-  async init(): Promise<boolean> {
+  async init(opts: { sample?: boolean } = {}): Promise<boolean> {
     await fs.mkdir(this.root, { recursive: true })
     const wsFile = path.join(this.root, 'workspace.md')
     const isNew = !(await exists(wsFile))
@@ -262,7 +262,8 @@ export class WorkspaceStore {
     }
     // voorbeeldbord alleen in een nieuwe organisatie, niet als je zelf alle borden hebt verwijderd
     // (of als OneDrive de map even niet kan lezen)
-    if (isNew && (await this.listBoards()).length === 0) await this.createSampleBoard()
+    // en alleen bij je allereerste organisatie (opts.sample); daarna begin je met een lege organisatie
+    if (isNew && opts.sample !== false && (await this.listBoards()).length === 0) await this.createSampleBoard()
     return isNew
   }
 

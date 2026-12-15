@@ -4,6 +4,8 @@ import { useStore } from '../store'
 /** Is er een dropdown of bevestigingsvraag open? Dan is Escape daarvoor, niet om het venster of menu te sluiten. */
 export function dropdownOpen(): boolean {
   if (pendingAsk) return true
+  // een keuzelijst die Escape zelf afhandelt (bv. kaart koppelen in het kaartvenster)
+  if (document.querySelector('[data-own-escape]')) return true
   try {
     return !!document.querySelector('select:open')
   } catch {
@@ -266,9 +268,31 @@ export function formatDateTime(iso: string | undefined): string {
   return `${formatDate(iso)}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-/** Eén vraag voor elke plek waar je een kaart verwijdert. */
+// Na "Niet meer vragen" verwijder je kaarten zonder vraag (per pc; terug aan te zetten in Instellingen).
+const SKIP_DELETE_KEY = 'skipDeleteCardConfirm'
+export function deleteConfirmSkipped(): boolean {
+  try {
+    return localStorage.getItem(SKIP_DELETE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function setDeleteConfirmSkipped(skip: boolean): void {
+  try {
+    if (skip) localStorage.setItem(SKIP_DELETE_KEY, '1')
+    else localStorage.removeItem(SKIP_DELETE_KEY)
+  } catch {
+    /* geen opslag: dan blijft de vraag gewoon komen */
+  }
+}
+
+/** Eén vraag voor elke plek waar je een kaart verwijdert. Met vinkje "Niet meer vragen"; daarna meteen verwijderen. */
 export function confirmDeleteCard(title: string): Promise<boolean> {
-  return ask(`"${title}" verwijderen?`, { detail: 'De kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.' })
+  if (deleteConfirmSkipped()) return Promise.resolve(true)
+  return ask(`"${title}" verwijderen?`, {
+    detail: 'De kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.',
+    dontAskAgain: () => setDeleteConfirmSkipped(true)
+  })
 }
 
 // ----- bevestigingsvraag in de stijl van de app (in plaats van het kale Windows-venster) -----
@@ -278,16 +302,21 @@ interface Ask {
   detail?: string
   ok: string
   danger: boolean
+  /** toont een vinkje "Niet meer vragen"; wordt aangeroepen als je met het vinkje aan op ja klikt */
+  dontAskAgain?: () => void
   resolve(ok: boolean): void
 }
 let pendingAsk: Ask | null = null
 let showAsk: ((a: Ask | null) => void) | null = null
 
 /** Stelt een ja/nee-vraag. Standaard met een rode knop "Verwijderen". */
-export function ask(question: string, opts: { detail?: string; ok?: string; danger?: boolean } = {}): Promise<boolean> {
+export function ask(
+  question: string,
+  opts: { detail?: string; ok?: string; danger?: boolean; dontAskAgain?: () => void } = {}
+): Promise<boolean> {
   return new Promise((resolve) => {
     pendingAsk?.resolve(false)
-    pendingAsk = { question, detail: opts.detail, ok: opts.ok ?? 'Verwijderen', danger: opts.danger ?? true, resolve }
+    pendingAsk = { question, detail: opts.detail, ok: opts.ok ?? 'Verwijderen', danger: opts.danger ?? true, dontAskAgain: opts.dontAskAgain, resolve }
     if (showAsk) showAsk(pendingAsk)
     else {
       pendingAsk = null
@@ -300,6 +329,9 @@ export function ask(question: string, opts: { detail?: string; ok?: string; dang
 export function AskHost(): JSX.Element {
   const [cur, setCur] = useState<Ask | null>(null)
   const okRef = useRef<HTMLButtonElement>(null)
+  const skipRef = useRef(false)
+  const [skip, setSkip] = useState(false)
+  skipRef.current = skip
   useEffect(() => {
     showAsk = setCur
     return () => {
@@ -307,12 +339,14 @@ export function AskHost(): JSX.Element {
     }
   }, [])
   const answer = (ok: boolean): void => {
+    if (ok && skipRef.current) pendingAsk?.dontAskAgain?.()
     pendingAsk?.resolve(ok)
     pendingAsk = null
     setCur(null)
   }
   useEffect(() => {
     if (!cur) return
+    setSkip(false)
     okRef.current?.focus()
     // Enter = ja, Escape = nee; andere toetsen niet doorgeven aan de sneltoetsen van de app
     const onKey = (e: KeyboardEvent): void => {
@@ -332,6 +366,12 @@ export function AskHost(): JSX.Element {
         <div className="modal-body">
           <strong className="ask-question">{cur.question}</strong>
           {cur.detail && <p className="muted small">{cur.detail}</p>}
+          {cur.dontAskAgain && (
+            <label className="check-row small ask-skip">
+              <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
+              Niet meer vragen
+            </label>
+          )}
         </div>
         <div className="modal-foot">
           <button className="btn" onClick={() => answer(false)}>

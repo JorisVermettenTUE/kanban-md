@@ -1,6 +1,7 @@
 import { CSSProperties, useMemo, useState } from 'react'
 import {
   closestCorners,
+  CollisionDetection,
   DndContext,
   DragEndEvent,
   DragOverEvent,
@@ -9,6 +10,7 @@ import {
   PointerSensor,
   useDroppable,
   useSensor,
+  pointerWithin,
   useSensors
 } from '@dnd-kit/core'
 import {
@@ -29,6 +31,20 @@ import { ask, count, InlineEdit, Menu, PRIORITY_META } from '../components/ui'
 
 const SEP = '::'
 const cid = (lane: string, col: string): string => `c${SEP}${lane}${SEP}${col}`
+/**
+ * Waar laat je een kaart los? Eerst kijken waar de muis is (een kaart, anders de kolom eronder); alleen als de muis
+ * nergens boven hangt de dichtstbijzijnde hoeken. Alleen op hoeken letten ging mis bij hoge kaarten (bv. een subtaak
+ * met "Subtaak van"): die kwamen dan in de kolom ernaast terecht in plaats van in een lege kolom.
+ */
+const collision: CollisionDetection = (args) => {
+  if (String(args.active.id).startsWith(`col${SEP}`)) return closestCorners(args)
+  const hits = pointerWithin(args)
+  const cards = hits.filter((h) => !String(h.id).startsWith(`c${SEP}`) && !String(h.id).startsWith(`col${SEP}`))
+  if (cards.length) return cards
+  const lists = hits.filter((h) => String(h.id).startsWith(`c${SEP}`))
+  if (lists.length) return lists
+  return closestCorners(args)
+}
 const parseCid = (id: string): { lane: string; col: string } => {
   const [, lane, col] = id.split(SEP)
   return { lane, col }
@@ -199,7 +215,7 @@ export function BoardView(): JSX.Element {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collision}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}

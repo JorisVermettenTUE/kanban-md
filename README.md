@@ -44,7 +44,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
    de app zet er dan zijn eigen bestanden tussen.
 2. **Maak je profiel.** Rechtsboven op het startscherm vul je je naam in. Een foto, rol en kleur kunnen ook, maar dat hoeft niet.
 3. Klik op **＋ Organisatie toevoegen** en kies de lege map uit stap 1. Geef de organisatie een naam, kleur en icoon.
-   Je krijgt meteen een voorbeeldbord met uitleg.
+   Bij je allereerste organisatie krijg je meteen een voorbeeldbord met uitleg; latere organisaties beginnen leeg.
 4. **Werken met kaarten:**
    - Klik op **＋ Kaart toevoegen** onder een kolom (of druk op **N**) en typ een titel.
    - Klik op een kaart om hem te openen: beschrijving, checklist, deadline, prioriteit, labels, toewijzen en bijlagen.
@@ -104,7 +104,9 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - **Bijlagen**: sleep bestanden op een kaart, plak een screenshot in de beschrijving of kies een bestand. Afbeeldingen
   krijgen een thumbnail en kunnen als cover dienen. Openen gebeurt met de standaard-app van Windows.
 - Cover in een kleur of als afbeelding
-- Subtaken, links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
+- Subtaken, ook achteraf: hang een bestaande kaart onder een andere (⑂ Bestaande kaart, of ⑂ subtaak maken van… bovenin de kaart). In de lijstweergave staan subtaken ingesprongen onder hun hoofdtaak
+- Links tussen kaarten via `[[Kaarttitel]]` (met terugverwijzingen), opmerkingen met tijdstempel
+- In een geopende kaart sluit **Enter** het venster, zolang je niet in een tekstveld typt
 - Dupliceren, archiveren, verwijderen (naar `.trash`) en ongedaan maken met **Ctrl+Z**. Ongedaan maken van verwijderen zet ook de bijlagen terug. Wat langer dan **30 dagen** in `.trash` staat, ruimt de app vanzelf op (net als de Prullenbak van Windows), zodat de map en je OneDrive niet vollopen.
 - **Archief**: losse kaarten of een hele kolom archiveren. Per bord kun je ook **automatisch archiveren** van kaarten
   die al X dagen in een "klaar"-kolom staan. Het archief is doorzoekbaar en herstelbaar.
@@ -136,6 +138,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 **Focusmodus**
 - Druk op **F** of klik op 🎯 Focus in de zijbalk: een schermvullende, rustige timer zonder afleiding (15, 25, 45 of 60 minuten, of een timer die optelt), met pauzeren en hervatten
 - Aan het eind van een ronde of pauze drie korte piepjes en een melding (uit te zetten bij Instellingen → Algemeen → Focus); na een ronde volgt een pauze. Sluit je het scherm, dan loopt de timer klein rechtsonder door
+- **⤡ Klein venster** zet de timer in een eigen, zwevend widget dat altijd bovenop blijft; de app zelf blijft gewoon te gebruiken. **Spatie** = start/pauze, **⤢** = terug naar het grote scherm
 
 **Aanpasbaarheid**
 - Licht/donker-schakelaar linksboven (of **Ctrl+Shift+L**); verder licht, donker of systeem en een accentkleur
@@ -143,7 +146,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Per bord instellen welke info op een kaart staat
 - Zoeken en filteren via dropdowns (labels, prioriteit, persoon, deadline, indeling), met één knop om alles te wissen
 - **Opdrachten** (Ctrl+K: zoek naar elke kaart, elk bord en elke actie) en **aanpasbare sneltoetsen**
-- Vragen als "Verwijderen?" verschijnen in de stijl van de app (ook in donker thema); **Enter** = ja, **Esc** = annuleren
+- Vragen als "Verwijderen?" verschijnen in de stijl van de app (ook in donker thema); **Enter** = ja, **Esc** = annuleren. Bij kaart verwijderen kun je **Niet meer vragen** aanvinken (weer aan te zetten bij Instellingen → Algemeen)
 - Gaat er iets mis (bijvoorbeeld een map die niet bereikbaar is), dan zegt de app dat in gewone taal
 - Instellingen in twee delen: **Deze organisatie** (uiterlijk, sneltoetsen, algemeen) en **Deze pc** (snel vastleggen, systeemvak, opstarten en het versienummer)
 

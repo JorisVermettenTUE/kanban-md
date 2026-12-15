@@ -17,7 +17,7 @@ import {
 import { myPlan, todayIso } from '@shared/util'
 import { useStore } from '../store'
 import { Markdown } from './Markdown'
-import { Avatar, ColorPicker, ask, confirmDeleteCard, fileIcon, formatDate, formatDateTime, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
+import { Avatar, ColorPicker, ask, confirmDeleteCard, dropdownOpen, fileIcon, formatDate, formatDateTime, isImage, Modal, PRIORITY_META, textColorFor } from './ui'
 import { AssigneePicker } from './AssigneePicker'
 import { addToGoogle, addToOutlook } from '../calendar'
 import { DUE_PRESETS, plusDays } from '../quickparse'
@@ -87,6 +87,29 @@ export function CardDetail(): JSX.Element | null {
     openCard(null)
   }, [flush, openCard])
 
+  // Enter sluit het kaartvenster, zolang je niet in een tekstveld aan het typen bent.
+  // Een lege, onaangeroerde beschrijving telt niet als typen: zo sluit je een net gemaakte kaart meteen weer.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || dropdownOpen()) return
+      const el = document.activeElement as HTMLElement | null
+      const inModal = !el || el === document.body || !!el.closest('.card-modal')
+      if (!inModal) return
+      const inEditor = !!el?.closest('.cm-editor')
+      if (inEditor) {
+        if (draftRef.current.trim() !== '' || dirty.current) return
+      } else if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) {
+        const t = (el as HTMLInputElement).type
+        if (el.tagName !== 'INPUT' || !['checkbox', 'radio', 'button'].includes(t)) return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [close])
+
   // ----- bijlagen -----
   const [dropping, setDropping] = useState(false)
   const addFiles = async (files: File[]): Promise<string[]> => {
@@ -125,6 +148,7 @@ export function CardDetail(): JSX.Element | null {
   const [newItem, setNewItem] = useState('')
   const [newComment, setNewComment] = useState('')
   const [newLabel, setNewLabel] = useState('')
+  const [linking, setLinking] = useState<'child' | 'parent' | null>(null)
 
   const extensions = useMemo(
     () => [
@@ -152,6 +176,8 @@ export function CardDetail(): JSX.Element | null {
   }
 
   const meta = board.meta
+  // net aangemaakt met de standaardtitel (bv. ＋ Subtaak): eerst de titel invullen, anders meteen de beschrijving
+  const placeholderTitle = card.title === 'Nieuwe kaart' || card.title === 'Nieuwe subtaak'
   const cl = checklistStats(card.body)
   const subtasks = board.cards.filter((c) => c.parent === card.id)
   const parent = card.parent ? [...board.cards, ...board.archived].find((c) => c.id === card.parent) : undefined
@@ -192,8 +218,8 @@ export function CardDetail(): JSX.Element | null {
             defaultValue={card.title}
             key={card.title}
             // net aangemaakte kaart: titel meteen geselecteerd om te overschrijven
-            autoFocus={card.title === 'Nieuwe kaart' || card.title === 'Nieuwe subtaak'}
-            onFocus={(e) => (card.title === 'Nieuwe kaart' || card.title === 'Nieuwe subtaak') && e.currentTarget.select()}
+            autoFocus={placeholderTitle}
+            onFocus={(e) => placeholderTitle && e.currentTarget.select()}
             onBlur={(e) => {
               const v = e.target.value.replace(/\s+/g, ' ').trim()
               if (v && v !== card.title) patch({ title: v }, 'titel')
@@ -218,11 +244,36 @@ export function CardDetail(): JSX.Element | null {
               · subtaak van{' '}
               <a className="wiki-link" onClick={() => openCard(parent.id)}>
                 {parent.title}
-              </a>
+              </a>{' '}
+              <button className="link-btn small" title="Geen subtaak meer van deze kaart" onClick={() => patch({ parent: undefined }, 'loskoppelen')}>
+                loskoppelen
+              </button>
+            </>
+          )}
+          {!card.parent && (
+            <>
+              {' '}
+              ·{' '}
+              <button className="link-btn small" onClick={() => setLinking(linking === 'parent' ? null : 'parent')}>
+                ⑂ subtaak maken van…
+              </button>
             </>
           )}
           {' '}· aangemaakt {formatDate(card.created)} · bijgewerkt {formatDateTime(card.updated)}
         </div>
+
+        {linking === 'parent' && (
+          <LinkCardPicker
+            placeholder="Onder welke kaart hangen? Typ om te zoeken…"
+            candidates={board.cards.filter((c) => c.id !== card.id && !isDescendant(board.cards, c.id, card.id))}
+            onPick={(c) => {
+              setLinking(null)
+              patch({ parent: c.id }, 'subtaak maken')
+              toast(`"${card.title}" is nu een subtaak van "${c.title}"`)
+            }}
+            onClose={() => setLinking(null)}
+          />
+        )}
 
         <div className="detail-body">
           <div className="detail-main">
@@ -252,7 +303,7 @@ export function CardDetail(): JSX.Element | null {
                     value={draft}
                     onChange={onDraft}
                     extensions={extensions}
-                    autoFocus={!description}
+                    autoFocus={!description && !placeholderTitle}
                     basicSetup={{ lineNumbers: false, foldGutter: false, highlightActiveLine: false }}
                     theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
                     placeholder="Schrijf in Markdown… - [ ] maakt een checklist, [[Kaarttitel]] linkt naar een kaart, plak een afbeelding om die als bijlage toe te voegen."
@@ -315,7 +366,22 @@ export function CardDetail(): JSX.Element | null {
                 >
                   ＋ Subtaak
                 </button>
+                <button className="btn small" title="Een kaart die al bestaat onder deze kaart hangen" onClick={() => setLinking(linking === 'child' ? null : 'child')}>
+                  ⑂ Bestaande kaart
+                </button>
               </div>
+              {linking === 'child' && (
+                <LinkCardPicker
+                  placeholder="Welke kaart wordt een subtaak? Typ om te zoeken…"
+                  candidates={board.cards.filter((c) => c.id !== card.id && c.parent !== card.id && !isDescendant(board.cards, card.id, c.id))}
+                  onPick={(c) => {
+                    setLinking(null)
+                    void updateCard({ ...c, parent: card.id }, 'subtaak koppelen')
+                    toast(`"${c.title}" is nu een subtaak`)
+                  }}
+                  onClose={() => setLinking(null)}
+                />
+              )}
               {subtasks.map((s) => {
                 const col = meta.columns.find((c) => c.id === s.column)
                 return (
@@ -326,6 +392,16 @@ export function CardDetail(): JSX.Element | null {
                     <span className="tag" style={{ borderColor: col?.color }}>
                       {col?.name}
                     </span>
+                    <button
+                      className="icon-btn small unlink"
+                      title="Loskoppelen (wordt weer een losse kaart)"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void updateCard({ ...s, parent: undefined }, 'loskoppelen')
+                      }}
+                    >
+                      ✕
+                    </button>
                   </div>
                 )
               })}
@@ -618,3 +694,71 @@ function Prop(props: { label: string; children: React.ReactNode }): JSX.Element 
   )
 }
 
+
+/** Is `id` een (klein)kind van `ancestor`? Voorkomt een kring van subtaken. */
+function isDescendant(cards: Card[], id: string, ancestor: string): boolean {
+  const seen = new Set<string>()
+  let cur = cards.find((c) => c.id === id)
+  while (cur?.parent && !seen.has(cur.id)) {
+    if (cur.parent === ancestor) return true
+    seen.add(cur.id)
+    const p = cur.parent
+    cur = cards.find((c) => c.id === p)
+  }
+  return false
+}
+
+/** Zoek een kaart om te koppelen (als subtaak of als hoofdtaak). Pijltjes + Enter kiezen, Escape sluit. */
+function LinkCardPicker(props: { candidates: Card[]; placeholder: string; onPick(c: Card): void; onClose(): void }): JSX.Element {
+  const board = useStore((s) => s.board)!
+  const [q, setQ] = useState('')
+  const [active, setActive] = useState(0)
+  const hits = props.candidates.filter((c) => c.title.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 50)
+  const pos = Math.min(active, Math.max(hits.length - 1, 0))
+  return (
+    <div className="link-picker" data-own-escape>
+      <input
+        className="input"
+        autoFocus
+        placeholder={props.placeholder}
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value)
+          setActive(0)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            setActive(Math.min(pos + 1, hits.length - 1))
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            setActive(Math.max(pos - 1, 0))
+          } else if (e.key === 'Enter') {
+            e.preventDefault()
+            if (hits[pos]) props.onPick(hits[pos])
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
+            props.onClose()
+          }
+        }}
+      />
+      <div className="link-picker-list">
+        {hits.length === 0 && <div className="muted small" style={{ padding: '6px 10px' }}>Geen kaarten gevonden.</div>}
+        {hits.map((c, i) => {
+          const col = board.meta.columns.find((x) => x.id === c.column)
+          const parent = c.parent ? board.cards.find((x) => x.id === c.parent) : undefined
+          return (
+            <button key={c.id} className={i === pos ? 'active' : ''} onMouseEnter={() => setActive(i)} onClick={() => props.onPick(c)}>
+              <span>{c.title}</span>
+              {parent && <span className="muted small">(nu subtaak van {parent.title})</span>}
+              <span className="spacer" />
+              <span className="tag" style={{ borderColor: col?.color }}>
+                {col?.name}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -173,6 +173,18 @@ describe('WorkspaceStore (op schijf)', () => {
     await fs.rm(dir, { recursive: true, force: true })
   })
 
+  it('voorbeeldbord alleen als daarom gevraagd wordt (allereerste organisatie)', async () => {
+    expect((await store.listBoards()).length).toBe(1)
+    const other = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-test-'))
+    try {
+      const s2 = new WorkspaceStore(other)
+      expect(await s2.init({ sample: false })).toBe(true)
+      expect(await s2.listBoards()).toHaveLength(0)
+    } finally {
+      await fs.rm(other, { recursive: true, force: true })
+    }
+  })
+
   it('init meldt of de organisatie nieuw is (één knop voor nieuw en bestaand)', async () => {
     // beforeEach heeft hem net aangemaakt; nog een keer openen = bestaande organisatie
     expect(await new WorkspaceStore(dir).init()).toBe(false)
