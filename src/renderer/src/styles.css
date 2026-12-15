@@ -1729,6 +1729,60 @@ td.due.overdue {
   text-decoration: line-through;
   opacity: 0.6;
 }
+/* maandkalender met vegen: scrollen schuift een hele maand */
+.month-cal {
+  min-height: 0;
+}
+.cal-dows {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.cal-dows .cal-dow {
+  text-align: center;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cal-swipe {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.cal-month {
+  flex: 1;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+.cal-month .cal-day {
+  min-height: 0;
+  overflow-y: auto;
+}
+.cal-month.slide-next {
+  animation: cal-from-below 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cal-month.slide-prev {
+  animation: cal-from-above 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes cal-from-below {
+  from {
+    transform: translateY(18%);
+    opacity: 0;
+  }
+}
+@keyframes cal-from-above {
+  from {
+    transform: translateY(-18%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-month.slide-next,
+  .cal-month.slide-prev {
+    animation: none;
+  }
+}
 .cal-side {
   width: 240px;
   flex-shrink: 0;

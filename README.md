@@ -137,7 +137,7 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Taken van een eerdere dag die nog niet af zijn, haal je met één knop naar vandaag
 
 **📅 Agenda**
-- Links in het menu: een maandkalender, net als de Kalender-tab van een bord, met de deadlines, gebeurtenissen en afspraken van al je borden en organisaties. Klik erop om de kaart of afspraak op zijn eigen bord te openen. Met **Deadlines & afspraken** zet je die aan of uit
+- Links in het menu: een maandkalender, net als de Kalender-tab van een bord, met de deadlines, gebeurtenissen en afspraken van al je borden en organisaties. Klik erop om de kaart of afspraak op zijn eigen bord te openen. Met **Deadlines & afspraken** zet je die aan of uit. **Scroll of veeg** omlaag voor de volgende maand en omhoog voor de vorige (ook in de Kalender-tab van een bord)
 - Via **🃏 Kaartdeadlines** zet je per bord aan of je ook de kaarten met een deadline van dat bord wilt zien (standaard uit; per pc onthouden)
 - Bij deadlines, afspraken en kaarten met een deadline: **＋ Google Agenda** (opent Google Agenda met alles ingevuld) of
   **＋ Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)

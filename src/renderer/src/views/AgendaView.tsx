@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AgendaResult, MyDayItem } from '@shared/types'
-import { isoDate as iso, todayIso } from '@shared/util'
+import { isoDate as iso } from '@shared/util'
 import { useStore } from '../store'
 import { OrgBadge } from '../components/OrgSwitcher'
 import { FilterDropdown } from '../components/Toolbar'
 import { PRIORITY_META, Switch } from '../components/ui'
 import { KIND_META } from './DeadlinesView'
-
-const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
+import { MonthCalendar } from '../components/MonthCalendar'
 
 /** Borden waarvan je de kaartdeadlines in de agenda wilt zien (per pc onthouden). Standaard: geen. */
 const PREF = 'agenda:cardBoards'
@@ -35,10 +34,6 @@ export function AgendaView(): JSX.Element {
   const [data, setData] = useState<AgendaResult | null>(null)
   const [cardsOn, setCardsOn] = useState<Set<string>>(readOn)
   const [showEvents, setShowEvents] = useState(() => readFlag('agenda:events'))
-  const [month, setMonth] = useState(() => {
-    const d = new Date()
-    return new Date(d.getFullYear(), d.getMonth(), 1)
-  })
 
   const load = useCallback(async () => setData(await window.api.agenda.collect()), [])
   useEffect(() => {
@@ -99,112 +94,96 @@ export function AgendaView(): JSX.Element {
     return { eventsByDay: ev, cardsByDay: cd }
   }, [data, cardsOn])
 
-  const start = new Date(month)
-  start.setDate(1 - ((month.getDay() + 6) % 7))
-  const days: Date[] = []
-  for (let i = 0; i < 42; i++) days.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
-  const today = todayIso()
-
   const where = (i: MyDayItem): string => `${multiOrg ? i.org.name + ' › ' : ''}${i.board.title}`
 
   return (
     <div className="calendar-view agenda-view">
-      <div className="calendar">
-        <div className="cal-head">
-          <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
-            ‹
-          </button>
-          <h2>📅 {month.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}</h2>
-          <button className="btn small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
-            ›
-          </button>
-          <button className="btn small" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
-            Vandaag
-          </button>
-          <span className="spacer" />
-          {boards.length > 0 && (
-            <FilterDropdown label="🃏 Kaartdeadlines" count={onCount || undefined} valueLabel={`${onCount} van ${boards.length} borden`}>
-              <div className="agenda-boards">
-                <div className="row small agenda-boards-head">
-                  <span className="muted">Per bord aan of uit</span>
-                  <span className="spacer" />
-                  <button className="link-btn small" onClick={() => save(new Set(boards.map((b) => b.key)))}>
-                    alles aan
-                  </button>
-                  <button className="link-btn small" onClick={() => save(new Set())}>
-                    alles uit
-                  </button>
-                </div>
-                {orgs.map(([path, o]) => (
-                  <div key={path} className="agenda-org">
-                    {multiOrg && (
-                      <div className="agenda-org-name">
-                        <OrgBadge name={o.org.name} color={o.org.color} icon={o.org.icon} shared={o.org.shared} size={16} /> {o.org.name}
-                      </div>
-                    )}
-                    {o.boards.map((b) => (
-                      <label key={b.key} className="fdrop-item">
-                        <input type="checkbox" checked={cardsOn.has(b.key)} onChange={() => toggle(b.key)} />
-                        <span>
-                          {b.icon ?? '▤'} {b.title}
-                        </span>
-                        <span className="spacer" />
-                        <span className="count" title="Open kaarten met een deadline">
-                          {b.cardDeadlines}
-                        </span>
-                      </label>
-                    ))}
+      <MonthCalendar
+        icon="📅"
+        toolbar={
+          <>
+            {boards.length > 0 && (
+              <FilterDropdown label="🃏 Kaartdeadlines" count={onCount || undefined} valueLabel={`${onCount} van ${boards.length} borden`}>
+                <div className="agenda-boards">
+                  <div className="row small agenda-boards-head">
+                    <span className="muted">Per bord aan of uit</span>
+                    <span className="spacer" />
+                    <button className="link-btn small" onClick={() => save(new Set(boards.map((b) => b.key)))}>
+                      alles aan
+                    </button>
+                    <button className="link-btn small" onClick={() => save(new Set())}>
+                      alles uit
+                    </button>
                   </div>
-                ))}
-              </div>
-            </FilterDropdown>
-          )}
-          <Switch on={showEvents} onChange={toggleEvents} label="Deadlines & afspraken" title="Deadlines, gebeurtenissen en afspraken van al je borden tonen of verbergen" />
-        </div>
-        <div className="cal-grid">
-          {DAYS.map((d) => (
-            <div key={d} className="cal-dow">
-              {d}
-            </div>
-          ))}
-          {days.map((d) => {
-            const key = iso(d)
-            const cards = cardsByDay.get(key) ?? []
-            return (
-              <div key={key} className={`cal-day ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${key === today ? 'today' : ''}`}>
-                <div className="cal-num">{d.getDate()}</div>
-                {(showEvents ? eventsByDay.get(key) ?? [] : []).map((ev) => {
-                  const meta = KIND_META[ev.eventKind ?? 'event']
-                  return (
-                    <div
-                      key={ev.key}
-                      className={`cal-event ${ev.done ? 'done' : ''}`}
-                      style={{ ['--ev' as string]: ev.color || meta.color }}
-                      onClick={() => void openItem(ev)}
-                      title={`${meta.label}: ${ev.title}${ev.time ? ' · ' + ev.time : ''}\n${where(ev)}`}
-                    >
-                      {meta.icon} {ev.time ? ev.time + ' ' : ''}
-                      {ev.title}
+                  {orgs.map(([path, o]) => (
+                    <div key={path} className="agenda-org">
+                      {multiOrg && (
+                        <div className="agenda-org-name">
+                          <OrgBadge name={o.org.name} color={o.org.color} icon={o.org.icon} shared={o.org.shared} size={16} /> {o.org.name}
+                        </div>
+                      )}
+                      {o.boards.map((b) => (
+                        <label key={b.key} className="fdrop-item">
+                          <input type="checkbox" checked={cardsOn.has(b.key)} onChange={() => toggle(b.key)} />
+                          <span>
+                            {b.icon ?? '▤'} {b.title}
+                          </span>
+                          <span className="spacer" />
+                          <span className="count" title="Open kaarten met een deadline">
+                            {b.cardDeadlines}
+                          </span>
+                        </label>
+                      ))}
                     </div>
-                  )
-                })}
-                {cards.slice(0, 4).map((c) => (
+                  ))}
+                </div>
+              </FilterDropdown>
+            )}
+            <Switch
+              on={showEvents}
+              onChange={toggleEvents}
+              label="Deadlines & afspraken"
+              title="Deadlines, gebeurtenissen en afspraken van al je borden tonen of verbergen"
+            />
+          </>
+        }
+        renderDay={(key) => {
+          const cards = cardsByDay.get(key) ?? []
+          return (
+            <>
+              {(showEvents ? (eventsByDay.get(key) ?? []) : []).map((ev) => {
+                const meta = KIND_META[ev.eventKind ?? 'event']
+                return (
                   <div
-                    key={c.key}
-                    className={`cal-card ${c.done ? 'done' : ''}`}
-                    onClick={() => void openItem(c)}
-                    style={{ borderLeftColor: multiOrg ? c.org.color : c.priority ? PRIORITY_META[c.priority].color : c.column?.color ?? 'var(--border)' }}
-                    title={`${c.title}\n${where(c)}${c.column ? ' · ' + c.column.name : ''}`}
+                    key={ev.key}
+                    className={`cal-event ${ev.done ? 'done' : ''}`}
+                    style={{ ['--ev' as string]: ev.color || meta.color }}
+                    onClick={() => void openItem(ev)}
+                    title={`${meta.label}: ${ev.title}${ev.time ? ' · ' + ev.time : ''}\n${where(ev)}`}
                   >
-                    {c.title}
+                    {meta.icon} {ev.time ? ev.time + ' ' : ''}
+                    {ev.title}
                   </div>
-                ))}
-                {cards.length > 4 && <div className="muted small">+{cards.length - 4} meer</div>}
-              </div>
-            )
-          })}
-        </div>
-      </div>
+                )
+              })}
+              {cards.slice(0, 4).map((c) => (
+                <div
+                  key={c.key}
+                  className={`cal-card ${c.done ? 'done' : ''}`}
+                  onClick={() => void openItem(c)}
+                  style={{
+                    borderLeftColor: multiOrg ? c.org.color : c.priority ? PRIORITY_META[c.priority].color : (c.column?.color ?? 'var(--border)')
+                  }}
+                  title={`${c.title}\n${where(c)}${c.column ? ' · ' + c.column.name : ''}`}
+                >
+                  {c.title}
+                </div>
+              ))}
+              {cards.length > 4 && <div className="muted small">+{cards.length - 4} meer</div>}
+            </>
+          )
+        }}
+      />
     </div>
   )
 }
