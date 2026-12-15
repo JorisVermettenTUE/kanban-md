@@ -3169,6 +3169,21 @@ body.capture-body {
 .focus-compact button {
   -webkit-app-region: no-drag;
 }
+/* widget zonder Windows-rand: sluitknop rechtsboven, rand zodat hij loskomt van wat eronder staat */
+.focus-widget-body .focus-compact {
+  border: 1px solid var(--border);
+  padding-top: 16px;
+}
+.focus-compact-close {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 12px;
+  opacity: 0.55;
+}
+.focus-compact-close:hover {
+  opacity: 1;
+}
 .focus-compact-time {
   font-size: 44px;
   font-weight: 700;
@@ -3571,4 +3586,61 @@ button.suggest-title:hover {
 }
 .ask-question {
   font-size: 15px;
+}
+
+/* lijstweergave: hoofdtaak en subtaken herkenbaar als familie */
+.table tr.in-family td.check {
+  box-shadow: inset 3px 0 0 var(--family);
+}
+.list-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.list-sub-arrow {
+  color: var(--family, var(--muted));
+  font-weight: 600;
+}
+.list-sub-count {
+  font-size: 0.78em;
+  color: var(--family, var(--muted));
+}
+.list-parent {
+  margin-top: 2px;
+}
+.ask-skip {
+  margin-top: 10px;
+}
+/* bestaande kaart als subtaak koppelen */
+.link-picker {
+  margin: 6px 0;
+}
+.link-picker-list {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 4px;
+}
+.link-picker-list button {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+.link-picker-list button:hover,
+.link-picker-list button.active {
+  background: var(--hover);
+}
+.subtask .unlink {
+  opacity: 0;
+}
+.subtask:hover .unlink {
+  opacity: 1;
 }

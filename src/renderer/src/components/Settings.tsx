@@ -3,7 +3,7 @@ import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, TeamM
 import { DEFAULT_SHORTCUTS, SHORTCUT_LABELS } from '@shared/types'
 import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
-import { ask, ColorPicker, Modal, Switch, textColorFor } from './ui'
+import { ask, ColorPicker, deleteConfirmSkipped, Modal, setDeleteConfirmSkipped, Switch, textColorFor } from './ui'
 import { BOARD_ICONS } from './BoardMenu'
 import { OrgBadge, ORG_ICONS } from './OrgSwitcher'
 import { defaultColor, PersonFields } from './PersonFields'
@@ -292,6 +292,7 @@ function GeneralTab(): JSX.Element {
       <p className="muted small">
         Je naam en gegevens staan in je profiel (bovenaan bij <b>👤 Profiel</b>) en gelden voor al je organisaties.
       </p>
+      <DeleteConfirmToggle />
       <h3>Focus</h3>
       <label className="check-row"><input type="checkbox" checked={s.pomodoroSound} onChange={(e) => set({ pomodoroSound: e.target.checked })} /> Geluid en melding aan het eind van een focusronde of pauze</label>
       <h3>Map</h3>
@@ -588,5 +589,23 @@ function CardsTab(): JSX.Element {
         </label>
       ))}
     </div>
+  )
+}
+
+/** Vraag bij kaart verwijderen weer aanzetten (na "Niet meer vragen"). Staat per pc. */
+function DeleteConfirmToggle(): JSX.Element {
+  const [on, setOn] = useState(() => !deleteConfirmSkipped())
+  return (
+    <label className="check-row">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setOn(e.target.checked)
+          setDeleteConfirmSkipped(!e.target.checked)
+        }}
+      />
+      Vragen voordat een kaart wordt verwijderd
+    </label>
   )
 }

@@ -11,7 +11,7 @@ import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
 import { MyDayView } from './views/MyDayView'
 import { CardMenu } from './components/CardMenu'
-import { FocusMini, FocusMode, useFocusEngine } from './components/FocusMode'
+import { FocusMini, FocusMode, useFocusEngine, useFocusWidgetBridge } from './components/FocusMode'
 import { CardDetail } from './components/CardDetail'
 import { Settings } from './components/Settings'
 import { CommandPalette } from './components/CommandPalette'
@@ -176,6 +176,8 @@ export default function App(): JSX.Element {
   const [profileLater, setProfileLater] = useState(false)
   useFocusEngine()
   useTheme(ws?.settings)
+  // na useTheme, zodat het widget de net gekozen kleuren krijgt
+  useFocusWidgetBridge()
   useShortcuts()
   useEffect(() => {
     void init()
@@ -215,7 +217,7 @@ export default function App(): JSX.Element {
         ) : (
           <div className="empty-state">
             <h2>Geen bord geselecteerd</h2>
-            <p>Maak links een nieuw bord aan.</p>
+            <p>Maak links met <b>＋ Nieuw bord</b> een bord aan.</p>
           </div>
         )}
       </main>

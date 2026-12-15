@@ -12,6 +12,10 @@ export interface AppConfig {
   prefs?: Partial<AppPrefs>
   capture?: { workspace?: string; board?: string }
   trayHintShown?: boolean
+  /** plek van het focus-widget op het scherm */
+  focusWidgetPos?: { x: number; y: number }
+  /** het voorbeeldbord is al een keer gemaakt (alleen in je allereerste organisatie) */
+  sampleBoardDone?: boolean
   /** jouw instellingen (naam, thema, …) per gedeelde werkruimte, sleutel = pad van de map */
   personal?: Record<string, Partial<PersonalSettings>>
   /** jouw profiel (naam, rol, contactgegevens, kleur) voor alle organisaties */

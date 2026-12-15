@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { Api, ChangeEvent } from '@shared/types'
+import type { Api, ChangeEvent, FocusAction, FocusWidgetState } from '@shared/types'
 
 const inv = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
 
@@ -67,6 +67,27 @@ const api: Api = {
     theme: inv('app:theme') as Api['app']['theme'],
     version: inv('app:version') as Api['app']['version'],
     checkUpdate: inv('app:checkUpdate') as Api['app']['checkUpdate']
+  },
+  focus: {
+    widget: inv('focus:widget') as Api['focus']['widget'],
+    publish: inv('focus:publish') as Api['focus']['publish'],
+    state: inv('focus:state') as Api['focus']['state'],
+    action: inv('focus:action') as Api['focus']['action'],
+    onState(cb) {
+      const l = (_e: unknown, st: FocusWidgetState): void => cb(st)
+      ipcRenderer.on('focus:state', l)
+      return () => ipcRenderer.removeListener('focus:state', l)
+    },
+    onAction(cb) {
+      const l = (_e: unknown, a: FocusAction): void => cb(a)
+      ipcRenderer.on('focus:action', l)
+      return () => ipcRenderer.removeListener('focus:action', l)
+    },
+    onWidgetClosed(cb) {
+      const l = (): void => cb()
+      ipcRenderer.on('focus:widgetClosed', l)
+      return () => ipcRenderer.removeListener('focus:widgetClosed', l)
+    }
   },
   capture: {
     context: inv('capture:context') as Api['capture']['context'],

@@ -46,8 +46,10 @@ interface State {
   cardMenu: { id: string; x: number; y: number } | null
   /** focusscherm open */
   focusOpen: boolean
-  /** focus als klein zwevend venster */
-  focusCompact: boolean
+  /** focus-widget: klein zwevend venster naast de app */
+  focusWidget: boolean
+  /** gekozen duur voor de volgende focusronde (0 = timer zonder eindtijd) */
+  focusMinutes: number
   /** lopende focusronde; minutes 0 = timer zonder eindtijd; pausedAt gezet = gepauzeerd */
   focusSession: { start: number; minutes: number; pausedAt?: number; pausedMs: number } | null
   focusBreak: { until: number; minutes: number; long: boolean } | null
@@ -104,7 +106,7 @@ interface State {
   setHoverFamily(id: string | null): void
   openCardMenu(id: string, x: number, y: number): void
   openFocus(): void
-  setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak' | 'focusCompact'>>): void
+  setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak' | 'focusWidget' | 'focusMinutes'>>): void
   setMyDay(on: boolean): void
   openEvent(id: string | null): void
   openItem(item: MyDayItem): Promise<void>
@@ -233,7 +235,8 @@ export const useStore = create<State>((set, get) => {
     hoverFamily: null,
     cardMenu: null,
     focusOpen: false,
-    focusCompact: false,
+    focusWidget: false,
+    focusMinutes: 25,
     focusSession: null,
     focusBreak: null,
     myDay: false,
@@ -681,8 +684,8 @@ export const useStore = create<State>((set, get) => {
     openCard: (openCardId) => set(openCardId ? { openCardId, selectedCardId: openCardId } : { openCardId }),
     selectCard: (selectedCardId) => set({ selectedCardId }),
     openCardMenu: (id, x, y) => set({ cardMenu: { id, x, y }, selectedCardId: id }),
-    openFocus: () => set({ focusOpen: true, focusCompact: false, openCardId: null, cardMenu: null, modal: null }),
-    closeFocus: () => set({ focusOpen: false, focusCompact: false }),
+    openFocus: () => set({ focusOpen: true, focusWidget: false, openCardId: null, cardMenu: null, modal: null }),
+    closeFocus: () => set({ focusOpen: false }),
     setFocus: (p) => set(p),
     setMyDay: (myDay) => set({ myDay, openCardId: null }),
     openEvent: (openEventId) => (openEventId ? set({ openEventId, view: 'deadlines', myDay: false }) : set({ openEventId })),

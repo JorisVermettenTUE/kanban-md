@@ -3,7 +3,7 @@ import type { Card, Priority } from '@shared/types'
 import { PRIORITIES } from '@shared/types'
 import { useStore } from '../store'
 import { ContextMenu } from './ContextMenu'
-import { PRIORITY_META } from './ui'
+import { deleteConfirmSkipped, PRIORITY_META, setDeleteConfirmSkipped } from './ui'
 import { myPlan, todayIso } from '@shared/util'
 import { DUE_PRESETS, plusDays } from '../quickparse'
 
@@ -13,8 +13,10 @@ export function CardMenu(): JSX.Element | null {
   const board = useStore((s) => s.board)
   const close = useStore((s) => s.closeCardMenu)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [skipNext, setSkipNext] = useState(false)
   const onClose = useCallback(() => {
     setConfirmDelete(false)
+    setSkipNext(false)
     close()
   }, [close])
 
@@ -43,11 +45,22 @@ export function CardMenu(): JSX.Element | null {
             <strong>{card.title}</strong> verwijderen?
           </p>
           <p className="muted small">De kaart en zijn bijlagen gaan naar de prullenbak (.trash). Met Ctrl+Z zet je ze terug.</p>
+          <label className="check-row small">
+            <input type="checkbox" checked={skipNext} onChange={(e) => setSkipNext(e.target.checked)} />
+            Niet meer vragen
+          </label>
           <div className="row">
             <button className="btn small" onClick={() => setConfirmDelete(false)}>
               Annuleren
             </button>
-            <button className="btn small danger-solid" autoFocus onClick={run(() => void s.deleteCard(card.id))}>
+            <button
+              className="btn small danger-solid"
+              autoFocus
+              onClick={run(() => {
+                if (skipNext) setDeleteConfirmSkipped(true)
+                void s.deleteCard(card.id)
+              })}
+            >
               Verwijderen
             </button>
           </div>
@@ -114,7 +127,7 @@ export function CardMenu(): JSX.Element | null {
           ) : (
             <button onClick={run(() => void s.archiveCard(card.id))}>🗄 Archiveren</button>
           )}
-          <button className="danger" onClick={() => setConfirmDelete(true)}>
+          <button className="danger" onClick={deleteConfirmSkipped() ? run(() => void s.deleteCard(card.id)) : () => setConfirmDelete(true)}>
             🗑 Verwijderen…
           </button>
         </>

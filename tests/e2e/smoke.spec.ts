@@ -377,22 +377,29 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await overlay.locator('.btn', { hasText: 'Hervatten' }).click()
   await expect(overlay.locator('.focus-time')).toContainText('Focus')
   await page.screenshot({ path: 'test-results/focus.png' })
-  // klein zwevend venster met alleen de timer
+  // klein zwevend widget met alleen de timer, in een eigen venster naast de app
+  const widgetOpened = app.waitForEvent('window')
   await overlay.locator('.btn', { hasText: 'Klein venster' }).click()
-  const compact = page.locator('.focus-compact')
-  await expect(compact).toBeVisible()
-  // Windows zet het venster soms vlak daarna weer groot: dat moet teruggezet worden naar klein
-  await page.waitForTimeout(300)
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 0, width: 1400, height: 800 }))
-  await expect
-    .poll(() => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return w.getBounds().width < 400 && w.isAlwaysOnTop() }))
-    .toBe(true)
-  await page.waitForTimeout(800)
-  expect(await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; const b = w.getBounds(); return b.width < 400 && b.height < 300 && !w.isMaximized() && !w.isFullScreen() })).toBe(true)
-  await page.screenshot({ path: 'test-results/focus-klein.png' })
-  await compact.locator('.icon-btn', { hasText: '⤢' }).click()
+  const widget = await widgetOpened
+  await expect(widget.locator('.focus-compact-time')).toBeVisible()
+  await expect(overlay).toHaveCount(0)
+  // het hoofdvenster blijft gewoon groot en bruikbaar; het widget is klein en blijft bovenop
+  const wins = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().map((w) => ({ width: w.getBounds().width, top: w.isAlwaysOnTop(), full: w.isFullScreen() }))
+  )
+  expect(wins.filter((w) => w.width < 400 && w.top)).toHaveLength(1)
+  expect(wins.filter((w) => w.width > 700 && !w.top && !w.full)).toHaveLength(1)
+  await expect(page.locator('.focus-mini')).toHaveCount(0)
+  await widget.screenshot({ path: 'test-results/focus-klein.png' })
+  // pauzeren in het widget = pauzeren in de app
+  await widget.locator('.icon-btn[title^="Pauzeren"]').click()
+  await expect(widget.locator('.focus-compact-row .muted')).toHaveText('Gepauzeerd')
+  await widget.locator('.icon-btn[title^="Hervatten"]').click()
+  await expect(widget.locator('.focus-compact-row .muted')).toHaveText('Focus')
+  // terug naar groot: widget dicht, focusscherm open
+  await widget.locator('.icon-btn', { hasText: '⤢' }).click()
   await expect(overlay).toBeVisible()
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isAlwaysOnTop())).toBe(false)
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
   // sluiten: timer loopt door als klein blokje
   await page.keyboard.press('Escape')
   await expect(overlay).toHaveCount(0)

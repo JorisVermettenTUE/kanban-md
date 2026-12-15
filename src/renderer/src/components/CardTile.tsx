@@ -36,7 +36,6 @@ export const CardTile = memo(function CardTile(props: {
   const highlighted = useStore((s) => !!familyId && s.hoverFamily === familyId)
   const me = useStore((s) => s.ws?.settings.userName ?? '')
   const parentCol = parent ? meta.columns.find((c) => c.id === parent.column) : undefined
-  const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
   const open = (id: string) => (e: React.MouseEvent) => {
     e.stopPropagation()
     useStore.getState().openCard(id)
@@ -78,7 +77,7 @@ export const CardTile = memo(function CardTile(props: {
         </div>
       )}
       {parent && (
-        <button className="parent-chip" onClick={open(parent.id)} onPointerDown={stop} title="Hoofdtaak openen">
+        <button className="parent-chip" onClick={open(parent.id)} title="Hoofdtaak openen (of sleep de kaart)">
           <span className="parent-chip-kind">Subtaak van</span>
           <span className="parent-chip-title">{parent.title}</span>
           {parentCol && parentCol.id !== card.column && (
@@ -92,7 +91,7 @@ export const CardTile = memo(function CardTile(props: {
       <div className="card-title">{card.title}</div>
       {d.description && description && <div className="card-desc muted small">{description.replace(/[#*_`>\-[\]]/g, '').slice(0, 140)}</div>}
       {d.subtasks && subtasks.length > 0 && (
-        <div className="subtask-list" onPointerDown={stop}>
+        <div className="subtask-list">
           {subtasks.slice(0, 5).map((s) => {
             const sc = meta.columns.find((x) => x.id === s.column)
             return (
