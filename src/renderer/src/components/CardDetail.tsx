@@ -148,6 +148,7 @@ export function CardDetail(): JSX.Element | null {
   const [newItem, setNewItem] = useState('')
   const [newComment, setNewComment] = useState('')
   const [newLabel, setNewLabel] = useState('')
+  const [newColumn, setNewColumn] = useState('')
   const [linking, setLinking] = useState<'child' | 'parent' | null>(null)
 
   const extensions = useMemo(
@@ -254,7 +255,7 @@ export function CardDetail(): JSX.Element | null {
             <>
               {' '}
               ·{' '}
-              <button className="link-btn small" onClick={() => setLinking(linking === 'parent' ? null : 'parent')}>
+              <button className="link-btn small" data-link-toggle onClick={() => setLinking(linking === 'parent' ? null : 'parent')}>
                 ⑂ subtaak maken van…
               </button>
             </>
@@ -357,6 +358,7 @@ export function CardDetail(): JSX.Element | null {
             <section>
               <div className="section-head">
                 <h3>Subtaken {subtasks.length > 0 && <span className="muted">{subtasks.length}</span>}</h3>
+                <div className="row">
                 <button
                   className="btn small"
                   onClick={async () => {
@@ -366,9 +368,10 @@ export function CardDetail(): JSX.Element | null {
                 >
                   ＋ Subtaak
                 </button>
-                <button className="btn small" title="Een kaart die al bestaat onder deze kaart hangen" onClick={() => setLinking(linking === 'child' ? null : 'child')}>
+                <button className="btn small" data-link-toggle title="Een kaart die al bestaat onder deze kaart hangen" onClick={() => setLinking(linking === 'child' ? null : 'child')}>
                   ⑂ Bestaande kaart
                 </button>
+                </div>
               </div>
               {linking === 'child' && (
                 <LinkCardPicker
@@ -532,15 +535,44 @@ export function CardDetail(): JSX.Element | null {
           {/* Zijkolom met eigenschappen */}
           <aside className="detail-side">
             <Prop label="Kolom">
-              <select className="select" value={card.column} onChange={(e) => patch({ column: e.target.value }, 'verplaatsen')}>
-                {meta.columns.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="label-picker">
+                {meta.columns.map((c) => {
+                  const on = card.column === c.id
+                  const color = c.color ?? '#8b93a7'
+                  return (
+                    <button
+                      key={c.id}
+                      className={`label toggle ${on ? 'on' : ''}`}
+                      style={on ? { background: color, borderColor: color, color: textColorFor(color) } : { borderColor: color }}
+                      onClick={() => !on && patch({ column: c.id, archived: undefined }, 'verplaatsen')}
+                    >
+                      {c.name}
+                    </button>
+                  )
+                })}
+                <input
+                  className="input tiny"
+                  placeholder="+ kolom"
+                  title="Naam van een nieuwe kolom en Enter: de kaart gaat er meteen naartoe"
+                  value={newColumn}
+                  onChange={(e) => setNewColumn(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || !newColumn.trim()) return
+                    const name = newColumn.trim()
+                    const existing = meta.columns.find((c) => c.name.toLowerCase() === name.toLowerCase())
+                    if (existing) {
+                      patch({ column: existing.id, archived: undefined }, 'verplaatsen')
+                    } else {
+                      let cid = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kolom'
+                      while (meta.columns.some((c) => c.id === cid)) cid += '-2'
+                      void useStore.getState().saveMeta({ ...meta, columns: [...meta.columns, { id: cid, name }] })
+                      patch({ column: cid, archived: undefined }, 'verplaatsen')
+                    }
+                    setNewColumn('')
+                  }}
+                />
+              </div>
             </Prop>
-
 
             {meta.settings.sprintsEnabled && (
               <Prop label="Sprint">
@@ -575,7 +607,7 @@ export function CardDetail(): JSX.Element | null {
                 })}
                 <input
                   className="input tiny"
-                  placeholder="+ nieuw label"
+                  placeholder="+ label"
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
                   onKeyDown={(e) => {
@@ -713,10 +745,23 @@ function LinkCardPicker(props: { candidates: Card[]; placeholder: string; onPick
   const board = useStore((s) => s.board)!
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
+  const ref = useRef<HTMLDivElement>(null)
+  const onClose = useRef(props.onClose)
+  onClose.current = props.onClose
+  // ergens anders klikken sluit de lijst (de knop die hem opent, regelt dat zelf)
+  useEffect(() => {
+    const down = (e: MouseEvent): void => {
+      const t = e.target as HTMLElement
+      if (ref.current?.contains(t) || t.closest('[data-link-toggle]')) return
+      onClose.current()
+    }
+    document.addEventListener('mousedown', down)
+    return () => document.removeEventListener('mousedown', down)
+  }, [])
   const hits = props.candidates.filter((c) => c.title.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 50)
   const pos = Math.min(active, Math.max(hits.length - 1, 0))
   return (
-    <div className="link-picker" data-own-escape>
+    <div className="link-picker" data-own-escape ref={ref}>
       <input
         className="input"
         autoFocus

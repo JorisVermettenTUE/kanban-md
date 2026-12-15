@@ -914,6 +914,14 @@ test('startscherm: organisatie bewerken en verwijderen', async () => {
 })
 
 test('dropdowns volgen het thema (geen wit Windows-lijstje)', async () => {
+  // de keuzelijst in het kaartvenster is die voor de sprint: sprints aan op dit bord
+  if (!(await page.locator('.view-tab', { hasText: 'Sprints' }).count())) {
+    await page.keyboard.press('Control+k')
+    await page.locator('.palette-input').fill('sprints aanzetten')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.view-tab', { hasText: 'Sprints' })).toBeVisible()
+    await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  }
   // nieuwe kaart opent meteen het kaartscherm (het huidige bord kan leeg zijn)
   const first = page.locator('.column').first()
   await first.locator('.quick-add-btn').click()
