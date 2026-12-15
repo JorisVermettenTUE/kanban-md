@@ -151,13 +151,24 @@ describe('lijst met organisaties', () => {
     for (const o of orgs) list = addRecent(list, o)
     expect(list).toHaveLength(12)
     expect(new Set(list)).toEqual(new Set(orgs))
-    // opnieuw openen: vooraan, niet dubbel
-    list = addRecent(list, orgs[0])
-    expect(list[0]).toBe(orgs[0])
+    // opnieuw openen: blijft op zijn plek (je eigen volgorde), niet dubbel
+    list = addRecent(list, orgs[3])
+    expect(list[3]).toBe(orgs[3])
     expect(list).toHaveLength(12)
     list = removeRecent(list, orgs[5])
     expect(list).toHaveLength(11)
     expect(list).not.toContain(orgs[5])
+  })
+  it('houdt de gesleepte volgorde aan', async () => {
+    const { addRecent, reorderRecent } = await import('../src/main/recent')
+    const [a, b, c] = ['/o/a', '/o/b', '/o/c'].map((p) => path.resolve(p))
+    let list = [a, b, c]
+    list = reorderRecent(list, [c, a, b])
+    expect(list).toEqual([c, a, b])
+    // een onbekend pad telt niet mee, een vergeten pad blijft achteraan staan
+    expect(reorderRecent(list, [b, path.resolve('/o/x')])).toEqual([b, c, a])
+    // een nieuwe organisatie komt onderaan
+    expect(addRecent(list, path.resolve('/o/d'))).toEqual([c, a, b, path.resolve('/o/d')])
   })
   it.runIf(process.platform === 'win32')('ziet C:\\Map en c:\\map als dezelfde organisatie', async () => {
     const { addRecent, removeRecent } = await import('../src/main/recent')

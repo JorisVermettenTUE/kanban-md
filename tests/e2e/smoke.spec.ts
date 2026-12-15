@@ -1192,3 +1192,54 @@ test('na opnieuw installeren: map met organisaties kiezen voegt ze allemaal toe;
     await fs.rm(parent, { recursive: true, force: true })
   }
 })
+
+test('agenda: deadlines van alle borden, kaartdeadlines per bord aan te zetten', async () => {
+  const d = new Date(Date.now() + 3 * 864e5)
+  const soon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  for (const [slug, title] of [['agenda-een', 'Agenda een'], ['agenda-twee', 'Agenda twee']]) {
+    await fs.mkdir(path.join(ws, 'boards', slug, 'cards'), { recursive: true })
+    await fs.mkdir(path.join(ws, 'boards', slug, 'events'), { recursive: true })
+    await fs.writeFile(path.join(ws, 'boards', slug, 'board.md'), `---\ntitle: ${title}\n---\n`)
+  }
+  await fs.writeFile(path.join(ws, 'boards', 'agenda-een', 'events', 'tentamen.md'), `---\nid: tent1\ntitle: Tentamen statica\ndate: ${soon}\nkind: deadline\n---\n`)
+  await fs.writeFile(path.join(ws, 'boards', 'agenda-twee', 'cards', 'verslag.md'), `---\nid: versl1\ntitle: Verslag inleveren\ncolumn: todo\ndue: ${soon}\n---\n`)
+  await expect(page.locator('.board-link.has-menu', { hasText: 'Agenda twee' })).toBeVisible({ timeout: 10_000 })
+
+  await page.locator('.agenda-link').click()
+  const view = page.locator('.agenda-view')
+  // de afspraak/deadline staat er altijd, de kaartdeadline pas als je dat bord aanzet
+  await expect(view.locator('.dl-item', { hasText: 'Tentamen statica' })).toBeVisible({ timeout: 10_000 })
+  await expect(view.locator('.dl-item', { hasText: 'Verslag inleveren' })).toHaveCount(0)
+  const drop = view.locator('.fdrop', { hasText: 'Kaartdeadlines' })
+  await drop.locator('.fdrop-btn').click()
+  await drop.locator('.fdrop-item', { hasText: 'Agenda twee' }).locator('input').check()
+  await expect(view.locator('.dl-item', { hasText: 'Verslag inleveren' })).toBeVisible()
+  await expect(drop.locator('.fdrop-btn')).toContainText('1 van')
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: 'test-results/agenda.png' })
+  // klikken opent de kaart op zijn eigen bord
+  await view.locator('.dl-item', { hasText: 'Verslag inleveren' }).click()
+  await expect(page.locator('.card-detail .title-input')).toHaveValue('Verslag inleveren')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.h1')).toHaveText('Agenda twee')
+})
+
+test('borden slepen in de zijbalk: volgorde blijft bewaard', async () => {
+  const names = async (): Promise<string[]> => page.locator('.board-link.has-menu .board-title').allTextContents()
+  const before = await names()
+  expect(before.indexOf('Agenda een')).toBeLessThan(before.indexOf('Agenda twee'))
+  // "Agenda twee" boven "Agenda een" slepen
+  const target = page.locator('.board-link.has-menu', { hasText: 'Agenda een' })
+  const box = (await target.boundingBox())!
+  await page.locator('.board-link.has-menu', { hasText: 'Agenda twee' }).dragTo(target, { targetPosition: { x: 20, y: 3 } })
+  await expect.poll(async () => (await names()).indexOf('Agenda twee') < (await names()).indexOf('Agenda een')).toBe(true)
+  expect(box.height).toBeGreaterThan(0)
+  const order: string[] = JSON.parse(await fs.readFile(path.join(ws, 'boards', '.order.json'), 'utf8'))
+  expect(order.indexOf('agenda-twee')).toBeLessThan(order.indexOf('agenda-een'))
+  // ook na opnieuw inlezen (bv. na herstarten)
+  await page.locator('.board-link.has-menu', { hasText: 'Agenda een' }).click()
+  await page.reload()
+  await page.waitForSelector('.sidebar')
+  await expect.poll(async () => (await names()).indexOf('Agenda twee') < (await names()).indexOf('Agenda een')).toBe(true)
+  await page.locator('.board-link.has-menu').first().click()
+})

@@ -314,7 +314,7 @@ export function PeopleChips(props: { names: string[] }): JSX.Element {
   )
 }
 
-function DateBlock(props: { d: Date }): JSX.Element {
+export function DateBlock(props: { d: Date }): JSX.Element {
   return (
     <div className="dl-date">
       <span className="dl-day">{props.d.getDate()}</span>

@@ -366,7 +366,27 @@ export class WorkspaceStore {
         cardCount: (await listMd(this.cardsDir(slug))).length
       })
     }
-    return out.sort((a, b) => a.title.localeCompare(b.title, 'nl'))
+    // eigen volgorde (gesleept in de zijbalk); borden die er nog niet in staan daarna op naam
+    const order = await this.boardOrder()
+    const rank = (slug: string): number => {
+      const i = order.indexOf(slug)
+      return i < 0 ? Number.MAX_SAFE_INTEGER : i
+    }
+    return out.sort((a, b) => rank(a.slug) - rank(b.slug) || a.title.localeCompare(b.title, 'nl'))
+  }
+
+  /** Volgorde van de borden: boards/.order.json, gedeeld met iedereen in de organisatie. */
+  private async boardOrder(): Promise<string[]> {
+    try {
+      const v = JSON.parse(await fs.readFile(path.join(this.root, 'boards', '.order.json'), 'utf8')) as unknown
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  }
+
+  async reorderBoards(slugs: string[]): Promise<void> {
+    await this.writeFile(path.join(this.root, 'boards', '.order.json'), JSON.stringify(slugs, null, 2) + '\n')
   }
 
   async readBoardMeta(slug: string): Promise<BoardMeta | null> {

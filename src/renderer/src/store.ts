@@ -56,6 +56,8 @@ interface State {
   focusBreak: { until: number; minutes: number; long: boolean } | null
   /** "Mijn dag" open i.p.v. een bord */
   myDay: boolean
+  /** agenda over al je borden en organisaties */
+  agenda: boolean
   /** deadline/afspraak die de Deadlines-tab meteen moet openen */
   openEventId: string | null
   modal: Modal
@@ -109,6 +111,9 @@ interface State {
   openFocus(): void
   setFocus(p: Partial<Pick<State, 'focusSession' | 'focusBreak' | 'focusWidget' | 'focusMinutes'>>): void
   setMyDay(on: boolean): void
+  setAgenda(on: boolean): void
+  /** borden in een eigen volgorde zetten (slepen in de zijbalk) */
+  reorderBoards(slugs: string[]): Promise<void>
   openEvent(id: string | null): void
   openItem(item: MyDayItem): Promise<void>
   closeFocus(): void
@@ -243,6 +248,7 @@ export const useStore = create<State>((set, get) => {
     focusSession: null,
     focusBreak: null,
     myDay: false,
+    agenda: false,
     openEventId: null,
     modal: null,
     settingsTab: 'look',
@@ -328,7 +334,7 @@ export const useStore = create<State>((set, get) => {
 
     async selectBoard(slug) {
       const ws = get().ws
-      set({ boardSlug: slug, openCardId: null, filter: {}, undoStack: [], myDay: false })
+      set({ boardSlug: slug, openCardId: null, filter: {}, undoStack: [], myDay: false, agenda: false })
       if (!slug) {
         set({ board: null })
         return
@@ -693,12 +699,25 @@ export const useStore = create<State>((set, get) => {
     openFocus: () => set({ focusOpen: true, focusWidget: false, openCardId: null, cardMenu: null, modal: null }),
     closeFocus: () => set({ focusOpen: false }),
     setFocus: (p) => set(p),
-    setMyDay: (myDay) => set({ myDay, openCardId: null }),
-    openEvent: (openEventId) => (openEventId ? set({ openEventId, view: 'deadlines', myDay: false }) : set({ openEventId })),
+    setMyDay: (myDay) => set({ myDay, agenda: false, openCardId: null }),
+    setAgenda: (agenda) => set({ agenda, myDay: false, openCardId: null }),
+    async reorderBoards(slugs) {
+      const ws = get().ws
+      if (!ws) return
+      const pos = (slug: string): number => slugs.indexOf(slug)
+      set({ ws: { ...ws, boards: [...ws.boards].sort((a, b) => pos(a.slug) - pos(b.slug)) } })
+      try {
+        await api.boards.reorder(slugs)
+      } catch (e) {
+        fail(e)
+        await get().refreshWorkspace()
+      }
+    },
+    openEvent: (openEventId) => (openEventId ? set({ openEventId, view: 'deadlines', myDay: false, agenda: false }) : set({ openEventId })),
     async openItem(item) {
       if (get().ws?.path !== item.wsPath) await get().openWorkspace(item.wsPath)
       if (get().boardSlug !== item.board.slug) await get().selectBoard(item.board.slug)
-      set({ myDay: false })
+      set({ myDay: false, agenda: false })
       if (item.kind === 'event') get().openEvent(item.id)
       else {
         if (get().view !== 'board' && get().view !== 'list') set({ view: 'board' })

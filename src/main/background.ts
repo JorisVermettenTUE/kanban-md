@@ -2,7 +2,7 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
 import { promises as fs } from 'fs'
 import path from 'path'
-import type { AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, TeamMember, WorkspaceRef } from '@shared/types'
+import type { AgendaBoard, AgendaResult, AppPrefs, CaptureBoard, CaptureContext, Card, MyDayItem, MyDayResult, TeamMember, WorkspaceRef } from '@shared/types'
 import { checklistStats } from '@shared/body'
 import { myPlan, plusDays, todayIso, withMyPlan } from '@shared/util'
 import { WorkspaceStore } from './storage/workspace'
@@ -237,6 +237,77 @@ async function collectMyDay(includeUnassigned: boolean): Promise<MyDayResult> {
   return { items, names }
 }
 
+// ---------- Agenda ----------
+/** Alle open deadlines en afspraken, en alle open kaarten met een deadline, van al je organisaties. */
+async function collectAgenda(): Promise<AgendaResult> {
+  const items: MyDayItem[] = []
+  const boards: AgendaBoard[] = []
+  const oldest = plusDays(-60)
+  for (const ref of await workspaceRefs()) {
+    const s = storeFor(ref.path)
+    const org = { name: ref.name, color: ref.color, icon: ref.icon, shared: ref.shared }
+    let list
+    try {
+      list = await s.listBoards()
+    } catch {
+      continue
+    }
+    for (const b of list) {
+      let data
+      try {
+        data = await s.loadBoard(b.slug)
+      } catch {
+        continue
+      }
+      const done = new Set(data.meta.columns.filter((c) => c.done).map((c) => c.id))
+      const board = { slug: b.slug, title: data.meta.title, icon: data.meta.icon }
+      let cardDeadlines = 0
+      for (const c of data.cards) {
+        if (!c.due || done.has(c.column)) continue
+        cardDeadlines++
+        const col = data.meta.columns.find((x) => x.id === c.column)
+        items.push({
+          key: `${ref.path}|${b.slug}|${c.id}`,
+          wsPath: ref.path,
+          org,
+          board,
+          kind: 'card',
+          id: c.id,
+          title: c.title,
+          date: c.due,
+          priority: c.priority,
+          column: col ? { id: col.id, name: col.name, color: col.color, first: col.id === data.meta.columns[0]?.id } : undefined,
+          assignee: c.assignee,
+          mine: true
+        })
+      }
+      for (const ev of data.events) {
+        if (ev.done || !ev.date) continue
+        const end = ev.endDate && ev.endDate > ev.date ? ev.endDate : ev.date
+        if (end < oldest) continue
+        items.push({
+          key: `${ref.path}|${b.slug}|ev-${ev.id}`,
+          wsPath: ref.path,
+          org,
+          board,
+          kind: 'event',
+          id: ev.id,
+          title: ev.title,
+          date: ev.date,
+          endDate: ev.endDate,
+          time: ev.time,
+          mine: true,
+          eventKind: ev.kind,
+          people: ev.people
+        })
+      }
+      boards.push({ key: `${ref.path}|${b.slug}`, wsPath: ref.path, org, ...board, cardDeadlines })
+    }
+  }
+  items.sort((a, b) => (a.date! + (a.time ?? '')).localeCompare(b.date! + (b.time ?? '')))
+  return { items, boards }
+}
+
 /** Wijzig één kaart in een (mogelijk andere) werkruimte en laat het hoofdvenster verversen. */
 async function updateCardAt(wsPath: string, board: string, id: string, fn: (c: Card, cols: { id: string; done?: boolean }[]) => Card | null): Promise<void> {
   const s = storeFor(wsPath)
@@ -350,6 +421,7 @@ export function registerBackgroundIpc(d: BackgroundDeps): void {
   })
 
   h('myday:collect', (includeUnassigned: boolean) => collectMyDay(includeUnassigned))
+  h('agenda:collect', () => collectAgenda())
   h('myday:complete', (wsPath: string, board: string, id: string) => completeCard(wsPath, board, id))
   h('myday:reopen', (wsPath: string, board: string, id: string) => reopenCard(wsPath, board, id))
   const meIn = async (wsPath: string): Promise<string> => (await storeFor(wsPath).readSettings()).userName

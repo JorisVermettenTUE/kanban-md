@@ -240,6 +240,22 @@ export interface MyDayResult {
   names: Record<string, string>
 }
 
+/** Agenda: alle deadlines en afspraken van al je borden, en welke borden er zijn. */
+export interface AgendaBoard {
+  key: string
+  wsPath: string
+  org: { name: string; color: string; icon: string; shared?: boolean }
+  slug: string
+  title: string
+  icon?: string
+  /** aantal open kaarten met een deadline */
+  cardDeadlines: number
+}
+export interface AgendaResult {
+  items: MyDayItem[]
+  boards: AgendaBoard[]
+}
+
 export interface DeletedCard {
   cardTrash: string | null
   attachmentsTrash: string | null
@@ -412,6 +428,8 @@ export interface Api {
     close(): Promise<void>
     recent(): Promise<WorkspaceRef[]>
     forget(path: string): Promise<void>
+    /** volgorde van je organisaties (gesleept op het startscherm) */
+    reorder(paths: string[]): Promise<void>
     /** Naam, kleur en icoon van een (niet per se geopende) organisatie aanpassen. */
     updateOrg(path: string, look: OrgLook): Promise<void>
     /** Map van een organisatie naar de Prullenbak van Windows (alleen als er niets anders in staat). */
@@ -427,6 +445,8 @@ export interface Api {
     delete(slug: string): Promise<void>
     duplicate(slug: string, withCards: boolean): Promise<BoardSummary>
     rename(slug: string, title: string, icon?: string): Promise<void>
+    /** volgorde van de borden (gesleept in de zijbalk) */
+    reorder(slugs: string[]): Promise<void>
     reveal(slug: string): Promise<void>
     exportMarkdown(slug: string): Promise<string | null>
   }
@@ -503,6 +523,9 @@ export interface Api {
     /** inplannen (datum) of van de planning halen (null) */
     plan(wsPath: string, board: string, id: string, date: string | null, order?: number): Promise<void>
     reorder(items: { wsPath: string; board: string; id: string; order: number }[]): Promise<void>
+  }
+  agenda: {
+    collect(): Promise<AgendaResult>
   }
   calendar: {
     openIcs(fileName: string, content: string): Promise<void>
