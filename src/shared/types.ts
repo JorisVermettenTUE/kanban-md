@@ -47,8 +47,10 @@ export interface BoardSettings {
   backgroundImage?: string
   swimlanes: SwimlaneMode
   cardDisplay: CardDisplay
-  /** kaarten in een "klaar"-kolom automatisch archiveren na zoveel dagen (0/leeg = uit) */
+  /** kaarten in een "klaar"-kolom automatisch archiveren na zoveel dagen (leeg = standaard 7, 0 = uit) */
   autoArchiveDays?: number
+  /** gearchiveerde kaarten na zoveel dagen naar de prullenbak (leeg = standaard 365, 0 = nooit) */
+  archiveCleanupDays?: number
 }
 
 /** Contactgegevens van een persoon */
@@ -379,6 +381,19 @@ export function defaultCardDisplay(): CardDisplay {
     description: false,
     subtasks: true
   }
+}
+
+export const DEFAULT_AUTO_ARCHIVE_DAYS = 7
+export const DEFAULT_ARCHIVE_CLEANUP_DAYS = 365
+
+/** Na hoeveel dagen in een klaar-kolom een kaart naar het archief gaat; 0 = nooit. */
+export function autoArchiveAfter(s: BoardSettings): number {
+  return s.autoArchiveDays === undefined ? DEFAULT_AUTO_ARCHIVE_DAYS : Math.max(0, s.autoArchiveDays)
+}
+
+/** Na hoeveel dagen in het archief een kaart naar de prullenbak gaat; 0 = nooit. */
+export function archiveCleanupAfter(s: BoardSettings): number {
+  return s.archiveCleanupDays === undefined ? DEFAULT_ARCHIVE_CLEANUP_DAYS : Math.max(0, s.archiveCleanupDays)
 }
 
 export function defaultBoardSettings(): BoardSettings {

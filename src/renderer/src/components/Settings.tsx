@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AppPrefs, BoardMeta, CardDisplay, Column, Label, ShareCheck, TeamMember, WorkspaceSettings } from '@shared/types'
-import { DEFAULT_SHORTCUTS, SHORTCUT_LABELS } from '@shared/types'
+import { archiveCleanupAfter, autoArchiveAfter, DEFAULT_ARCHIVE_CLEANUP_DAYS, DEFAULT_AUTO_ARCHIVE_DAYS, DEFAULT_SHORTCUTS, SHORTCUT_LABELS } from '@shared/types'
 import { cleanMember } from '@shared/util'
 import { useStore } from '../store'
 import { ask, ColorPicker, deleteConfirmSkipped, Modal, setDeleteConfirmSkipped, Switch, textColorFor } from './ui'
@@ -427,21 +427,28 @@ function BoardTab(): JSX.Element {
       </label>
 
       <h3>Archiveren</h3>
-      <label className="inline">
-        Kaarten in een "klaar"-kolom automatisch archiveren na
-        <input
-          className="input tiny"
-          type="number"
-          min={0}
-          placeholder="uit"
-          value={st.autoArchiveDays ?? ''}
-          onChange={(e) => save({ ...meta, settings: { ...st, autoArchiveDays: e.target.value === '' || Number(e.target.value) <= 0 ? undefined : Number(e.target.value) } })}
-        />
-        dagen
-      </label>
+      <div className="prop-label">Kaarten in een "klaar"-kolom naar het archief na</div>
+      <DayChips
+        value={autoArchiveAfter(st)}
+        options={ARCHIVE_OPTIONS}
+        onChange={(n) => {
+          save({ ...meta, settings: { ...st, autoArchiveDays: n === DEFAULT_AUTO_ARCHIVE_DAYS ? undefined : n } })
+          void useStore.getState().autoArchive()
+        }}
+      />
+      <div className="prop-label">Gearchiveerde kaarten opruimen na</div>
+      <DayChips
+        value={archiveCleanupAfter(st)}
+        options={CLEANUP_OPTIONS}
+        onChange={(n) => {
+          save({ ...meta, settings: { ...st, archiveCleanupDays: n === DEFAULT_ARCHIVE_CLEANUP_DAYS ? undefined : n } })
+          void useStore.getState().autoArchive()
+        }}
+      />
       <p className="muted small">
         Zo blijft je Klaar-kolom kort en bewaar je toch je geschiedenis: het archief staat in <code>archive/</code> en is te
-        doorzoeken via ⋯ → Archief. Leeg = uit.
+        doorzoeken via ⋯ → Archief. Opgeruimde kaarten gaan naar de prullenbak (<code>.trash</code>) en zijn daar nog 30 dagen terug
+        te halen.
       </p>
 
       <h3>Achtergrond</h3>
@@ -607,5 +614,22 @@ function DeleteConfirmToggle(): JSX.Element {
       />
       Vragen voordat een kaart wordt verwijderd
     </label>
+  )
+}
+
+export const ARCHIVE_OPTIONS: [number, string][] = [[0, 'Nooit'], [1, '1 dag'], [7, '7 dagen'], [30, '30 dagen']]
+export const CLEANUP_OPTIONS: [number, string][] = [[0, 'Nooit'], [182, '6 maanden'], [365, '1 jaar'], [730, '2 jaar']]
+
+/** Keuze uit een paar termijnen (in dagen); een eigen waarde uit het bestand staat er ook bij. */
+export function DayChips(props: { value: number; options: [number, string][]; onChange(n: number): void }): JSX.Element {
+  const opts = props.options.some(([n]) => n === props.value) ? props.options : [...props.options, [props.value, `${props.value} dagen`] as [number, string]]
+  return (
+    <div className="menu-chips day-chips">
+      {opts.map(([n, label]) => (
+        <button key={n} className={`menu-chip chip ${props.value === n ? 'on' : ''}`} onClick={() => props.onChange(n)}>
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
