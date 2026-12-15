@@ -233,6 +233,8 @@ export interface MyDayItem {
   done?: boolean
   eventKind?: EventKind
   people?: string[]
+  /** eigen kleur van een afspraak */
+  color?: string
 }
 
 export interface MyDayResult {

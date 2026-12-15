@@ -1193,7 +1193,7 @@ test('na opnieuw installeren: map met organisaties kiezen voegt ze allemaal toe;
   }
 })
 
-test('agenda: deadlines van alle borden, kaartdeadlines per bord aan te zetten', async () => {
+test('agenda: kalender met deadlines en afspraken van alle borden, kaartdeadlines per bord aan te zetten', async () => {
   const d = new Date(Date.now() + 3 * 864e5)
   const soon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   for (const [slug, title] of [['agenda-een', 'Agenda een'], ['agenda-twee', 'Agenda twee']]) {
@@ -1202,23 +1202,30 @@ test('agenda: deadlines van alle borden, kaartdeadlines per bord aan te zetten',
     await fs.writeFile(path.join(ws, 'boards', slug, 'board.md'), `---\ntitle: ${title}\n---\n`)
   }
   await fs.writeFile(path.join(ws, 'boards', 'agenda-een', 'events', 'tentamen.md'), `---\nid: tent1\ntitle: Tentamen statica\ndate: ${soon}\nkind: deadline\n---\n`)
+  await fs.writeFile(path.join(ws, 'boards', 'agenda-twee', 'events', 'overleg.md'), `---\nid: overl1\ntitle: Overleg begeleider\ndate: ${soon}\ntime: '14:00'\nkind: meeting\n---\n`)
   await fs.writeFile(path.join(ws, 'boards', 'agenda-twee', 'cards', 'verslag.md'), `---\nid: versl1\ntitle: Verslag inleveren\ncolumn: todo\ndue: ${soon}\n---\n`)
   await expect(page.locator('.board-link.has-menu', { hasText: 'Agenda twee' })).toBeVisible({ timeout: 10_000 })
 
   await page.locator('.agenda-link').click()
   const view = page.locator('.agenda-view')
-  // de afspraak/deadline staat er altijd, de kaartdeadline pas als je dat bord aanzet
-  await expect(view.locator('.dl-item', { hasText: 'Tentamen statica' })).toBeVisible({ timeout: 10_000 })
-  await expect(view.locator('.dl-item', { hasText: 'Verslag inleveren' })).toHaveCount(0)
+  await expect(view.locator('.cal-grid')).toBeVisible()
+  // deadlines en afspraken van alle borden staan er altijd, de kaartdeadline pas als je dat bord aanzet
+  await expect(view.locator('.cal-event', { hasText: 'Tentamen statica' })).toBeVisible({ timeout: 10_000 })
+  await expect(view.locator('.cal-event', { hasText: 'Overleg begeleider' })).toContainText('14:00')
+  await expect(view.locator('.cal-card', { hasText: 'Verslag inleveren' })).toHaveCount(0)
   const drop = view.locator('.fdrop', { hasText: 'Kaartdeadlines' })
   await drop.locator('.fdrop-btn').click()
   await drop.locator('.fdrop-item', { hasText: 'Agenda twee' }).locator('input').check()
-  await expect(view.locator('.dl-item', { hasText: 'Verslag inleveren' })).toBeVisible()
+  await expect(view.locator('.cal-card', { hasText: 'Verslag inleveren' })).toBeVisible()
   await expect(drop.locator('.fdrop-btn')).toContainText('1 van')
   await page.keyboard.press('Escape')
   await page.screenshot({ path: 'test-results/agenda.png' })
+  // afspraken uitzetten en weer aan
+  await view.locator('.switch', { hasText: 'Deadlines & afspraken' }).click()
+  await expect(view.locator('.cal-event')).toHaveCount(0)
+  await view.locator('.switch', { hasText: 'Deadlines & afspraken' }).click()
   // klikken opent de kaart op zijn eigen bord
-  await view.locator('.dl-item', { hasText: 'Verslag inleveren' }).click()
+  await view.locator('.cal-card', { hasText: 'Verslag inleveren' }).click()
   await expect(page.locator('.card-detail .title-input')).toHaveValue('Verslag inleveren')
   await page.keyboard.press('Escape')
   await expect(page.locator('.h1')).toHaveText('Agenda twee')
@@ -1226,8 +1233,11 @@ test('agenda: deadlines van alle borden, kaartdeadlines per bord aan te zetten',
 
 test('borden slepen in de zijbalk: volgorde blijft bewaard', async () => {
   const names = async (): Promise<string[]> => page.locator('.board-link.has-menu .board-title').allTextContents()
-  const before = await names()
-  expect(before.indexOf('Agenda een')).toBeLessThan(before.indexOf('Agenda twee'))
+  // eerst beide borden in de zijbalk (de lijst wordt na het openen van een ander bord opnieuw ingelezen)
+  await expect.poll(async () => {
+    const n = await names()
+    return n.includes('Agenda een') && n.indexOf('Agenda een') < n.indexOf('Agenda twee')
+  }).toBe(true)
   // "Agenda twee" boven "Agenda een" slepen
   const target = page.locator('.board-link.has-menu', { hasText: 'Agenda een' })
   const box = (await target.boundingBox())!
