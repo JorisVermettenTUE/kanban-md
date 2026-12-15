@@ -3271,7 +3271,7 @@ body.capture-body {
 
 /* ===== Mijn dag als dagplanner ===== */
 .myday-view.planner {
-  max-width: 1200px;
+  max-width: 760px;
 }
 .plan-progress {
   display: grid;
@@ -3365,11 +3365,93 @@ body.capture-body {
 .plan-empty p {
   margin: 4px 0;
 }
+.planner-main {
+  margin-top: 16px;
+}
 .plan-add {
-  margin-top: 10px;
+  position: relative;
+  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* invoerveld met rechts de bestemming (organisatie › bord) */
+.plan-add-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.plan-add-field .input {
+  flex: 1;
+  padding-right: 46%;
+}
+.plan-dest {
+  position: absolute;
+  right: 6px;
+  max-width: 44%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--org) 45%, var(--border));
+  background: color-mix(in srgb, var(--org) 10%, var(--bg-elev));
+  color: var(--text);
+  font-size: 0.85em;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.plan-dest:hover,
+.plan-dest.open {
+  border-color: var(--org);
+}
+.plan-dest-org,
+.plan-dest-board {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plan-dest-board {
+  font-weight: 600;
+}
+.plan-dest-picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 50;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plan-dest-org-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.plan-dest-org-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  padding-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-dest-boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.plan-dest-boards .chip {
+  padding: 3px 11px;
 }
 .plan-add .row {
   gap: 6px;

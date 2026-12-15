@@ -130,9 +130,9 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 
 **☀️ Mijn dag: plan je dag**
 - **Mijn plan voor vandaag**: zet kaarten van alle borden en organisaties op je plan, sleep de volgorde, vink af (gaat naar Klaar) en zie je voortgang
-- **Suggesties** om in te plannen: verlopen, deadline vandaag/morgen, al mee bezig, deze week, later en zonder deadline (die laatste twee staan ingeklapt; klik op de kop om ze te openen); met ＋ op je plan. Via de dropdown **Organisaties** kies je welke organisaties meedoen
-- **Vandaag in je agenda** (afspraken en deadlines) en **Binnenkort**; taken van een eerdere dag die niet af zijn haal je met één knop naar vandaag
-- Inplannen kan ook vanuit een kaart (☀️ Op mijn dag zetten); opgeslagen als `planned:` in de kaart, per persoon (`planned: { Joris: 2026-12-02 }`)
+- Kaarten zet je erop vanuit een bord: **Ctrl + klik**, **rechtsklik → Op mijn dag zetten** of **☀️ Op mijn dag zetten** in de kaart. Opgeslagen als `planned:` in de kaart, per persoon (`planned: { Joris: 2026-12-02 }`)
+- Bovenaan typ je een **nieuwe taak voor vandaag**. Rechts in het veld staat op welk bord hij komt; klik erop om een ander bord te kiezen (al je borden, per organisatie). Je laatste keuze wordt onthouden
+- Taken van een eerdere dag die nog niet af zijn, haal je met één knop naar vandaag
 
 **Agenda**
 - Bij deadlines, afspraken en kaarten met een deadline: **＋ Google Agenda** (opent Google Agenda met alles ingevuld) of

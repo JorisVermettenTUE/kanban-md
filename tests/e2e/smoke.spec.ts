@@ -425,7 +425,7 @@ test('focusmodus: losse timer zonder kaart, geen meldingen', async () => {
   await page.keyboard.press('Escape')
 })
 
-test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async () => {
+test('Mijn dag: dag plannen (vanuit het bord, eerder, nieuwe taak, afvinken)', async () => {
   const wsFile = path.join(ws, 'workspace.md')
   const wsText = await fs.readFile(wsFile, 'utf8')
   await fs.writeFile(wsFile, wsText.replace(/^---\n/, '---\nuserName: Tester\n'))
@@ -438,32 +438,27 @@ test('Mijn dag: dag plannen (suggesties, eerder, nieuwe taak, afvinken)', async 
   await fs.writeFile(path.join(cards, 'gisteren.md'), `---\nid: gisteren1\ntitle: Van gisteren\ncolumn: todo\nplanned: ${yesterday}\n---\n`)
   const file = (f: string): Promise<string> => fs.readFile(path.join(cards, f), 'utf8')
 
+  // vanuit het bord op Mijn dag zetten: Ctrl + klik
+  await page.locator('.view-tab', { hasText: 'Bord' }).click()
+  const boardCard = page.locator('.card', { hasText: 'Vandaag inleveren' })
+  await expect(boardCard).toBeVisible({ timeout: 10_000 })
+  await boardCard.click({ modifiers: ['Control'] })
+  await expect.poll(async () => new RegExp(`planned:\\n\\s+Tester: '?${today}`).test(await file('mijndag.md'))).toBe(true)
   await page.locator('.myday-link:not(.focus-link)').click()
   const view = page.locator('.myday-view.planner')
   await expect(view).toBeVisible()
-  // suggestie "deadline vandaag" → op het plan
-  const sug = view.locator('.suggest-group.today .suggest-row', { hasText: 'Vandaag inleveren' })
-  await expect(sug).toBeVisible({ timeout: 10_000 })
-  await sug.locator('.suggest-add').click()
+  // alleen het plan: geen suggesties of agenda meer
+  await expect(view.locator('.suggest-group, .planner-side')).toHaveCount(0)
   const planRow = view.locator('.plan-row', { hasText: 'Vandaag inleveren' })
   await expect(planRow).toBeVisible()
-  await expect.poll(async () => new RegExp(`planned:\\n\\s+Tester: '?${today}`).test(await file('mijndag.md'))).toBe(true)
-  // ook kaarten zonder deadline worden voorgesteld
-  await fs.writeFile(path.join(cards, 'zonder.md'), `---\nid: zonder1\ntitle: Zonder deadline klusje\ncolumn: todo\nassignee: Tester\n---\n`)
-  // "Zonder deadline" staat standaard ingeklapt
-  await expect(view.locator('.suggest-group.nodue .suggest-title')).toBeVisible({ timeout: 10_000 })
-  await expect(view.locator('.suggest-group.nodue .suggest-row')).toHaveCount(0)
-  await view.locator('.suggest-group.nodue .suggest-title').click()
-  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible()
-  // per organisatie te kiezen
-  const orgs = view.locator('.fdrop', { hasText: 'Organisaties' })
-  await orgs.locator('.fdrop-btn').click()
-  await orgs.locator('.fdrop-item input').first().uncheck()
-  await expect(view.locator('.suggest-row')).toHaveCount(0)
-  await expect(orgs.locator('.fdrop-btn')).toContainText('0 van 1')
-  await orgs.locator('.fdrop-item input').first().check()
-  await page.keyboard.press('Escape')
-  await expect(view.locator('.suggest-group.nodue .suggest-row', { hasText: 'Zonder deadline klusje' })).toBeVisible()
+  // invoer staat bovenaan, met het bord waar de taak komt
+  const dest = view.locator('.plan-dest')
+  // (het bord heet inmiddels "Studie", zie de test van het bordmenu)
+  await expect(dest).toContainText('Studie')
+  await dest.click()
+  await expect(view.locator('.plan-dest-picker .chip.on')).toHaveText(/^Studie$/)
+  await view.locator('.plan-dest-picker .chip', { hasText: /^Studie$/ }).click()
+  await expect(view.locator('.plan-dest-picker')).toHaveCount(0)
   // taak van een eerdere dag → naar vandaag
   await view.locator('.earlier .btn', { hasText: 'Naar vandaag' }).click()
   await expect(view.locator('.plan-row', { hasText: 'Van gisteren' })).toBeVisible()
