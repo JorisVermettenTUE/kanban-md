@@ -67,6 +67,8 @@ Bij je allereerste organisatie krijg je meteen een voorbeeldbord met een paar ui
 | Wat | Hoe |
 | --- | --- |
 | Je planning voor vandaag | **☀️ Mijn dag** links in het menu, of **Ctrl + klik** op een kaart |
+| Alle deadlines en afspraken van al je borden | **📅 Agenda** links in het menu; via **🃏 Kaartdeadlines** zet je per bord ook de kaartdeadlines aan |
+| Borden of organisaties in een andere volgorde | sleep de borden in de zijbalk; sleep de organisaties op het startscherm |
 | Snel iets vastleggen, ook als de app op de achtergrond staat | **Ctrl + Alt + K** |
 | Iets ongedaan maken | **Ctrl + Z** |
 | Zoeken naar een kaart, bord of actie | **Ctrl + K** (of **⌘ Opdrachten** links onderin) |

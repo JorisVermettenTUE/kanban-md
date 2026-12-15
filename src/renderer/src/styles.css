@@ -2794,9 +2794,51 @@ body.capture-body {
 }
 
 /* ===== Mijn dag ===== */
-.myday-link {
+.myday-link,
+.agenda-link {
   margin-bottom: 4px;
   font-weight: 600;
+}
+/* borden en organisaties slepen */
+.board-link.dragging,
+.org-row.dragging {
+  opacity: 0.45;
+}
+.board-link.drop-before,
+.org-row.drop-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+.board-link.drop-after,
+.org-row.drop-after {
+  box-shadow: 0 2px 0 var(--accent);
+}
+/* agenda: kaartdeadlines per bord */
+.agenda-boards {
+  min-width: 280px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.agenda-boards-head {
+  padding: 4px 8px 6px;
+  gap: 8px;
+}
+.agenda-org + .agenda-org {
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.agenda-org-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.85em;
+  padding: 4px 8px 2px;
+}
+.agenda-boards .fdrop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .myday-view {
   padding: 18px 24px 40px;

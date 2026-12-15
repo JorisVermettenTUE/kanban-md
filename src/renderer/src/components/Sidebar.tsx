@@ -24,7 +24,21 @@ function ThemeToggle(): JSX.Element {
 }
 
 export function Sidebar(): JSX.Element {
-  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard, myDay, setMyDay } = useStore()
+  const { ws, board, boardSlug, selectBoard, createBoard, setModal, closeWorkspace, renameBoard, myDay, setMyDay, agenda, setAgenda, reorderBoards } = useStore()
+  // borden slepen om de volgorde te veranderen
+  const [dragSlug, setDragSlug] = useState<string | null>(null)
+  const [over, setOver] = useState<{ slug: string; after: boolean } | null>(null)
+  const dropBoard = (): void => {
+    const from = dragSlug
+    const target = over
+    setDragSlug(null)
+    setOver(null)
+    if (!ws || !from || !target || from === target.slug) return
+    const rest = ws.boards.map((b) => b.slug).filter((x) => x !== from)
+    const i = rest.indexOf(target.slug)
+    rest.splice(i + (target.after ? 1 : 0), 0, from)
+    if (rest.join('|') !== ws.boards.map((b) => b.slug).join('|')) void reorderBoards(rest)
+  }
   const [menu, setMenu] = useState<{ board: BoardSummary; x: number; y: number } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -74,6 +88,10 @@ export function Sidebar(): JSX.Element {
             <span className="board-icon">☀️</span>
             <span className="board-title">Mijn dag</span>
           </button>
+          <button className={`board-link agenda-link ${agenda ? 'active' : ''}`} onClick={() => setAgenda(!agenda)} title="Agenda: deadlines en afspraken van al je borden">
+            <span className="board-icon">📅</span>
+            <span className="board-title">Agenda</span>
+          </button>
           <button className="board-link myday-link focus-link" onClick={() => useStore.getState().openFocus()} title={`Focusmodus (${ws.settings.shortcuts.focus})`}>
             <span className="board-icon">🎯</span>
             <span className="board-title">Focus</span>
@@ -99,9 +117,32 @@ export function Sidebar(): JSX.Element {
               ) : (
                 <div
                   key={b.slug}
-                  className={`board-link has-menu ${b.slug === boardSlug && !myDay ? 'active' : ''} ${menu?.board.slug === b.slug ? 'menu-open' : ''}`}
+                  className={`board-link has-menu ${b.slug === boardSlug && !myDay && !agenda ? 'active' : ''} ${menu?.board.slug === b.slug ? 'menu-open' : ''} ${
+                    dragSlug === b.slug ? 'dragging' : ''
+                  } ${over?.slug === b.slug && dragSlug !== b.slug ? (over.after ? 'drop-after' : 'drop-before') : ''}`}
                   role="button"
                   tabIndex={0}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move'
+                    e.dataTransfer.setData('text/plain', b.title)
+                    setDragSlug(b.slug)
+                  }}
+                  onDragEnd={() => {
+                    setDragSlug(null)
+                    setOver(null)
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragSlug) return
+                    e.preventDefault()
+                    const r = e.currentTarget.getBoundingClientRect()
+                    const after = e.clientY > r.top + r.height / 2
+                    if (over?.slug !== b.slug || over.after !== after) setOver({ slug: b.slug, after })
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    dropBoard()
+                  }}
                   onClick={() => void selectBoard(b.slug)}
                   onDoubleClick={() => setRenaming(b.slug)}
                   onKeyDown={(e) => e.key === 'Enter' && void selectBoard(b.slug)}
@@ -109,7 +150,7 @@ export function Sidebar(): JSX.Element {
                     e.preventDefault()
                     setMenu({ board: b, x: e.clientX, y: e.clientY })
                   }}
-                  title="Rechtsklik of ⋯ voor meer opties · dubbelklik om te hernoemen"
+                  title="Slepen om de volgorde te veranderen · rechtsklik of ⋯ voor meer opties · dubbelklik om te hernoemen"
                 >
                   <span className="board-icon">{b.icon || '▤'}</span>
                   <span className="board-title">{b.title}</span>

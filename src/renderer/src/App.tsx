@@ -9,6 +9,7 @@ import { CalendarView } from './views/CalendarView'
 import { BacklogView } from './views/BacklogView'
 import { DeadlinesView } from './views/DeadlinesView'
 import { TeamView } from './views/TeamView'
+import { AgendaView } from './views/AgendaView'
 import { MyDayView } from './views/MyDayView'
 import { CardMenu } from './components/CardMenu'
 import { FocusMini, FocusMode, useFocusEngine, useFocusWidgetBridge } from './components/FocusMode'
@@ -118,7 +119,7 @@ function useShortcuts(): void {
         s.setMyDay(!s.myDay)
         return
       }
-      if (s.myDay) return
+      if (s.myDay || s.agenda) return
       if (matches(e, sc.focus)) {
         e.preventDefault()
         s.openFocus()
@@ -171,7 +172,7 @@ function useShortcuts(): void {
 }
 
 export default function App(): JSX.Element {
-  const { ws, loading, board, view, openCardId, modal, init, focusOpen, myDay, profile } = useStore()
+  const { ws, loading, board, view, openCardId, modal, init, focusOpen, myDay, agenda, profile } = useStore()
   // "Later" bij het profiel aanmaken geldt tot de app opnieuw start
   const [profileLater, setProfileLater] = useState(false)
   useFocusEngine()
@@ -201,6 +202,10 @@ export default function App(): JSX.Element {
         {myDay ? (
           <div className="view">
             <MyDayView />
+          </div>
+        ) : agenda ? (
+          <div className="view">
+            <AgendaView />
           </div>
         ) : board ? (
           <>

@@ -45,7 +45,8 @@ export class WorkspaceWatcher {
     }
     const rel = path.relative(this.root, abs).split(path.sep)
     let e: ChangeEvent
-    if (rel[0] === 'boards' && rel[1]) e = { kind: 'board', board: rel[1] }
+    // boards/.order.json (volgorde van de borden) hoort bij de organisatie, niet bij één bord
+    if (rel[0] === 'boards' && rel[1] && !rel[1].startsWith('.')) e = { kind: 'board', board: rel[1] }
     else e = { kind: 'workspace' }
     const key = e.board ?? '__ws'
     clearTimeout(this.pending.get(key))

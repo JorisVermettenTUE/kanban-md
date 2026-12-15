@@ -13,6 +13,7 @@ const api: Api = {
     close: inv('ws:close') as Api['workspace']['close'],
     recent: inv('ws:recent') as Api['workspace']['recent'],
     forget: inv('ws:forget') as Api['workspace']['forget'],
+    reorder: inv('ws:reorder') as Api['workspace']['reorder'],
     updateOrg: inv('ws:updateOrg') as Api['workspace']['updateOrg'],
     trash: inv('ws:trash') as Api['workspace']['trash'],
     saveSettings: inv('ws:saveSettings') as Api['workspace']['saveSettings'],
@@ -26,6 +27,7 @@ const api: Api = {
     delete: inv('board:delete') as Api['boards']['delete'],
     duplicate: inv('board:duplicate') as Api['boards']['duplicate'],
     rename: inv('board:rename') as Api['boards']['rename'],
+    reorder: inv('board:reorder') as Api['boards']['reorder'],
     reveal: inv('board:reveal') as Api['boards']['reveal'],
     exportMarkdown: inv('board:export') as Api['boards']['exportMarkdown'],
   },
@@ -106,6 +108,9 @@ const api: Api = {
     reopen: inv('myday:reopen') as Api['myday']['reopen'],
     plan: inv('myday:plan') as Api['myday']['plan'],
     reorder: inv('myday:reorder') as Api['myday']['reorder']
+  },
+  agenda: {
+    collect: inv('agenda:collect') as Api['agenda']['collect']
   },
   calendar: {
     openIcs: inv('cal:openIcs') as Api['calendar']['openIcs']

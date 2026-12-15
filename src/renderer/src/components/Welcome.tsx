@@ -43,6 +43,21 @@ export function Welcome(): JSX.Element {
   const [deleting, setDeleting] = useState<WorkspaceRef | null>(null)
   const reload = useCallback(() => void window.api.workspace.recent().then(setRecent), [])
   useEffect(reload, [reload])
+  // organisaties slepen om de volgorde te veranderen
+  const [dragPath, setDragPath] = useState<string | null>(null)
+  const [over, setOver] = useState<{ path: string; after: boolean } | null>(null)
+  const dropOrg = (): void => {
+    const from = dragPath
+    const target = over
+    setDragPath(null)
+    setOver(null)
+    if (!from || !target || from === target.path) return
+    const rest = recent.filter((r) => r.path !== from)
+    const i = rest.findIndex((r) => r.path === target.path)
+    rest.splice(i + (target.after ? 1 : 0), 0, recent.find((r) => r.path === from)!)
+    setRecent(rest)
+    void window.api.workspace.reorder(rest.map((r) => r.path)).catch(reload)
+  }
 
   const addButton = (
     <button className={`btn big ${recent.length ? 'add-org' : 'primary'}`} onClick={() => void pick()}>
@@ -85,8 +100,34 @@ export function Welcome(): JSX.Element {
           <div className="recent">
             <h3>Jouw organisaties</h3>
             {recent.map((r) => (
-              <div key={r.path} className="recent-item org-row">
-                <button className="org-row-main" onClick={() => void open(r.path)} title={`${r.path}\nKlik om te openen`}>
+              <div
+                key={r.path}
+                className={`recent-item org-row ${dragPath === r.path ? 'dragging' : ''} ${
+                  over?.path === r.path && dragPath !== r.path ? (over.after ? 'drop-after' : 'drop-before') : ''
+                }`}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', r.name)
+                  setDragPath(r.path)
+                }}
+                onDragEnd={() => {
+                  setDragPath(null)
+                  setOver(null)
+                }}
+                onDragOver={(e) => {
+                  if (!dragPath) return
+                  e.preventDefault()
+                  const box = e.currentTarget.getBoundingClientRect()
+                  const after = e.clientY > box.top + box.height / 2
+                  if (over?.path !== r.path || over.after !== after) setOver({ path: r.path, after })
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  dropOrg()
+                }}
+              >
+                <button className="org-row-main" onClick={() => void open(r.path)} title={`${r.path}\nKlik om te openen · sleep om de volgorde te veranderen`}>
                   <OrgBadge name={r.name} color={r.color} icon={r.icon} shared={r.shared} size={32} />
                   <span className="org-item-text">
                     <span>

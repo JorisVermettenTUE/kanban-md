@@ -7,7 +7,7 @@ import { WorkspaceStore } from './storage/workspace'
 import { WorkspaceWatcher } from './storage/watcher'
 import { boardToMarkdown } from './storage/exchange'
 import { personalStore, readConfig, readPrefs, updateConfig } from './config'
-import { addRecent, findOrganisations, removeRecent, samePath } from './recent'
+import { addRecent, findOrganisations, removeRecent, reorderRecent, samePath } from './recent'
 import { applyPrefs, createTray, currentPrefs, disposeBackground, openCapture, registerBackgroundIpc, storeFor, workspaceRefs } from './background'
 import { shareCheck } from './share'
 import { ensureMe, userPhotoPath } from './profile'
@@ -228,7 +228,7 @@ function registerIpc(): void {
     if (found.self) return openWorkspace(dir)
     if (found.inside.length) {
       await updateConfig((c) => {
-        for (const p of [...found.inside].reverse()) c.recent = addRecent(c.recent, p)
+        for (const p of found.inside) c.recent = addRecent(c.recent, p)
       })
       const info = await openWorkspace(found.inside[0])
       return { ...info, added: found.inside.length }
@@ -248,6 +248,9 @@ function registerIpc(): void {
     win?.setTitle('Kanban MD')
   })
   h('ws:recent', (): Promise<WorkspaceRef[]> => workspaceRefs())
+  h('ws:reorder', async (paths: string[]) => {
+    await updateConfig((c) => (c.recent = reorderRecent(c.recent, paths)))
+  })
   h('ws:forget', async (p: string) => {
     await updateConfig((c) => (c.recent = removeRecent(c.recent, p)))
   })
@@ -272,6 +275,7 @@ function registerIpc(): void {
   h('board:delete', (slug: string) => need().deleteBoard(slug))
   h('board:duplicate', (slug: string, withCards: boolean) => need().duplicateBoard(slug, withCards))
   h('board:rename', (slug: string, title: string, icon?: string) => need().renameBoard(slug, title, icon))
+  h('board:reorder', (slugs: string[]) => need().reorderBoards(slugs))
   h('board:reveal', async (slug: string) => {
     await shell.openPath(need().boardDir(slug))
   })

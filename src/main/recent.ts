@@ -13,9 +13,22 @@ export function samePath(a: string, b: string): boolean {
   return norm(a) === norm(b)
 }
 
-/** Geopende organisatie vooraan (laatst gebruikt bovenaan), zonder dubbele en zonder maximum. */
+/**
+ * Organisatie in de lijst zetten: een nieuwe komt onderaan, een bekende blijft op zijn plek (de volgorde
+ * bepaal je zelf door te slepen op het startscherm). Zonder dubbele en zonder maximum.
+ */
 export function addRecent(list: string[], abs: string): string[] {
-  return [abs, ...list.filter((r) => !samePath(r, abs))]
+  const i = list.findIndex((r) => samePath(r, abs))
+  if (i < 0) return [...list, abs]
+  const next = [...list]
+  next[i] = abs
+  return next
+}
+
+/** Nieuwe volgorde van de organisaties; paden die niet (meer) in de lijst staan tellen niet mee. */
+export function reorderRecent(list: string[], order: string[]): string[] {
+  const picked = order.map((o) => list.find((r) => samePath(r, o))).filter((r): r is string => !!r)
+  return [...new Set([...picked, ...list.filter((r) => !picked.includes(r))])]
 }
 
 /** Organisatie uit de lijst halen (ook als het pad anders geschreven is). */

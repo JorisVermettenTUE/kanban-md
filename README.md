@@ -76,6 +76,8 @@ gooi je zelf weg als je ze niet meer nodig hebt.
   (bijvoorbeeld een gedeelde OneDrive-map) om hem te openen. Kies je een map **waar al je organisaties in staan** (bijvoorbeeld
   na opnieuw installeren of op een nieuwe pc), dan voegt de app ze allemaal in één keer toe. Een map met andere bestanden maar
   zonder organisatie wordt niet stilletjes een organisatie.
+- Op het startscherm **sleep** je je organisaties in de volgorde die jij wilt; die volgorde zie je ook in de wisselaar linksboven. Een nieuwe organisatie komt onderaan.
+- Borden **sleep** je omhoog of omlaag in de zijbalk. De volgorde staat in `boards/.order.json` in de organisatiemap, dus in een gedeelde organisatie ziet iedereen dezelfde volgorde.
 - Op het startscherm bewerk (✎) of verwijder (🗑) je een organisatie zonder hem te openen. Verwijderen kan op twee manieren:
   alleen uit je lijst halen (de map blijft staan) of de hele map naar de Prullenbak. Dat laatste kan alleen als er niets anders
   in de map staat dan de organisatie zelf.
@@ -134,7 +136,9 @@ gooi je zelf weg als je ze niet meer nodig hebt.
 - Bovenaan typ je een **nieuwe taak voor vandaag**. Rechts in het veld staat op welk bord hij komt; klik erop om een ander bord te kiezen (al je borden, per organisatie). Je laatste keuze wordt onthouden
 - Taken van een eerdere dag die nog niet af zijn, haal je met één knop naar vandaag
 
-**Agenda**
+**📅 Agenda**
+- Links in het menu: alle deadlines en afspraken van al je borden en organisaties, per periode (verlopen, vandaag, komende 7 dagen, komende maand, later). Klik erop om de kaart of afspraak op zijn eigen bord te openen
+- Via **🃏 Kaartdeadlines** zet je per bord aan of je ook de kaarten met een deadline van dat bord wilt zien (standaard uit; per pc onthouden)
 - Bij deadlines, afspraken en kaarten met een deadline: **＋ Google Agenda** (opent Google Agenda met alles ingevuld) of
   **＋ Outlook (.ics)** (opent in Outlook of Windows Agenda, met herinnering)
 
